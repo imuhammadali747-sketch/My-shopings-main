@@ -24,7 +24,7 @@ header nav img {
 }
 
 .left {
-    width: 55%;
+    width: 100%;
 }
 
 .left h1 {
@@ -120,60 +120,112 @@ header nav img {
 
 .visual-card {
     position: relative;
-    width: min(760px, 100%);
-    padding-bottom: 76px;
+    width: min(620px, 100%);
+    padding-bottom: 146px;
     perspective: 1600px;
 }
 
 .visual-inner {
     position: relative;
     width: 100%;
-    height: 420px;
+    height: auto;
+    aspect-ratio: 1.5;
     border-radius: 30px;
     overflow: hidden;
-    background: linear-gradient(135deg, rgba(255,255,255,0.7), rgba(218,231,244,0.6));
+    background: linear-gradient(135deg, #eef7ff, #d9edff);
     box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
     border: 1px solid rgba(255,255,255,0.5);
+}
+
+.product-object {
+    position: absolute;
+    inset: 16px 8%;
     transform-style: preserve-3d;
-    transform: rotateX(3deg) rotateY(var(--rotation, 0deg));
-    transition: transform 0.25s ease;
+    transform: rotateY(var(--rotation, 0deg));
+    transition: transform 0.35s cubic-bezier(0.22, 0.68, 0.25, 1);
     will-change: transform;
 }
 
 .visual-card.is-auto .visual-inner {
-    animation: autoRotate 6s ease-in-out infinite alternate;
+    transform: none;
 }
 
-.visual-inner::before {
+.visual-card.is-auto .product-object {
+    animation: autoRotate 8s ease-in-out infinite;
+}
+
+.product-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 22px;
+    background: #dceaf5;
+    box-shadow: 0 12px 28px rgba(36, 84, 126, 0.16);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.product-face::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    width: 34%;
+    height: 40%;
+    border-bottom-left-radius: 12px;
+    background:
+        linear-gradient(135deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.86) 48%, rgba(28,48,68,0.22) 100%);
+    clip-path: polygon(100% 0, 100% 100%, 0 0);
     content: "";
+    filter: drop-shadow(-8px 8px 8px rgba(15, 23, 42, 0.22));
+    opacity: var(--curl, 0);
+    pointer-events: none;
+    transform: perspective(700px) rotateX(var(--curl-x, 0deg)) rotateY(var(--curl-y, 0deg)) translateZ(4px);
+    transform-origin: top right;
+    transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.22, 0.68, 0.25, 1);
+}
+
+.visual-card.is-auto .product-face::before {
+    animation: autoCurl 8s ease-in-out infinite;
+}
+
+.product-front {
+    transform: translateZ(1px);
+}
+
+.product-back {
+    transform: rotateY(180deg) translateZ(1px);
+    background:
+        radial-gradient(ellipse at 20% 20%, rgba(255, 255, 255, 0.7), transparent 45%),
+        linear-gradient(135deg, #d7e4ef, #aebfd0);
+}
+
+.product-face::after {
     position: absolute;
     inset: 16px;
+    border: 1px solid rgba(255,255,255,0.5);
     border-radius: 24px;
-    border: 1px solid rgba(255,255,255,0.35);
-    background: rgba(255,255,255,0.08);
-    z-index: 2;
+    content: "";
     pointer-events: none;
+    z-index: 1;
 }
 
-.visual-inner img {
+.product-face img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    filter: saturate(1.1) contrast(1.05);
-    transform: scale(1.02) rotateX(0deg) rotateY(0deg);
-    transition: transform 0.8s ease;
-    animation: imageMotion 10s ease-in-out infinite alternate;
 }
 
-.visual-inner:hover img {
-    transform: scale(1.06) rotateX(4deg) rotateY(-4deg);
+.product-back img {
+    object-fit: contain;
+    background: #e8eef4;
 }
 
 .visual-controls {
     position: absolute;
     right: 0;
-    bottom: 0;
+    bottom: 70px;
     left: 0;
     display: flex;
     align-items: center;
@@ -183,6 +235,49 @@ header nav img {
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.88);
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+}
+
+.image-upload-controls {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    gap: 12px;
+}
+
+.image-upload {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    border: 1px solid rgba(17, 51, 90, 0.12);
+    border-radius: 14px;
+    color: #1a3a52;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.image-upload:hover {
+    transform: translateY(-2px);
+    border-color: #ff4d00;
+}
+
+.image-upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.image-upload:focus-within {
+    outline: 3px solid rgba(37, 86, 166, 0.35);
+    outline-offset: 3px;
 }
 
 .rotation-control {
@@ -200,6 +295,10 @@ header nav img {
     min-width: 80px;
     accent-color: #ff4d00;
     cursor: pointer;
+}
+
+.rotation-control input:disabled {
+    accent-color: #aab4c0;
 }
 
 .rotation-control input:disabled {
@@ -290,20 +389,25 @@ header nav img {
 }
 
 @keyframes autoRotate {
-    from {
-        transform: rotateX(3deg) rotateY(-18deg) translateY(3px);
+    0%, 35% {
+        transform: rotateY(0deg);
     }
-    to {
-        transform: rotateX(3deg) rotateY(18deg) translateY(-3px);
+    50%, 85% {
+        transform: rotateY(180deg);
+    }
+    100% {
+        transform: rotateY(360deg);
     }
 }
 
-@keyframes imageMotion {
-    0% {
-        transform: scale(1.02) translateX(-2px);
+@keyframes autoCurl {
+    0%, 35%, 50%, 85%, 100% {
+        opacity: 0;
+        transform: perspective(700px) rotateX(0deg) rotateY(0deg) translateZ(4px);
     }
-    100% {
-        transform: scale(1.08) translateX(4px);
+    40%, 45%, 90%, 95% {
+        opacity: 1;
+        transform: perspective(700px) rotateX(48deg) rotateY(-38deg) translateZ(4px);
     }
 }
 
@@ -366,7 +470,7 @@ header nav img {
     }
 
     .visual-inner {
-        height: 360px;
+        aspect-ratio: 1.5;
     }
 }
 
@@ -414,17 +518,29 @@ header nav img {
     }
 
     .visual-card {
-        padding-bottom: 86px;
+        padding-bottom: 138px;
     }
 
     .visual-inner {
-        height: 280px;
+        aspect-ratio: 1.5;
         border-radius: 22px;
     }
 
     .visual-controls {
+        bottom: 62px;
         gap: 12px;
         padding: 14px 12px;
+    }
+
+    .image-upload-controls {
+        gap: 8px;
+    }
+
+    .image-upload {
+        min-height: 52px;
+        padding: 6px;
+        text-align: center;
+        font-size: 11px;
     }
 
     .rotation-control {

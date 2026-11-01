@@ -4,12 +4,13 @@ const express = require('express');
 const nodemailer = require('nodemailer');
 const TelegramBot = require('node-telegram-bot-api');
 const axios = require('axios');
+const generateProductBack = require('./netlify/functions/_shared/generate-product-back');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(__dirname));
 app.use((req, res, next) => {
@@ -33,6 +34,21 @@ app.use((req, res, next) => {
     }
 
     next();
+});
+
+app.post('/api/generate-product-back', async (req, res) => {
+    try {
+        const { imageDataUrl, productName } = req.body || {};
+        const image = await generateProductBack({ imageDataUrl, productName });
+        res.json({ success: true, imageDataUrl: image });
+    } catch (error) {
+        console.error('AI mahsulot rasmi yaratilmadi:', error.message);
+        const status = error.statusCode || 500;
+        res.status(status).json({
+            success: false,
+            message: error.publicMessage || 'AI rasm yaratishda xatolik yuz berdi.'
+        });
+    }
 });
 
 // Nodemailer transporter

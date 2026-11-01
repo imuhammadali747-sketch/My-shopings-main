@@ -1,0 +1,380 @@
+const accountMenuItems = [
+    { label: 'Mening profilim', icon: 'user', highlighted: true },
+    { label: 'Buyurtmalarim', icon: 'box' },
+    { label: 'Sevimlilar', icon: 'heart' },
+    { label: 'Savatcham', icon: 'cart' },
+    { label: 'Sozlamalar', icon: 'settings' }
+];
+
+const accountMenuIcons = {
+    user: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0H5Z"/>',
+    box: '<path d="m12 2 9 5-9 5-9-5 9-5Zm-9 7 8 5v8l-8-4V9Zm18 0-8 5v8l8-4V9Z"/>',
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
+    cart: '<path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6l-.5-2H3Zm6 14a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/>',
+    settings: '<path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.5a8 8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5-.1 1 .1 1-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1L11 20h4l.4-2.5a8 8 0 0 0 1.7-1l2.4 1 2-3.5-2.1-1ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/>',
+    logout: '<path d="M10 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6v-2H4V5h6V3Zm7 4-1.4 1.4 2.6 2.6H9v2h9.2l-2.6 2.6L17 17l5-5-5-5Z"/>'
+};
+
+function createAccountMenuIcon(name, className) {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('class', className);
+    icon.innerHTML = accountMenuIcons[name];
+    return icon;
+}
+
+function createAccountMenuItem(label, iconName, highlighted = false, logout = false) {
+    const item = document.createElement('div');
+    item.className = 'account-menu-item';
+    if (highlighted) item.classList.add('is-highlighted');
+    if (logout) item.classList.add('is-logout');
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+    item.appendChild(createAccountMenuIcon(iconName, 'account-menu-item-icon'));
+
+    const text = document.createElement('span');
+    text.textContent = label;
+    item.appendChild(text);
+
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('viewBox', '0 0 8 12');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.setAttribute('class', 'account-menu-item-chevron');
+    chevron.innerHTML = '<path d="m2 1 5 5-5 5"/>';
+    item.appendChild(chevron);
+    return item;
+}
+
+function createAccountMenu() {
+    const menu = document.createElement('div');
+    menu.className = 'account-menu';
+    menu.id = 'account-menu';
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', 'Foydalanuvchi menyusi');
+    menu.hidden = true;
+
+    const header = document.createElement('div');
+    header.className = 'account-menu-header';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'account-menu-avatar';
+    avatar.appendChild(createAccountMenuIcon('user', ''));
+
+    const identity = document.createElement('div');
+    identity.className = 'account-menu-identity';
+
+    const name = document.createElement('span');
+    name.className = 'account-menu-name';
+    name.textContent = 'Mehmon';
+
+    const status = document.createElement('span');
+    status.className = 'account-menu-status';
+    status.textContent = 'Profilga kirmagansiz';
+    identity.append(name, status);
+    const closeButton = document.createElement('button');
+    closeButton.className = 'account-menu-close';
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Menyuni yopish');
+    closeButton.textContent = '×';
+    header.append(avatar, identity, closeButton);
+    menu.appendChild(header);
+
+    const list = document.createElement('div');
+    list.className = 'account-menu-list';
+    accountMenuItems.forEach(function (item) {
+        list.appendChild(createAccountMenuItem(item.label, item.icon, item.highlighted));
+    });
+    menu.appendChild(list);
+
+    const footer = document.createElement('div');
+    footer.className = 'account-menu-footer';
+    footer.appendChild(createAccountMenuItem('Kirish', 'logout', false, true));
+    menu.appendChild(footer);
+    return menu;
+}
+
+function createAuthDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'auth-dialog';
+    dialog.setAttribute('aria-labelledby', 'auth-dialog-title');
+
+    const panel = document.createElement('div');
+    panel.className = 'auth-panel';
+
+    const closeButton = document.createElement('button');
+    closeButton.className = 'auth-close';
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Oynani yopish');
+    closeButton.textContent = '×';
+
+    const brand = document.createElement('div');
+    brand.className = 'auth-brand';
+    brand.textContent = 'YN';
+
+    const title = document.createElement('h2');
+    title.className = 'auth-title';
+    title.id = 'auth-dialog-title';
+    title.textContent = 'Xush kelibsiz!';
+
+    const description = document.createElement('p');
+    description.className = 'auth-description';
+    description.textContent = 'Davom etish uchun telefon raqamingizni kiriting';
+
+    const tabs = document.createElement('div');
+    tabs.className = 'auth-tabs';
+    tabs.setAttribute('role', 'tablist');
+
+    const loginTab = document.createElement('button');
+    loginTab.className = 'auth-tab is-active';
+    loginTab.type = 'button';
+    loginTab.textContent = 'Kirish';
+    loginTab.setAttribute('role', 'tab');
+    loginTab.setAttribute('aria-selected', 'true');
+
+    const registerTab = document.createElement('button');
+    registerTab.className = 'auth-tab';
+    registerTab.type = 'button';
+    registerTab.textContent = 'Ro‘yxatdan o‘tish';
+    registerTab.setAttribute('role', 'tab');
+    registerTab.setAttribute('aria-selected', 'false');
+    tabs.append(loginTab, registerTab);
+
+    const form = document.createElement('form');
+    form.className = 'auth-form';
+
+    const nameLabel = document.createElement('label');
+    nameLabel.className = 'auth-field auth-name-field';
+    nameLabel.hidden = true;
+    nameLabel.textContent = 'Ismingiz';
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.name = 'name';
+    nameInput.autocomplete = 'name';
+    nameInput.placeholder = 'Ism va familiya';
+    nameLabel.appendChild(nameInput);
+
+    const phoneLabel = document.createElement('label');
+    phoneLabel.className = 'auth-field';
+    phoneLabel.textContent = 'Telefon raqamingiz';
+    const phoneInput = document.createElement('input');
+    phoneInput.type = 'tel';
+    phoneInput.name = 'phone';
+    phoneInput.autocomplete = 'tel';
+    phoneInput.inputMode = 'tel';
+    phoneInput.placeholder = '+998 90 123 45 67';
+    phoneInput.required = true;
+    phoneLabel.appendChild(phoneInput);
+
+    const codeLabel = document.createElement('label');
+    codeLabel.className = 'auth-field auth-code-field';
+    codeLabel.hidden = true;
+    codeLabel.textContent = 'SMS tasdiqlash kodi';
+    const codeInput = document.createElement('input');
+    codeInput.type = 'text';
+    codeInput.name = 'code';
+    codeInput.autocomplete = 'one-time-code';
+    codeInput.inputMode = 'numeric';
+    codeInput.placeholder = 'SMS kod';
+    codeLabel.appendChild(codeInput);
+
+    const requestCode = document.createElement('button');
+    requestCode.className = 'auth-code-request';
+    requestCode.type = 'button';
+    requestCode.textContent = 'SMS kod olish';
+
+    const passwordLabel = document.createElement('label');
+    passwordLabel.className = 'auth-field auth-password-field';
+    passwordLabel.textContent = 'Parol';
+    passwordLabel.hidden = true;
+    const passwordInput = document.createElement('input');
+    passwordInput.type = 'password';
+    passwordInput.name = 'password';
+    passwordInput.autocomplete = 'new-password';
+    passwordInput.required = false;
+    passwordInput.placeholder = 'Parolingizni kiriting';
+    passwordLabel.appendChild(passwordInput);
+
+    const confirmPasswordLabel = document.createElement('label');
+    confirmPasswordLabel.className = 'auth-field auth-confirm-password-field';
+    confirmPasswordLabel.hidden = true;
+    confirmPasswordLabel.textContent = 'Parolni takrorlang';
+    const confirmPasswordInput = document.createElement('input');
+    confirmPasswordInput.type = 'password';
+    confirmPasswordInput.name = 'confirmPassword';
+    confirmPasswordInput.autocomplete = 'new-password';
+    confirmPasswordInput.required = false;
+    confirmPasswordInput.placeholder = 'Parolni qayta kiriting';
+    confirmPasswordLabel.appendChild(confirmPasswordInput);
+
+    const submit = document.createElement('button');
+    submit.className = 'auth-submit';
+    submit.type = 'submit';
+    submit.textContent = 'Kirish';
+    form.append(nameLabel, phoneLabel, requestCode, codeLabel, passwordLabel, confirmPasswordLabel, submit);
+
+    const status = document.createElement('p');
+    status.className = 'auth-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    const divider = document.createElement('div');
+    divider.className = 'auth-divider';
+    divider.textContent = 'yoki';
+
+    const providers = document.createElement('div');
+    providers.className = 'auth-providers';
+
+    const googleButton = document.createElement('button');
+    googleButton.className = 'auth-provider';
+    googleButton.type = 'button';
+    googleButton.setAttribute('aria-label', 'Google orqali kirish');
+    googleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"/></svg>';
+
+    const telegramButton = document.createElement('button');
+    telegramButton.className = 'auth-provider';
+    telegramButton.type = 'button';
+    telegramButton.setAttribute('aria-label', 'Telegram orqali kirish');
+    telegramButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#27A7E7"/><path fill="#fff" d="m5.4 11.6 12.1-4.7c.6-.2 1.1.1.9.9l-2.1 10c-.2.7-.6.9-1.2.5l-3.4-2.5-1.7 1.7c-.2.2-.4.4-.7.4l.2-3.5 6.4-5.8c.3-.2-.1-.4-.4-.2l-7.9 5-3.4-1.1c-.7-.2-.7-.7 1.2-1.5Z"/></svg>';
+    providers.append(googleButton, telegramButton);
+
+    const guestButton = document.createElement('button');
+    guestButton.className = 'auth-guest';
+    guestButton.type = 'button';
+    guestButton.textContent = 'Mehmon sifatida davom etish';
+
+    const note = document.createElement('p');
+    note.className = 'auth-setup-note';
+    note.textContent = 'Telefon orqali kirish, SMS tasdiqlash, Google va Telegram xizmatlari hali ulanmagan.';
+
+    panel.append(closeButton, brand, title, description, tabs, form, status, divider, providers, guestButton, note);
+    dialog.appendChild(panel);
+
+    function setMode(mode) {
+        const isRegister = mode === 'register';
+        loginTab.classList.toggle('is-active', !isRegister);
+        registerTab.classList.toggle('is-active', isRegister);
+        loginTab.setAttribute('aria-selected', String(!isRegister));
+        registerTab.setAttribute('aria-selected', String(isRegister));
+        nameLabel.hidden = !isRegister;
+        nameInput.required = isRegister;
+        codeLabel.hidden = !isRegister;
+        codeInput.required = isRegister;
+        requestCode.hidden = !isRegister;
+        passwordLabel.hidden = isRegister;
+        passwordInput.required = !isRegister;
+        confirmPasswordLabel.hidden = true;
+        confirmPasswordInput.required = false;
+        guestButton.hidden = isRegister;
+        passwordInput.autocomplete = isRegister ? 'new-password' : 'current-password';
+        title.textContent = isRegister ? 'Ro‘yxatdan o‘tish' : 'Xush kelibsiz!';
+        description.textContent = isRegister
+            ? 'Telefoningizni SMS orqali tasdiqlab, parol o‘rnating'
+            : 'Telefon raqamingiz va parolingiz bilan kiring';
+        status.textContent = '';
+        status.classList.remove('is-notice');
+        submit.textContent = isRegister ? 'SMS kodni tasdiqlash' : 'Kirish';
+    }
+
+    loginTab.addEventListener('click', function () { setMode('login'); });
+    registerTab.addEventListener('click', function () { setMode('register'); });
+    closeButton.addEventListener('click', function () { dialog.close(); });
+    guestButton.addEventListener('click', function () { dialog.close(); });
+
+    requestCode.addEventListener('click', function () {
+        status.textContent = 'SMS kod yuborish xizmati hali ulanmagan.';
+        status.classList.add('is-notice');
+    });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const isRegister = registerTab.classList.contains('is-active');
+        if (isRegister && passwordLabel.hidden) {
+            status.textContent = 'SMS tasdiqlash xizmati hali ulanmagan. Kod tasdiqlangandan keyin parol o‘rnatish bosqichi ochiladi.';
+            status.classList.add('is-notice');
+            return;
+        }
+
+        if (isRegister && passwordInput.value !== confirmPasswordInput.value) {
+            status.textContent = 'Parollar bir xil emas.';
+            status.classList.add('is-notice');
+            confirmPasswordInput.focus();
+            return;
+        }
+
+        status.textContent = isRegister
+            ? 'Hisob yaratish xizmati hali ulanmagan.'
+            : 'Telefon raqami va parol orqali kirish xizmati hali ulanmagan.';
+        status.classList.add('is-notice');
+    });
+
+    [googleButton, telegramButton].forEach(function (providerButton) {
+        providerButton.addEventListener('click', function () {
+            const provider = providerButton === googleButton ? 'Google' : 'Telegram';
+            status.textContent = `${provider} orqali kirish hali ulanmagan. Sozlangandan keyin ishlaydi.`;
+            status.classList.add('is-notice');
+        });
+    });
+
+    dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+
+    return dialog;
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.user-account').forEach(function (button, index) {
+        const menu = createAccountMenu();
+        const authDialog = createAuthDialog();
+        menu.id = `account-menu-${index + 1}`;
+        button.parentElement.appendChild(menu);
+        document.body.appendChild(authDialog);
+        button.setAttribute('aria-controls', menu.id);
+
+        function closeMenu() {
+            menu.hidden = true;
+            button.setAttribute('aria-expanded', 'false');
+        }
+
+        function openAuthDialog(mode = 'login') {
+            closeMenu();
+            authDialog.querySelector('.auth-tab' + (mode === 'register' ? ':last-child' : ':first-child')).click();
+            authDialog.showModal();
+        }
+
+        menu.querySelector('.account-menu-close').addEventListener('click', closeMenu);
+        authDialog.addEventListener('close', function () {
+            button.focus();
+        });
+
+        button.addEventListener('click', function () {
+            const isOpening = menu.hidden;
+            menu.hidden = !isOpening;
+            button.setAttribute('aria-expanded', String(isOpening));
+        });
+
+        menu.querySelectorAll('.account-menu-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                openAuthDialog('login');
+            });
+            item.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openAuthDialog('login');
+                }
+            });
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!button.contains(event.target) && !menu.contains(event.target)) closeMenu();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !menu.hidden) {
+                closeMenu();
+                button.focus();
+            }
+        });
+    });
+});
