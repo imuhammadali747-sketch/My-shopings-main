@@ -814,9 +814,12 @@ nav .boglanishlar {
 }
 
 .auth-dialog {
+    position: fixed;
+    inset: 0;
     width: min(430px, calc(100vw - 28px));
     max-width: none;
     max-height: min(90vh, 720px);
+    margin: auto;
     padding: 0;
     overflow: auto;
     border: 1px solid rgba(255, 255, 255, 0.8);
@@ -861,18 +864,20 @@ nav .boglanishlar {
 
 .auth-brand {
     display: grid;
-    width: 58px;
+    width: 88px;
     height: 58px;
     place-items: center;
     margin-bottom: 12px;
     border: 1px solid #dfe6fb;
-    border-radius: 17px;
-    color: #fff;
-    background: linear-gradient(145deg, #122853, #315db5);
-    box-shadow: 0 8px 18px rgba(37, 86, 166, 0.2);
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: -0.07em;
+    border-radius: 12px;
+    background: #081b3e;
+    box-shadow: 0 8px 18px rgba(8, 27, 62, 0.2);
+}
+
+.auth-brand svg {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .auth-title {
@@ -1055,6 +1060,11 @@ nav .boglanishlar {
 .auth-provider:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 15px rgba(21, 37, 70, 0.12);
+}
+
+.auth-provider:disabled {
+    cursor: wait;
+    opacity: 0.65;
 }
 
 .auth-provider svg {

@@ -15,6 +15,55 @@ const accountMenuIcons = {
     logout: '<path d="M10 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6v-2H4V5h6V3Zm7 4-1.4 1.4 2.6 2.6H9v2h9.2l-2.6 2.6L17 17l5-5-5-5Z"/>'
 };
 
+const firebaseConfig = {
+    apiKey: 'AIzaSyAt80AQgdHW4vON4aF5LIpvOannrEvf_7o',
+    authDomain: 'yaxshi-niyat-shop.firebaseapp.com',
+    projectId: 'yaxshi-niyat-shop',
+    storageBucket: 'yaxshi-niyat-shop.firebasestorage.app',
+    messagingSenderId: '917343200596',
+    appId: '1:917343200596:web:855ed74551fcf85525d4c1'
+};
+
+let firebaseAuthPromise;
+
+function getFirebaseAuth() {
+    if (!firebaseAuthPromise) {
+        firebaseAuthPromise = Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js')
+        ]).then(function ([firebaseApp, firebaseAuth]) {
+            const app = firebaseApp.getApps().length
+                ? firebaseApp.getApp()
+                : firebaseApp.initializeApp(firebaseConfig);
+            const auth = firebaseAuth.getAuth(app);
+            return { auth, ...firebaseAuth };
+        }).catch(function (error) {
+            firebaseAuthPromise = undefined;
+            throw error;
+        });
+    }
+    return firebaseAuthPromise;
+}
+
+function getGoogleAuthErrorMessage(error) {
+    switch (error.code) {
+        case 'auth/unauthorized-domain':
+            return 'Bu sayt domeniga Firebase’da ruxsat berilmagan. Authorized domains bo‘limiga domenni qo‘shing.';
+        case 'auth/popup-blocked':
+            return 'Google oynasi brauzer tomonidan bloklandi. Qalqib chiquvchi oynalarga ruxsat bering.';
+        case 'auth/popup-closed-by-user':
+            return 'Google orqali kirish bekor qilindi.';
+        case 'auth/operation-not-allowed':
+            return 'Firebase Authentication’da Google provayderi yoqilmagan.';
+        case 'auth/network-request-failed':
+            return 'Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.';
+        case 'auth/account-exists-with-different-credential':
+            return 'Bu email boshqa kirish usuli bilan ro‘yxatdan o‘tgan. O‘sha usul bilan kiring.';
+        default:
+            return 'Google orqali kirishda xatolik yuz berdi. Qayta urinib ko‘ring.';
+    }
+}
+
 function createAccountMenuIcon(name, className) {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('viewBox', '0 0 24 24');
@@ -110,7 +159,7 @@ function createAuthDialog() {
 
     const brand = document.createElement('div');
     brand.className = 'auth-brand';
-    brand.textContent = 'YN';
+    brand.innerHTML = '<svg viewBox="0 0 100 60" role="img" aria-label="Yaxshi Niyat"><path d="M12 27 43 5l39 27" fill="none" stroke="#f5f7ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="m66 13 19 13" fill="none" stroke="#ff7900" stroke-width="6" stroke-linecap="round"/><path d="M20 30v23h61V30" fill="#102b55"/><text x="25" y="49" fill="#fff" font-family="Arial,sans-serif" font-size="27" font-weight="800">Y</text><text x="49" y="49" fill="#ff7900" font-family="Arial,sans-serif" font-size="27" font-weight="800">N</text></svg>';
 
     const title = document.createElement('h2');
     title.className = 'auth-title';
@@ -245,7 +294,7 @@ function createAuthDialog() {
 
     const note = document.createElement('p');
     note.className = 'auth-setup-note';
-    note.textContent = 'Telefon orqali kirish, SMS tasdiqlash, Google va Telegram xizmatlari hali ulanmagan.';
+    note.textContent = 'Google orqali kirish tayyor. Telefon/SMS va Telegram orqali kirish hali ulanmagan.';
 
     panel.append(closeButton, brand, title, description, tabs, form, status, divider, providers, guestButton, note);
     dialog.appendChild(panel);
@@ -308,12 +357,26 @@ function createAuthDialog() {
         status.classList.add('is-notice');
     });
 
-    [googleButton, telegramButton].forEach(function (providerButton) {
-        providerButton.addEventListener('click', function () {
-            const provider = providerButton === googleButton ? 'Google' : 'Telegram';
-            status.textContent = `${provider} orqali kirish hali ulanmagan. Sozlangandan keyin ishlaydi.`;
+    googleButton.addEventListener('click', async function () {
+        googleButton.disabled = true;
+        status.textContent = 'Google hisobiga ulanmoqda...';
+        status.classList.add('is-notice');
+        try {
+            const { auth, GoogleAuthProvider, signInWithPopup } = await getFirebaseAuth();
+            await signInWithPopup(auth, new GoogleAuthProvider());
+            dialog.close();
+        } catch (error) {
+            console.error('Google sign-in failed:', error.code || error.message);
+            status.textContent = getGoogleAuthErrorMessage(error);
             status.classList.add('is-notice');
-        });
+        } finally {
+            googleButton.disabled = false;
+        }
+    });
+
+    telegramButton.addEventListener('click', function () {
+        status.textContent = 'Telegram orqali kirish hali ulanmagan.';
+        status.classList.add('is-notice');
     });
 
     dialog.addEventListener('click', function (event) {
@@ -331,6 +394,29 @@ document.addEventListener('DOMContentLoaded', function () {
         button.parentElement.appendChild(menu);
         document.body.appendChild(authDialog);
         button.setAttribute('aria-controls', menu.id);
+        const menuName = menu.querySelector('.account-menu-name');
+        const menuStatus = menu.querySelector('.account-menu-status');
+        const logoutItem = menu.querySelector('.account-menu-footer .account-menu-item');
+        const logoutIcon = logoutItem.querySelector('.account-menu-item-icon');
+        const logoutText = logoutItem.querySelector('span');
+        let currentUser = null;
+
+        function updateAccountUI(user) {
+            currentUser = user;
+            menuName.textContent = user ? (user.displayName || user.email || 'Foydalanuvchi') : 'Mehmon';
+            menuStatus.textContent = user ? (user.email || 'Google orqali kirdingiz') : 'Profilga kirmagansiz';
+            logoutText.textContent = user ? 'Chiqish' : 'Kirish';
+            logoutItem.classList.toggle('is-logout', Boolean(user));
+            logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
+        }
+
+        getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
+            onAuthStateChanged(auth, updateAccountUI, function (error) {
+                console.error('Firebase auth state listener failed:', error.code || error.message);
+            });
+        }).catch(function (error) {
+            console.error('Firebase Authentication could not initialize:', error.code || error.message);
+        });
 
         function closeMenu() {
             menu.hidden = true;
@@ -355,13 +441,34 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         menu.querySelectorAll('.account-menu-item').forEach(function (item) {
-            item.addEventListener('click', function () {
+            function activateItem() {
+                if (item.classList.contains('is-logout')) {
+                    if (!currentUser) {
+                        openAuthDialog('login');
+                        return;
+                    }
+
+                    getFirebaseAuth().then(function ({ auth, signOut }) {
+                        return signOut(auth);
+                    }).catch(function (error) {
+                        console.error('Sign-out failed:', error.code || error.message);
+                        menuStatus.textContent = 'Hisobdan chiqishda xatolik. Qayta urinib ko‘ring.';
+                    });
+                    return;
+                }
+
+                if (currentUser) {
+                    menuStatus.textContent = 'Bu bo‘lim hali tayyorlanmagan.';
+                    return;
+                }
                 openAuthDialog('login');
-            });
+            }
+
+            item.addEventListener('click', activateItem);
             item.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    openAuthDialog('login');
+                    activateItem();
                 }
             });
         });
