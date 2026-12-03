@@ -25,6 +25,25 @@ const firebaseConfig = {
 };
 
 let firebaseAuthPromise;
+let accountToast;
+let accountToastTimer;
+
+function showAccountToast(message) {
+    if (!accountToast) {
+        accountToast = document.createElement('div');
+        accountToast.className = 'account-toast';
+        accountToast.setAttribute('role', 'status');
+        accountToast.setAttribute('aria-live', 'polite');
+        document.body.appendChild(accountToast);
+    }
+
+    window.clearTimeout(accountToastTimer);
+    accountToast.textContent = message;
+    accountToast.classList.add('is-visible');
+    accountToastTimer = window.setTimeout(function () {
+        accountToast.classList.remove('is-visible');
+    }, 3600);
+}
 
 function normalizePhone(phone) {
     let digits = phone.replace(/\D/g, '');
@@ -295,12 +314,7 @@ function createAuthDialog() {
     googleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"/></svg>';
     googleButton.disabled = true;
 
-    const telegramButton = document.createElement('button');
-    telegramButton.className = 'auth-provider';
-    telegramButton.type = 'button';
-    telegramButton.setAttribute('aria-label', 'Telegram orqali kirish');
-    telegramButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#27A7E7"/><path fill="#fff" d="m5.4 11.6 12.1-4.7c.6-.2 1.1.1.9.9l-2.1 10c-.2.7-.6.9-1.2.5l-3.4-2.5-1.7 1.7c-.2.2-.4.4-.7.4l.2-3.5 6.4-5.8c.3-.2-.1-.4-.4-.2l-7.9 5-3.4-1.1c-.7-.2-.7-.7 1.2-1.5Z"/></svg>';
-    providers.append(googleButton, telegramButton);
+    providers.append(googleButton);
 
     const guestButton = document.createElement('button');
     guestButton.className = 'auth-guest';
@@ -445,6 +459,7 @@ function createAuthDialog() {
             }
             confirmationResult = undefined;
             dialog.close();
+            showAccountToast('Telefon orqali hisobingizga muvaffaqiyatli ulandingiz.');
         } catch (error) {
             console.error('Phone sign-in failed:', error.code || error.message);
             status.textContent = getPhoneAuthErrorMessage(error);
@@ -465,6 +480,7 @@ function createAuthDialog() {
                 new firebaseAuthClient.GoogleAuthProvider()
             );
             dialog.close();
+            showAccountToast('Google hisobingizga muvaffaqiyatli ulandingiz.');
         } catch (error) {
             console.error('Google sign-in failed:', error.code || error.message);
             status.textContent = getGoogleAuthErrorMessage(error);
@@ -472,11 +488,6 @@ function createAuthDialog() {
         } finally {
             googleButton.disabled = false;
         }
-    });
-
-    telegramButton.addEventListener('click', function () {
-        status.textContent = 'Telegram orqali kirish hali ulanmagan.';
-        status.classList.add('is-notice');
     });
 
     dialog.addEventListener('click', function (event) {
@@ -554,6 +565,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     getFirebaseAuth().then(function ({ auth, signOut }) {
                         return signOut(auth);
+                    }).then(function () {
+                        closeMenu();
+                        showAccountToast('Hisobingizdan muvaffaqiyatli chiqdingiz.');
                     }).catch(function (error) {
                         console.error('Sign-out failed:', error.code || error.message);
                         menuStatus.textContent = 'Hisobdan chiqishda xatolik. Qayta urinib ko‘ring.';
