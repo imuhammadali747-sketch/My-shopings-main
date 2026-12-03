@@ -130,7 +130,7 @@ app.post('/contact', async (req, res) => {
         const telegramTargets = [
             { destination: 'channel', value: process.env.TELEGRAM_CHANNEL_ID },
             { destination: 'chat', value: process.env.TELEGRAM_CHAT_ID },
-            { destination: 'group', value: process.env.TELEGRAM_GROUP_ID }
+            { destination: 'group', value: process.env.TELEGRAM_GROUP_ID || '@yaxshi_niyat_stroy' }
         ].map(({ destination, value }) => {
             if (typeof value !== 'string') {
                 return null;

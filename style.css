@@ -23,6 +23,37 @@ header nav img {
     background: linear-gradient(135deg, #f7fbff 0%, #eef3ff 100%);
 }
 
+html.dark-mode body {
+    background: #0b1220;
+}
+
+html.dark-mode .hero {
+    background: linear-gradient(135deg, #111827 0%, #172338 100%);
+}
+
+html.dark-mode .left h1 {
+    color: #f1f5f9;
+}
+
+html.dark-mode .left p,
+html.dark-mode .stats span {
+    color: #b6c2d2;
+}
+
+html.dark-mode .btn-white {
+    border-color: #93a4bd;
+    color: #e2e8f0;
+    background: #1e293b;
+}
+
+html.dark-mode .btn-white:hover {
+    background: #29384d;
+}
+
+html.dark-mode .stats {
+    border-top-color: #334155;
+}
+
 .left {
     width: 100%;
 }

@@ -113,6 +113,24 @@
     box-shadow: 0 10px 22px rgba(255, 77, 0, 0.25);
 }
 
+html.dark-mode .about {
+    color: #e2e8f0;
+    background: #0b1220;
+}
+
+html.dark-mode .about-text p {
+    color: #b6c2d2;
+}
+
+html.dark-mode .social-block {
+    border-color: #4a382b;
+    background: linear-gradient(135deg, #1d2737 0%, #172338 100%);
+}
+
+html.dark-mode .social-block h3 {
+    color: #f1f5f9;
+}
+
 /* MEDIA QUERIES - RESPONSIVE DESIGN */
 
 /* TABLET (768px da pastda) */

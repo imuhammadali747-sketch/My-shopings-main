@@ -315,6 +315,52 @@
     font-size: 18px;
 }
 
+html.dark-mode .products {
+    background: #0b1220;
+}
+
+html.dark-mode .products h2,
+html.dark-mode .product-card h3 {
+    color: #f1f5f9;
+}
+
+html.dark-mode .sub,
+html.dark-mode .search-results-title {
+    color: #b6c2d2;
+}
+
+html.dark-mode .search-box input {
+    border-color: #334155;
+    color: #e2e8f0;
+    background: #172338;
+}
+
+html.dark-mode .search-box input::placeholder {
+    color: #94a3b8;
+}
+
+html.dark-mode .visual-inner {
+    background: linear-gradient(135deg, #1e293b, #26364d);
+}
+
+html.dark-mode .visual-controls,
+html.dark-mode .product-card {
+    border-color: #334155;
+    color: #e2e8f0;
+    background: #172338;
+}
+
+html.dark-mode .rotation-control,
+html.dark-mode .auto-control {
+    color: #e2e8f0;
+}
+
+html.dark-mode .no-results {
+    border-color: #9a5c2a;
+    color: #fed7aa;
+    background: #3b2517;
+}
+
 .price small {
     color: #64748b;
     font-weight: normal;

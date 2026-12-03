@@ -76,6 +76,30 @@
     font-size: 15px;
 }
 
+html.dark-mode .why {
+    color: #e2e8f0;
+    background: #0b1220;
+}
+
+html.dark-mode .why h2,
+html.dark-mode .card h3 {
+    color: #f1f5f9;
+}
+
+html.dark-mode .subtitle,
+html.dark-mode .card p {
+    color: #b6c2d2;
+}
+
+html.dark-mode .card {
+    background: #172338;
+}
+
+html.dark-mode .icon {
+    color: #fed7aa;
+    background: linear-gradient(135deg, #3b2517 0%, #4a2d1b 100%);
+}
+
 /* MEDIA QUERIES - RESPONSIVE DESIGN */
 
 /* TABLET (768px da pastda) */

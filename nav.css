@@ -451,6 +451,85 @@ nav .boglanishlar {
     cursor: pointer;
 }
 
+.theme-toggle {
+    width: 40px;
+    margin: 0;
+    box-shadow: none;
+    border: 1px solid rgba(233, 239, 255, 0.3);
+    border-radius: 12px;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+    border-color: rgba(255, 154, 61, 0.7);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid #ff9a3d;
+    outline-offset: 3px;
+}
+
+.theme-icon {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.theme-icon-sun,
+html.dark-mode .theme-icon-moon {
+    display: none;
+}
+
+html.dark-mode .theme-icon-sun {
+    display: block;
+}
+
+html.dark-mode body {
+    color: #e2e8f0;
+    background: #0b1220;
+    color-scheme: dark;
+}
+
+html.dark-mode .header-search-form,
+html.dark-mode .account-menu {
+    border-color: #334155;
+    background: #172338;
+}
+
+html.dark-mode .header-search-form input {
+    border-color: #475569;
+    color: #e2e8f0;
+    background: #0f172a;
+}
+
+html.dark-mode .header-search-form input::placeholder,
+html.dark-mode .account-menu-status {
+    color: #a7b3c5;
+}
+
+html.dark-mode .header-search-submit,
+html.dark-mode .account-menu-name,
+html.dark-mode .account-menu-item:not(.is-highlighted):not(.is-logout) {
+    color: #e2e8f0;
+}
+
+html.dark-mode .account-menu-list .account-menu-item:not(.is-highlighted):hover {
+    background: #26364d;
+}
+
+html.dark-mode .account-menu-footer {
+    border-top-color: #334155;
+}
+
+html.dark-mode .account-menu-item-chevron {
+    stroke: #a7b3c5;
+}
+
 .header-icon svg,
 .header-contact svg {
     width: 24px;

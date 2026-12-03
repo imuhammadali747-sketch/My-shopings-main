@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return '/api/contact';
     }
 
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit', async function (event) {
         event.preventDefault();
 
         const formData = new FormData(form);
@@ -28,76 +28,54 @@ document.addEventListener('DOMContentLoaded', function () {
         };
 
         submitButton.disabled = true;
-        status.textContent = 'Xabar yuborilmoqda...';
+        status.textContent = 'Xabar guruhga yuborilmoqda...';
         status.className = '';
 
-        fetch(getContactEndpoint(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        })
-            .then(async function (response) {
-                const result = await response.json();
-
-                if (!response.ok || !result.success) {
-                    throw new Error(result.message || 'Xabar yuborilmadi.');
-                }
-
-                const deliveryChannels = [];
-                const telegramResults = result.telegramResults || [];
-                const failedTelegramDestinations = telegramResults.filter(destination => !destination.sent);
-                const configuredTelegramDestinations = result.telegramConfigured || [];
-                const telegramLabels = {
-                    channel: 'kanal',
-                    group: 'guruh',
-                    chat: 'chat'
-                };
-
-                if (result.telegramSent) {
-                    deliveryChannels.push('Telegram');
-                }
-                if (result.emailSent) deliveryChannels.push('email');
-                if (result.smsSent) deliveryChannels.push('SMS');
-
-                if (deliveryChannels.length === 0) {
-                    throw new Error('Xabar serverga yetdi, lekin yuborish kanallari sozlanmagan. Server sozlamalarini tekshiring.');
-                }
-
-                const telegramStatus = !result.telegramAvailable
-                    ? 'Telegram bot sozlanmagan'
-                    : ['channel', 'group', 'chat']
-                        .filter(destination => destination !== 'chat' || configuredTelegramDestinations.includes(destination))
-                        .map(destination => {
-                            if (!configuredTelegramDestinations.includes(destination)) {
-                                return `${telegramLabels[destination]}: sozlanmagan`;
-                            }
-
-                            const delivery = telegramResults.find(result => result.destination === destination);
-                            const deliveryLabel = delivery?.sent ? 'yuborildi' : 'xatolik';
-                            return `${telegramLabels[destination]}: ${deliveryLabel}`;
-                        })
-                        .join(', ');
-                const deliveryStatus = [
-                    `Xabar yuborildi (${deliveryChannels.join(', ')})`,
-                    `Telegram: ${telegramStatus}`,
-                    'Tez orada siz bilan bog‘lanamiz.'
-                ].filter(Boolean).join('. ');
-
-                status.textContent = deliveryStatus;
-                const missingTelegramDestination = ['channel', 'group']
-                    .some(destination => !configuredTelegramDestinations.includes(destination));
-                status.className = failedTelegramDestinations.length || missingTelegramDestination || !result.telegramAvailable
-                    ? 'form-status-error'
-                    : 'form-status-success';
-                form.reset();
-            })
-            .catch(function (error) {
-                console.error('Kontakt xabari yuborilmadi:', error);
-                status.textContent = error.message || 'Xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';
-                status.className = 'form-status-error';
-            })
-            .finally(function () {
-                submitButton.disabled = false;
+        try {
+            const endpoint = getContactEndpoint();
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
             });
+            const responseBody = await response.text();
+            let result;
+
+            try {
+                if (!responseBody.trim()) {
+                    throw new Error('Server javobi bo‘sh.');
+                }
+                result = JSON.parse(responseBody);
+            } catch {
+                throw new Error(`Serverdan to‘g‘ri javob kelmadi (HTTP ${response.status}). Backend ishlayotganini va ${endpoint} manzilini tekshiring.`);
+            }
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Xabar yuborilmadi.');
+            }
+
+            if (!result.telegramAvailable) {
+                throw new Error('Telegram bot sozlanmagan. Serverdagi TELEGRAM_BOT_TOKEN sozlamasini tekshiring.');
+            }
+
+            if (!result.telegramConfigured?.includes('group')) {
+                throw new Error('Telegram guruhi sozlanmagan. TELEGRAM_GROUP_ID qiymatini kiriting.');
+            }
+
+            const groupDelivery = result.telegramResults?.find(destination => destination.destination === 'group');
+            if (!groupDelivery?.sent) {
+                throw new Error('Xabar guruhga yuborilmadi. Bot guruhga qo‘shilganini va xabar yuborish huquqi borligini tekshiring.');
+            }
+
+            status.textContent = 'Xabar Telegram guruhiga yuborildi.';
+            status.className = 'form-status-success';
+            form.reset();
+        } catch (error) {
+            console.error('Kontakt xabari yuborilmadi:', error);
+            status.textContent = error.message || 'Xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';
+            status.className = 'form-status-error';
+        } finally {
+            submitButton.disabled = false;
+        }
     });
 });

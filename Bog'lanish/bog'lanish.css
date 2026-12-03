@@ -151,6 +151,41 @@ button:disabled {
     height: 115px;
 }
 
+html.dark-mode body {
+    background: #0b1220;
+}
+
+html.dark-mode .matn,
+html.dark-mode .container {
+    color: #e2e8f0;
+}
+
+html.dark-mode .subtitle {
+    color: #b6c2d2;
+}
+
+html.dark-mode .card,
+html.dark-mode .right {
+    color: #e2e8f0;
+    background: #172338;
+}
+
+html.dark-mode form label {
+    color: #d7e0ec;
+}
+
+html.dark-mode input,
+html.dark-mode textarea {
+    border-color: #475569;
+    color: #e2e8f0;
+    background: #0f172a;
+}
+
+html.dark-mode input::placeholder,
+html.dark-mode textarea::placeholder {
+    color: #94a3b8;
+}
+
 
 .boglanishlar {
     border-radius: 10px;

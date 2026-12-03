@@ -16,7 +16,7 @@ const accountMenuIcons = {
 };
 
 const firebaseConfig = {
-    apiKey: 'AIzaSyAt80AQgdHW4vON4aF5LIpvOannrEvf_7o',
+    apiKey: 'AIzaSyAt80AQgdHW4vON4aF5lIpvOannrEvf_7o',
     authDomain: 'yaxshi-niyat-shop.firebaseapp.com',
     projectId: 'yaxshi-niyat-shop',
     storageBucket: 'yaxshi-niyat-shop.firebasestorage.app',
@@ -25,6 +25,13 @@ const firebaseConfig = {
 };
 
 let firebaseAuthPromise;
+
+function normalizePhone(phone) {
+    let digits = phone.replace(/\D/g, '');
+    if (digits.startsWith('998')) return `+${digits}`;
+    if (digits.startsWith('0')) digits = digits.slice(1);
+    return `+998${digits}`;
+}
 
 function getFirebaseAuth() {
     if (!firebaseAuthPromise) {
@@ -60,7 +67,35 @@ function getGoogleAuthErrorMessage(error) {
         case 'auth/account-exists-with-different-credential':
             return 'Bu email boshqa kirish usuli bilan ro‘yxatdan o‘tgan. O‘sha usul bilan kiring.';
         default:
-            return 'Google orqali kirishda xatolik yuz berdi. Qayta urinib ko‘ring.';
+            return `Google orqali kirishda xatolik: ${error.message || error.code || 'noma’lum xato'}`;
+    }
+}
+
+function getPhoneAuthErrorMessage(error) {
+    switch (error.code) {
+        case 'auth/invalid-phone-number':
+        case 'auth/missing-phone-number':
+            return 'To‘g‘ri telefon raqamini kiriting.';
+        case 'auth/invalid-verification-code':
+            return 'SMS tasdiqlash kodi noto‘g‘ri.';
+        case 'auth/code-expired':
+        case 'auth/session-expired':
+            return 'Tasdiqlash kodi muddati tugadi. Yangi kod so‘rang.';
+        case 'auth/captcha-check-failed':
+        case 'auth/invalid-app-credential':
+            return 'reCAPTCHA tekshiruvi bajarilmadi. Sahifani yangilab qayta urinib ko‘ring.';
+        case 'auth/too-many-requests':
+            return 'Juda ko‘p urinish bo‘ldi. Birozdan so‘ng qayta urinib ko‘ring.';
+        case 'auth/quota-exceeded':
+            return 'SMS yuborish limiti tugagan. Keyinroq qayta urinib ko‘ring.';
+        case 'auth/operation-not-allowed':
+            return 'Firebase Authentication sozlamalarida Phone provayderini yoqing.';
+        case 'auth/unauthorized-domain':
+            return 'Bu sayt domeniga Firebase’da ruxsat berilmagan. Authorized domains bo‘limiga domenni qo‘shing.';
+        case 'auth/network-request-failed':
+            return 'Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.';
+        default:
+            return `Telefon orqali tasdiqlashda xatolik: ${error.message || error.code || 'noma’lum xato'}`;
     }
 }
 
@@ -215,6 +250,9 @@ function createAuthDialog() {
     phoneInput.required = true;
     phoneLabel.appendChild(phoneInput);
 
+    const recaptchaContainer = document.createElement('div');
+    recaptchaContainer.className = 'auth-recaptcha';
+
     const codeLabel = document.createElement('label');
     codeLabel.className = 'auth-field auth-code-field';
     codeLabel.hidden = true;
@@ -232,35 +270,11 @@ function createAuthDialog() {
     requestCode.type = 'button';
     requestCode.textContent = 'SMS kod olish';
 
-    const passwordLabel = document.createElement('label');
-    passwordLabel.className = 'auth-field auth-password-field';
-    passwordLabel.textContent = 'Parol';
-    passwordLabel.hidden = true;
-    const passwordInput = document.createElement('input');
-    passwordInput.type = 'password';
-    passwordInput.name = 'password';
-    passwordInput.autocomplete = 'new-password';
-    passwordInput.required = false;
-    passwordInput.placeholder = 'Parolingizni kiriting';
-    passwordLabel.appendChild(passwordInput);
-
-    const confirmPasswordLabel = document.createElement('label');
-    confirmPasswordLabel.className = 'auth-field auth-confirm-password-field';
-    confirmPasswordLabel.hidden = true;
-    confirmPasswordLabel.textContent = 'Parolni takrorlang';
-    const confirmPasswordInput = document.createElement('input');
-    confirmPasswordInput.type = 'password';
-    confirmPasswordInput.name = 'confirmPassword';
-    confirmPasswordInput.autocomplete = 'new-password';
-    confirmPasswordInput.required = false;
-    confirmPasswordInput.placeholder = 'Parolni qayta kiriting';
-    confirmPasswordLabel.appendChild(confirmPasswordInput);
-
     const submit = document.createElement('button');
     submit.className = 'auth-submit';
     submit.type = 'submit';
     submit.textContent = 'Kirish';
-    form.append(nameLabel, phoneLabel, requestCode, codeLabel, passwordLabel, confirmPasswordLabel, submit);
+    form.append(nameLabel, phoneLabel, recaptchaContainer, requestCode, codeLabel, submit);
 
     const status = document.createElement('p');
     status.className = 'auth-status';
@@ -279,6 +293,7 @@ function createAuthDialog() {
     googleButton.type = 'button';
     googleButton.setAttribute('aria-label', 'Google orqali kirish');
     googleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"/></svg>';
+    googleButton.disabled = true;
 
     const telegramButton = document.createElement('button');
     telegramButton.className = 'auth-provider';
@@ -294,10 +309,23 @@ function createAuthDialog() {
 
     const note = document.createElement('p');
     note.className = 'auth-setup-note';
-    note.textContent = 'Google orqali kirish tayyor. Telefon/SMS va Telegram orqali kirish hali ulanmagan.';
+    note.textContent = 'Telefon raqami SMS kodi orqali tasdiqlanadi. Yangi raqam birinchi tasdiqlashda Firebase hisobini yaratadi.';
 
     panel.append(closeButton, brand, title, description, tabs, form, status, divider, providers, guestButton, note);
     dialog.appendChild(panel);
+
+    let firebaseAuthClient;
+    let recaptchaVerifier;
+    let confirmationResult;
+    getFirebaseAuth().then(function (client) {
+        firebaseAuthClient = client;
+        googleButton.disabled = false;
+    }).catch(function (error) {
+        console.error('Google sign-in could not initialize:', error.code || error.message);
+        status.textContent = 'Google orqali kirish yuklanmadi. Sahifani yangilab, qayta urinib ko‘ring.';
+        status.classList.add('is-notice');
+        googleButton.disabled = false;
+    });
 
     function setMode(mode) {
         const isRegister = mode === 'register';
@@ -307,22 +335,21 @@ function createAuthDialog() {
         registerTab.setAttribute('aria-selected', String(isRegister));
         nameLabel.hidden = !isRegister;
         nameInput.required = isRegister;
-        codeLabel.hidden = !isRegister;
-        codeInput.required = isRegister;
-        requestCode.hidden = !isRegister;
-        passwordLabel.hidden = isRegister;
-        passwordInput.required = !isRegister;
-        confirmPasswordLabel.hidden = true;
-        confirmPasswordInput.required = false;
+        codeLabel.hidden = !confirmationResult;
+        codeInput.required = Boolean(confirmationResult);
+        requestCode.hidden = false;
+        requestCode.textContent = confirmationResult ? 'SMS kodni qayta olish' : 'SMS kod olish';
+        phoneInput.disabled = Boolean(confirmationResult);
+        if (!confirmationResult) codeInput.value = '';
         guestButton.hidden = isRegister;
-        passwordInput.autocomplete = isRegister ? 'new-password' : 'current-password';
         title.textContent = isRegister ? 'Ro‘yxatdan o‘tish' : 'Xush kelibsiz!';
         description.textContent = isRegister
-            ? 'Telefoningizni SMS orqali tasdiqlab, parol o‘rnating'
-            : 'Telefon raqamingiz va parolingiz bilan kiring';
+            ? 'Ism va telefon raqamingizni SMS kodi orqali tasdiqlang'
+            : 'Telefon raqamingizni SMS kodi orqali tasdiqlang';
         status.textContent = '';
         status.classList.remove('is-notice');
-        submit.textContent = isRegister ? 'SMS kodni tasdiqlash' : 'Kirish';
+        submit.textContent = 'Kodni tasdiqlash';
+        submit.disabled = !confirmationResult;
     }
 
     loginTab.addEventListener('click', function () { setMode('login'); });
@@ -330,31 +357,101 @@ function createAuthDialog() {
     closeButton.addEventListener('click', function () { dialog.close(); });
     guestButton.addEventListener('click', function () { dialog.close(); });
 
-    requestCode.addEventListener('click', function () {
-        status.textContent = 'SMS kod yuborish xizmati hali ulanmagan.';
+    requestCode.addEventListener('click', async function () {
+        const phone = normalizePhone(phoneInput.value);
+        if (!/^\+998\d{9}$/.test(phone)) {
+            status.textContent = 'O‘zbekiston telefon raqamini +998 bilan kiriting.';
+            status.classList.add('is-notice');
+            phoneInput.focus();
+            return;
+        }
+
+        requestCode.disabled = true;
+        status.textContent = 'SMS kodi yuborilmoqda...';
         status.classList.add('is-notice');
+        try {
+            if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
+            if (!recaptchaVerifier) {
+                recaptchaVerifier = new firebaseAuthClient.RecaptchaVerifier(
+                    firebaseAuthClient.auth,
+                    recaptchaContainer,
+                    { size: 'invisible' }
+                );
+            }
+            confirmationResult = await firebaseAuthClient.signInWithPhoneNumber(
+                firebaseAuthClient.auth,
+                phone,
+                recaptchaVerifier
+            );
+            codeLabel.hidden = false;
+            codeInput.required = true;
+            requestCode.textContent = 'SMS kodni qayta olish';
+            submit.textContent = 'Kodni tasdiqlash';
+            submit.disabled = false;
+            phoneInput.disabled = true;
+            status.textContent = 'SMS kodi yuborildi. Telefoningizni tekshiring.';
+            codeInput.focus();
+        } catch (error) {
+            console.error('Phone sign-in code request failed:', error.code || error.message);
+            status.textContent = getPhoneAuthErrorMessage(error);
+            if (recaptchaVerifier) {
+                recaptchaVerifier.clear();
+                recaptchaVerifier = undefined;
+            }
+        } finally {
+            requestCode.disabled = false;
+        }
     });
 
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit', async function (event) {
         event.preventDefault();
         const isRegister = registerTab.classList.contains('is-active');
-        if (isRegister && passwordLabel.hidden) {
-            status.textContent = 'SMS tasdiqlash xizmati hali ulanmagan. Kod tasdiqlangandan keyin parol o‘rnatish bosqichi ochiladi.';
+
+        if (!confirmationResult) {
+            status.textContent = 'Avval telefon raqamingizga SMS kod yuboring.';
             status.classList.add('is-notice');
+            requestCode.focus();
             return;
         }
 
-        if (isRegister && passwordInput.value !== confirmPasswordInput.value) {
-            status.textContent = 'Parollar bir xil emas.';
+        if (!codeInput.value.trim()) {
+            status.textContent = 'SMS tasdiqlash kodini kiriting.';
             status.classList.add('is-notice');
-            confirmPasswordInput.focus();
+            codeInput.focus();
             return;
         }
 
-        status.textContent = isRegister
-            ? 'Hisob yaratish xizmati hali ulanmagan.'
-            : 'Telefon raqami va parol orqali kirish xizmati hali ulanmagan.';
+        submit.disabled = true;
+        status.textContent = 'Tasdiqlanmoqda...';
         status.classList.add('is-notice');
+
+        try {
+            const credential = await confirmationResult.confirm(codeInput.value.trim());
+            if (isRegister && nameInput.value.trim() && !credential.user.displayName) {
+                try {
+                    await firebaseAuthClient.updateProfile(credential.user, {
+                        displayName: nameInput.value.trim()
+                    });
+                } catch (error) {
+                    console.error('Phone profile update failed:', error.code || error.message);
+                    status.textContent = `Kirish bajarildi, lekin ismni saqlashda xatolik: ${error.message || error.code}`;
+                    status.classList.add('is-notice');
+                    confirmationResult = undefined;
+                    codeLabel.hidden = true;
+                    codeInput.required = false;
+                    phoneInput.disabled = false;
+                    return;
+                }
+            }
+            confirmationResult = undefined;
+            dialog.close();
+        } catch (error) {
+            console.error('Phone sign-in failed:', error.code || error.message);
+            status.textContent = getPhoneAuthErrorMessage(error);
+            status.classList.add('is-notice');
+        } finally {
+            submit.disabled = !confirmationResult;
+        }
     });
 
     googleButton.addEventListener('click', async function () {
@@ -362,8 +459,11 @@ function createAuthDialog() {
         status.textContent = 'Google hisobiga ulanmoqda...';
         status.classList.add('is-notice');
         try {
-            const { auth, GoogleAuthProvider, signInWithPopup } = await getFirebaseAuth();
-            await signInWithPopup(auth, new GoogleAuthProvider());
+            if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
+            await firebaseAuthClient.signInWithPopup(
+                firebaseAuthClient.auth,
+                new firebaseAuthClient.GoogleAuthProvider()
+            );
             dialog.close();
         } catch (error) {
             console.error('Google sign-in failed:', error.code || error.message);
@@ -403,15 +503,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function updateAccountUI(user) {
             currentUser = user;
-            menuName.textContent = user ? (user.displayName || user.email || 'Foydalanuvchi') : 'Mehmon';
-            menuStatus.textContent = user ? (user.email || 'Google orqali kirdingiz') : 'Profilga kirmagansiz';
+            menuName.textContent = user ? (user.displayName || user.email || user.phoneNumber || 'Foydalanuvchi') : 'Mehmon';
+            menuStatus.textContent = user
+                ? (user.email || (user.phoneNumber ? `${user.phoneNumber} — telefon orqali kirdingiz` : 'Google orqali kirdingiz'))
+                : 'Profilga kirmagansiz';
             logoutText.textContent = user ? 'Chiqish' : 'Kirish';
             logoutItem.classList.toggle('is-logout', Boolean(user));
             logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
         }
 
         getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
-            onAuthStateChanged(auth, updateAccountUI, function (error) {
+            onAuthStateChanged(auth, function (user) {
+                updateAccountUI(user);
+            }, function (error) {
                 console.error('Firebase auth state listener failed:', error.code || error.message);
             });
         }).catch(function (error) {
