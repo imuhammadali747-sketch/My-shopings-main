@@ -3,6 +3,7 @@ const accountMenuItems = [
     { label: 'Buyurtmalarim', icon: 'box' },
     { label: 'Sevimlilar', icon: 'heart' },
     { label: 'Savatcham', icon: 'cart' },
+    { label: 'Bildirishnomalar', icon: 'bell' },
     { label: 'Sozlamalar', icon: 'settings' }
 ];
 
@@ -12,6 +13,7 @@ const accountMenuIcons = {
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
     cart: '<path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6l-.5-2H3Zm6 14a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/>',
     settings: '<path d="m19.4 13 .1-1-.1-1 2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.5a8 8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5-.1 1 .1 1-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1L11 20h4l.4-2.5a8 8 0 0 0 1.7-1l2.4 1 2-3.5-2.1-1ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12h4a2 2 0 0 1-4 0Z"/>',
     logout: '<path d="M10 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6v-2H4V5h6V3Zm7 4-1.4 1.4 2.6 2.6H9v2h9.2l-2.6 2.6L17 17l5-5-5-5Z"/>'
 };
 
@@ -195,6 +197,118 @@ function createAccountMenu() {
     footer.appendChild(createAccountMenuItem('Kirish', 'logout', false, true));
     menu.appendChild(footer);
     return menu;
+}
+
+function getStoredProfile(user) {
+    if (!user) return null;
+    try {
+        return JSON.parse(localStorage.getItem(`site-profile-${user.uid || user.email}`) || 'null');
+    } catch {
+        return null;
+    }
+}
+
+function saveStoredProfile(user, profile) {
+    if (!user) return;
+    try {
+        localStorage.setItem(`site-profile-${user.uid || user.email}`, JSON.stringify(profile));
+    } catch (error) {
+        console.warn('Profil ma’lumotlarini saqlab bo‘lmadi:', error);
+    }
+}
+
+function createProfileDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'profile-dialog';
+
+    dialog.innerHTML = `
+        <div class="profile-panel">
+            <header class="profile-topbar">
+                <div class="profile-brand"><span class="profile-brand-mark">YN</span> Yaxshi Niyat <span>/ Profil</span></div>
+                <button class="profile-close" type="button" aria-label="Yopish">×</button>
+            </header>
+            <div class="profile-content">
+                <aside class="profile-side">
+                    <div class="profile-photo-wrap">
+                        <img class="profile-preview" src="" alt="Profil rasmi" hidden>
+                        <div class="profile-preview-default">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0H5Z"/></svg>
+                        </div>
+                    </div>
+                    <h2 class="profile-display-name">Foydalanuvchi</h2>
+                    <p>Profil rasmini qo‘shing</p>
+                    <label class="profile-upload-label" for="profile-photo-input">📷 Rasm yuklash</label>
+                    <input id="profile-photo-input" type="file" accept="image/*" hidden>
+                    <button class="profile-remove-photo" type="button" hidden>Rasmni olib tashlash</button>
+                </aside>
+                <section class="profile-form-side">
+                    <h1>Mening profilim</h1>
+                    <p class="profile-intro">Shaxsiy ma’lumotlaringizni ko‘ring va yangilang.</p>
+                    <div class="profile-fields">
+                        <div class="profile-field">
+                            <label for="profile-name-input">Ism va familiya</label>
+                            <input id="profile-name-input" type="text" maxlength="100" placeholder="Ism va familiyangiz" autocomplete="name">
+                        </div>
+                        <div class="profile-field">
+                            <label for="profile-phone-input">Telefon raqam</label>
+                            <input id="profile-phone-input" type="tel" maxlength="24" placeholder="+998 90 123 45 67" autocomplete="tel">
+                        </div>
+                        <div class="profile-field">
+                            <label for="profile-address-input">Manzil</label>
+                            <input id="profile-address-input" type="text" maxlength="200" placeholder="Viloyat, shahar/tuman, ko‘cha" autocomplete="street-address">
+                        </div>
+                    </div>
+                    <div class="profile-actions">
+                        <button class="profile-cancel" type="button">Bekor qilish</button>
+                        <button class="profile-save" type="button">Saqlash</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    `;
+
+    dialog.querySelector('.profile-close').addEventListener('click', function () {
+        dialog.close();
+    });
+    dialog.querySelector('.profile-cancel').addEventListener('click', function () {
+        dialog.close();
+    });
+    dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+    return dialog;
+}
+
+function createSettingsDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'settings-dialog';
+    dialog.innerHTML = `
+        <div class="settings-panel">
+            <button class="settings-close" type="button" aria-label="Yopish">×</button>
+            <h2>Sozlamalar</h2>
+            <label class="settings-row">
+                <span>
+                    <strong>Bildirishnomalar</strong>
+                    <small>Yangi buyurtma va xizmat xabarlarini olish</small>
+                </span>
+                <input id="notification-toggle" type="checkbox">
+            </label>
+            <label class="settings-row">
+                <span>
+                    <strong>Dark rejim</strong>
+                    <small>Sayt ko‘rinishini qorong‘i qilish</small>
+                </span>
+                <input id="dark-toggle" type="checkbox">
+            </label>
+        </div>
+    `;
+    dialog.querySelector('.settings-close').addEventListener('click', function () {
+        dialog.close();
+    });
+    dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+    return dialog;
 }
 
 function createAuthDialog() {
@@ -501,20 +615,62 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.user-account').forEach(function (button, index) {
         const menu = createAccountMenu();
         const authDialog = createAuthDialog();
+        const profileDialog = createProfileDialog();
+        const settingsDialog = createSettingsDialog();
+        const headerActions = button.closest('.header-actions');
+        const adminButton = document.createElement('a');
+        adminButton.className = 'header-admin';
+        adminButton.href = '/admin.html';
+        adminButton.textContent = 'Admin panel';
+        adminButton.hidden = true;
+        if (headerActions) {
+            headerActions.insertBefore(adminButton, button);
+        }
         menu.id = `account-menu-${index + 1}`;
         button.parentElement.appendChild(menu);
         document.body.appendChild(authDialog);
+        document.body.appendChild(profileDialog);
+        document.body.appendChild(settingsDialog);
         button.setAttribute('aria-controls', menu.id);
         const menuName = menu.querySelector('.account-menu-name');
         const menuStatus = menu.querySelector('.account-menu-status');
+        const menuAvatar = menu.querySelector('.account-menu-avatar');
         const logoutItem = menu.querySelector('.account-menu-footer .account-menu-item');
         const logoutIcon = logoutItem.querySelector('.account-menu-item-icon');
         const logoutText = logoutItem.querySelector('span');
         let currentUser = null;
+        const headerAvatar = document.createElement('img');
+        headerAvatar.className = 'user-account-photo';
+        headerAvatar.alt = '';
+        headerAvatar.hidden = true;
+        button.prepend(headerAvatar);
 
         function updateAccountUI(user) {
             currentUser = user;
-            menuName.textContent = user ? (user.displayName || user.email || user.phoneNumber || 'Foydalanuvchi') : 'Mehmon';
+            adminButton.hidden = !user || user.email?.toLowerCase() !== 'imuhammadali747@gmail.com';
+            const profile = getStoredProfile(user);
+            const displayName = profile?.name || user?.displayName || user?.email || user?.phoneNumber || 'Foydalanuvchi';
+            const photo = profile?.photo || user?.photoURL || '';
+            menuName.textContent = user ? displayName : 'Mehmon';
+            headerAvatar.src = photo;
+            headerAvatar.hidden = !photo;
+            button.classList.toggle('has-avatar', Boolean(photo));
+            const existingMenuPhoto = menuAvatar.querySelector('.account-menu-photo');
+            if (photo) {
+                let menuPhoto = existingMenuPhoto;
+                if (!menuPhoto) {
+                    menuPhoto = document.createElement('img');
+                    menuPhoto.className = 'account-menu-photo';
+                    menuAvatar.appendChild(menuPhoto);
+                }
+                menuPhoto.src = photo;
+                menuAvatar.querySelector(':scope > svg')?.remove();
+            } else {
+                existingMenuPhoto?.remove();
+                if (!menuAvatar.querySelector(':scope > svg')) {
+                    menuAvatar.appendChild(createAccountMenuIcon('user', ''));
+                }
+            }
             menuStatus.textContent = user
                 ? (user.email || (user.phoneNumber ? `${user.phoneNumber} — telefon orqali kirdingiz` : 'Google orqali kirdingiz'))
                 : 'Profilga kirmagansiz';
@@ -576,6 +732,44 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 if (currentUser) {
+                    const label = item.querySelector('span')?.textContent;
+                    closeMenu();
+
+                    if (label === 'Mening profilim') {
+                        const profile = getStoredProfile(currentUser);
+                        const preview = profileDialog.querySelector('.profile-preview');
+                        const previewDefault = profileDialog.querySelector('.profile-preview-default');
+                        const photo = profile?.photo || currentUser.photoURL || '';
+                        const nameInput = profileDialog.querySelector('#profile-name-input');
+                        nameInput.value = profile?.name || currentUser.displayName || '';
+                        profileDialog.querySelector('#profile-phone-input').value = profile?.phone || currentUser.phoneNumber || '';
+                        profileDialog.querySelector('#profile-address-input').value = profile?.address || '';
+                        profileDialog.querySelector('.profile-display-name').textContent =
+                            profile?.name || currentUser.displayName || 'Foydalanuvchi';
+                        selectedProfilePhoto = photo;
+                        removedProfilePhoto = false;
+                        preview.src = photo;
+                        preview.hidden = !photo;
+                        previewDefault.hidden = Boolean(photo);
+                        profileDialog.querySelector('.profile-remove-photo').hidden = !profile?.photo;
+                        profileDialog.showModal();
+                        return;
+                    }
+
+                    if (label === 'Sozlamalar') {
+                        const notificationToggle = settingsDialog.querySelector('#notification-toggle');
+                        const darkToggle = settingsDialog.querySelector('#dark-toggle');
+                        notificationToggle.checked = localStorage.getItem('notifications-enabled') !== 'off';
+                        darkToggle.checked = document.documentElement.classList.contains('dark-mode');
+                        settingsDialog.showModal();
+                        return;
+                    }
+
+                    if (label === 'Bildirishnomalar') {
+                        showAccountToast('Yangi bildirishnomalar yo‘q.');
+                        return;
+                    }
+
                     menuStatus.textContent = 'Bu bo‘lim hali tayyorlanmagan.';
                     return;
                 }
@@ -589,6 +783,78 @@ document.addEventListener('DOMContentLoaded', function () {
                     activateItem();
                 }
             });
+        });
+
+        let selectedProfilePhoto = '';
+        let removedProfilePhoto = false;
+        const profilePhotoInput = profileDialog.querySelector('#profile-photo-input');
+        profilePhotoInput.addEventListener('change', function () {
+            const file = profilePhotoInput.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/') || file.size > 700 * 1024) {
+                showAccountToast('Rasm PNG/JPG/WebP formatida va 700 KB dan kichik bo‘lsin.');
+                profilePhotoInput.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function () {
+                selectedProfilePhoto = String(reader.result);
+                removedProfilePhoto = false;
+                const preview = profileDialog.querySelector('.profile-preview');
+                const previewDefault = profileDialog.querySelector('.profile-preview-default');
+                preview.src = selectedProfilePhoto;
+                preview.hidden = false;
+                previewDefault.hidden = true;
+                profileDialog.querySelector('.profile-remove-photo').hidden = false;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        profileDialog.querySelector('.profile-remove-photo').addEventListener('click', function () {
+            selectedProfilePhoto = '';
+            removedProfilePhoto = true;
+            profilePhotoInput.value = '';
+            const fallbackPhoto = currentUser?.photoURL || '';
+            const preview = profileDialog.querySelector('.profile-preview');
+            const previewDefault = profileDialog.querySelector('.profile-preview-default');
+            preview.src = fallbackPhoto;
+            preview.hidden = !fallbackPhoto;
+            previewDefault.hidden = Boolean(fallbackPhoto);
+            profileDialog.querySelector('.profile-remove-photo').hidden = true;
+        });
+
+        profileDialog.querySelector('.profile-save').addEventListener('click', function () {
+            if (!currentUser) return;
+            const name = profileDialog.querySelector('#profile-name-input').value.trim();
+            const phone = profileDialog.querySelector('#profile-phone-input').value.trim();
+            const address = profileDialog.querySelector('#profile-address-input').value.trim();
+            const previous = getStoredProfile(currentUser) || {};
+            const profile = {
+                name,
+                phone,
+                address,
+                photo: removedProfilePhoto
+                    ? ''
+                    : selectedProfilePhoto || previous.photo || currentUser.photoURL || ''
+            };
+            saveStoredProfile(currentUser, profile);
+            profileDialog.querySelector('.profile-display-name').textContent = name || 'Foydalanuvchi';
+            updateAccountUI(currentUser);
+            profileDialog.close();
+            showAccountToast('Profil ma’lumotlari saqlandi.');
+        });
+
+        settingsDialog.querySelector('#notification-toggle').addEventListener('change', function (event) {
+            localStorage.setItem('notifications-enabled', event.target.checked ? 'on' : 'off');
+            if (event.target.checked && 'Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        });
+
+        settingsDialog.querySelector('#dark-toggle').addEventListener('change', function (event) {
+            document.documentElement.classList.toggle('dark-mode', event.target.checked);
+            localStorage.setItem('yaxshi-niyat-dark-mode', event.target.checked ? 'dark' : 'light');
         });
 
         document.addEventListener('click', function (event) {

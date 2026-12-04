@@ -2,19 +2,48 @@ document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('contact-form');
     const status = document.getElementById('form-status');
     const submitButton = form.querySelector('button[type="submit"]');
+    const draftKey = 'contact-form-draft';
+    const draftFields = ['name', 'phone', 'message'];
+
+    try {
+        const savedDraft = JSON.parse(localStorage.getItem(draftKey) || '{}');
+        draftFields.forEach(function (fieldName) {
+            const field = form.elements[fieldName];
+            if (field && typeof savedDraft[fieldName] === 'string') {
+                field.value = savedDraft[fieldName];
+            }
+        });
+    } catch (error) {
+        console.warn('Xabar qoralamasini tiklab bo‘lmadi:', error);
+    }
+
+    function saveDraft() {
+        const draft = {};
+        draftFields.forEach(function (fieldName) {
+            draft[fieldName] = form.elements[fieldName]?.value || '';
+        });
+        try {
+            localStorage.setItem(draftKey, JSON.stringify(draft));
+        } catch (error) {
+            console.warn('Xabar qoralamasini saqlab bo‘lmadi:', error);
+        }
+    }
+
+    draftFields.forEach(function (fieldName) {
+        form.elements[fieldName]?.addEventListener('input', saveDraft);
+    });
 
     function getContactEndpoint() {
         const { hostname, port } = window.location;
+        const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 
-        if (port === '5500' || port === '5501') {
+        if (isLocalHost) {
+            if (port === '8888') return '/api/contact';
+            if (port === '3000') return '/contact';
             return `${window.location.protocol}//${hostname}:3000/contact`;
         }
 
-        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') {
-            return port === '8888' ? '/api/contact' : '/contact';
-        }
-
-        return '/api/contact';
+        return '/.netlify/functions/contact';
     }
 
     form.addEventListener('submit', async function (event) {
@@ -23,7 +52,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const formData = new FormData(form);
         const payload = {
             name: formData.get('name'),
-            phone: formData.get('phone'),
+            phone: String(formData.get('phone') || '').trim(),
             message: formData.get('message')
         };
 
@@ -70,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
             status.textContent = 'Xabar Telegram guruhiga yuborildi.';
             status.className = 'form-status-success';
             form.reset();
+            localStorage.removeItem(draftKey);
         } catch (error) {
             console.error('Kontakt xabari yuborilmadi:', error);
             status.textContent = error.message || 'Xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';

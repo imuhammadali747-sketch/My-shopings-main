@@ -78,6 +78,25 @@ form label {
     transition: color 0.3s ease;
 }
 
+.optional-field {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    color: #5a45cf;
+    background: #f0edff;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.optional-note {
+    display: block;
+    margin-top: 6px;
+    color: #718096;
+    font-size: 12px;
+}
+
 input,
 textarea {
     width: 100%;

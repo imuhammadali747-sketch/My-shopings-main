@@ -12,7 +12,7 @@ const telegramChatId = process.env.TELEGRAM_CHAT_ID;
 const telegramGroupId = process.env.TELEGRAM_GROUP_ID || '@yaxshi_niyat_stroy';
 const eskizEmail = process.env.ESKIZ_EMAIL;
 const eskizPassword = process.env.ESKIZ_PASSWORD;
-const phoneNumber = process.env.PHONE_NUMBER;
+const phoneNumber = typeof process.env.PHONE_NUMBER === 'string' ? process.env.PHONE_NUMBER.trim() : '';
 
 // Nodemailer transporter
 const transporter = nodemailer.createTransport({
@@ -82,18 +82,20 @@ exports.handler = async (event, context) => {
     try {
         const { name, phone, message } = JSON.parse(event.body || '{}');
 
-        if (![name, phone, message].every(value => typeof value === 'string' && value.trim())) {
+        if (![name, message].every(value => typeof value === 'string' && value.trim()) ||
+            (phone !== undefined && phone !== null && typeof phone !== 'string')) {
             return {
                 statusCode: 400,
                 headers: { 'Access-Control-Allow-Origin': '*' },
-                body: JSON.stringify({ success: false, message: 'Ism, telefon va xabarni to‘liq kiriting.' })
+                body: JSON.stringify({ success: false, message: 'Ism va xabarni to‘liq kiriting.' })
             };
         }
 
-        const fullMessage = `Yangi xabar:\nIsm: ${name}\nTelefon: ${phone}\nXabar: ${message}`;
+        const contactPhone = typeof phone === 'string' ? phone.trim() : '';
+        const fullMessage = `Yangi xabar:\nIsm: ${name}\nTelefon: ${contactPhone || 'ko‘rsatilmagan'}\nXabar: ${message}`;
 
         console.log('Yangi xabar qabul qilindi:');
-        console.log(`Ism: ${name}, Telefon: ${phone}, Xabar: ${message}`);
+        console.log(`Ism: ${name}, Telefon: ${contactPhone || 'ko‘rsatilmagan'}, Xabar: ${message}`);
 
         let emailSent = false;
         if (emailUser && emailPass) {
@@ -160,9 +162,12 @@ exports.handler = async (event, context) => {
         telegramSent = telegramResults.some(result => result.sent);
 
         let smsSent = false;
-        const smsTarget = phoneNumber || phone;
-        const smsResult = await sendEskizSms(smsTarget, fullMessage);
-        smsSent = smsResult.success;
+        if (phoneNumber) {
+            const smsResult = await sendEskizSms(phoneNumber, fullMessage);
+            smsSent = smsResult.success;
+        } else {
+            console.warn('SMS yuborilmadi: PHONE_NUMBER sozlanmagan.');
+        }
 
         return {
             statusCode: 200,
@@ -175,6 +180,7 @@ exports.handler = async (event, context) => {
                 telegramAvailable: Boolean(bot),
                 telegramResults,
                 telegramConfigured: telegramTargets.map(({ destination }) => destination),
+                smsConfigured: Boolean(phoneNumber),
                 smsSent
             })
         };

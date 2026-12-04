@@ -22,7 +22,18 @@ app.use((req, res, next) => {
         'http://127.0.0.1:5501'
     ]);
 
-    if (origin && allowedOrigins.has(origin)) {
+    let isAllowedOrigin = Boolean(origin && allowedOrigins.has(origin));
+    if (origin && !isAllowedOrigin) {
+        try {
+            const parsedOrigin = new URL(origin);
+            isAllowedOrigin = ['localhost', '127.0.0.1', '[::1]'].includes(parsedOrigin.hostname) &&
+                ['http:', 'https:'].includes(parsedOrigin.protocol);
+        } catch {
+            isAllowedOrigin = false;
+        }
+    }
+
+    if (origin && isAllowedOrigin) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -100,14 +111,16 @@ app.post('/contact', async (req, res) => {
     const { name, phone, message } = req.body;
 
     try {
-        if (![name, phone, message].every(value => typeof value === 'string' && value.trim())) {
-            return res.status(400).json({ success: false, message: 'Ism, telefon va xabarni to‘liq kiriting.' });
+        if (![name, message].every(value => typeof value === 'string' && value.trim()) ||
+            (phone !== undefined && phone !== null && typeof phone !== 'string')) {
+            return res.status(400).json({ success: false, message: 'Ism va xabarni to‘liq kiriting.' });
         }
 
-        const fullMessage = `Yangi xabar:\nIsm: ${name}\nTelefon: ${phone}\nXabar: ${message}`;
+        const contactPhone = typeof phone === 'string' ? phone.trim() : '';
+        const fullMessage = `Yangi xabar:\nIsm: ${name}\nTelefon: ${contactPhone || 'ko‘rsatilmagan'}\nXabar: ${message}`;
 
         console.log('Yangi xabar qabul qilindi:');
-        console.log(`Ism: ${name}, Telefon: ${phone}, Xabar: ${message}`);
+        console.log(`Ism: ${name}, Telefon: ${contactPhone || 'ko‘rsatilmagan'}, Xabar: ${message}`);
 
         let emailSent = false;
         if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
@@ -174,9 +187,13 @@ app.post('/contact', async (req, res) => {
         telegramSent = telegramResults.some(result => result.sent);
 
         let smsSent = false;
-        const smsTarget = process.env.PHONE_NUMBER || phone;
-        const smsResult = await sendEskizSms(smsTarget, fullMessage);
-        smsSent = smsResult.success;
+        const smsTarget = typeof process.env.PHONE_NUMBER === 'string' ? process.env.PHONE_NUMBER.trim() : '';
+        if (smsTarget) {
+            const smsResult = await sendEskizSms(smsTarget, fullMessage);
+            smsSent = smsResult.success;
+        } else {
+            console.warn('SMS yuborilmadi: PHONE_NUMBER sozlanmagan.');
+        }
 
         res.json({
             success: true,
@@ -186,6 +203,7 @@ app.post('/contact', async (req, res) => {
             telegramAvailable: Boolean(bot),
             telegramResults,
             telegramConfigured: telegramTargets.map(({ destination }) => destination),
+            smsConfigured: Boolean(smsTarget),
             smsSent
         });
 

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin panel | Yaxshi Niyat</title>
+    <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+    <main class="admin-shell" id="admin-shell" hidden>
+        <aside class="admin-sidebar">
+            <a class="admin-brand" href="./index.html">
+                <img src="./kerakli dokument/logo.png" alt="Yaxshi Niyat logosi">
+                <span><strong>YN</strong> Yaxshi Niyat Savdo</span>
+            </a>
+            <nav class="admin-nav" aria-label="Admin menyusi">
+                <a class="active" href="./admin.html"><span>⌂</span> Dashboard</a>
+                <a href="./Mahsulotlar/mahsulotlar.html"><span>▣</span> Mahsulotlar</a>
+                <a href="./Mahsulotlar/mahsulotlar.html"><span>☷</span> Buyurtmalar <b>12</b></a>
+                <a href="./admin.html"><span>◇</span> Ombor</a>
+                <a href="./admin.html"><span>♧</span> Mijozlar</a>
+                <a href="./Bog'lanish/bog'lanish.html"><span>▱</span> Xabarlar</a>
+                <a href="./admin.html"><span>⚙</span> Sozlamalar</a>
+            </nav>
+            <div class="admin-sidebar-footer">
+                <div class="admin-mini-profile">
+                    <img id="admin-avatar" src="./kerakli dokument/logo.png" alt="">
+                    <div><strong id="admin-name">Muhammad Ali</strong><span>Administrator</span></div>
+                </div>
+                <button id="admin-logout" type="button">↪ Chiqish</button>
+            </div>
+        </aside>
+
+        <section class="admin-content">
+            <header class="admin-header">
+                <div>
+                    <button class="admin-menu-button" type="button" aria-label="Menyuni ochish">☰</button>
+                    <input type="search" placeholder="Qidiruv... (mahsulot, buyurtma...)">
+                </div>
+                <div class="admin-header-actions">
+                    <button type="button" aria-label="Bildirishnomalar">♧ <b>3</b></button>
+                    <button type="button" aria-label="Rejim">◐</button>
+                    <div class="admin-header-profile">
+                        <img id="admin-header-avatar" src="./kerakli dokument/logo.png" alt="">
+                        <div><strong id="admin-header-name">Muhammad Ali</strong><span>Administrator</span></div>
+                        <span>⌄</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="admin-metrics">
+                <article class="metric metric-blue"><span class="metric-icon">▣</span><div><strong>125</strong><small>Jami buyurtmalar</small></div><em>↑ +12%</em></article>
+                <article class="metric metric-green"><span class="metric-icon">₽</span><div><strong>15.5 mln so‘m</strong><small>Bugungi savdo</small></div><em>↑ +18%</em></article>
+                <article class="metric metric-orange"><span class="metric-icon">▰</span><div><strong>250</strong><small>Mahsulotlar</small></div></article>
+                <article class="metric metric-purple"><span class="metric-icon">♟</span><div><strong>45</strong><small>Mijozlar</small></div><em>↑ +7%</em></article>
+            </div>
+
+            <div class="admin-panels">
+                <section class="admin-panel sales-panel">
+                    <div class="panel-title"><h2>▥ Savdo statistikasi</h2><div><button class="active">Hafta</button><button>Oy</button><button>Yil</button></div></div>
+                    <div class="chart-bars" aria-label="Savdo statistikasi">
+                        <div style="--h:42%"><span>5.2 mln</span></div><div style="--h:58%"><span>7.1 mln</span></div><div style="--h:48%"><span>6.3 mln</span></div><div style="--h:72%"><span>9.8 mln</span></div><div style="--h:88%"><span>12.4 mln</span></div><div style="--h:76%"><span>10.6 mln</span></div><div style="--h:82%"><span>11.5 mln</span></div>
+                    </div>
+                    <div class="chart-days"><span>Dush</span><span>Sesh</span><span>Chor</span><span>Pay</span><span>Juma</span><span>Shan</span><span>Yak</span></div>
+                </section>
+
+                <section class="admin-panel products-panel">
+                    <div class="panel-title"><h2>♛ Eng ko‘p sotilgan mahsulotlar</h2><a href="./Mahsulotlar/mahsulotlar.html">Barchasi →</a></div>
+                    <ol>
+                        <li><span>1</span><div><strong>Sement (50 kg)</strong><small>245 dona</small></div><b>4.9 mln so‘m</b></li>
+                        <li><span>2</span><div><strong>G‘isht</strong><small>180 dona</small></div><b>3.6 mln so‘m</b></li>
+                        <li><span>3</span><div><strong>Armatura</strong><small>120 dona</small></div><b>3.1 mln so‘m</b></li>
+                        <li><span>4</span><div><strong>Bo‘yoq</strong><small>95 dona</small></div><b>2.4 mln so‘m</b></li>
+                    </ol>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <main class="admin-access" id="admin-access">
+        <div class="admin-access-card">
+            <h1>Ruxsat tekshirilmoqda...</h1>
+            <p>Iltimos, kuting.</p>
+        </div>
+    </main>
+
+    <script type="module" src="./admin.js"></script>
+</body>
+</html>
