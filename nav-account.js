@@ -734,7 +734,7 @@ document.addEventListener('DOMContentLoaded', function () {
             button.setAttribute('aria-expanded', String(isOpening));
         });
 
-        menu.querySelectorAll('.account-menu-item').forEach(function (item) {
+        menu.querySelectorAll('.account-menu-item:not(.admin-menu-item)').forEach(function (item) {
             function activateItem() {
                 if (item.classList.contains('is-logout')) {
                     if (!currentUser) {
