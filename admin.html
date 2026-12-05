@@ -15,7 +15,7 @@
             </a>
             <nav class="admin-nav" aria-label="Admin menyusi">
                 <a class="active" href="./admin.html"><span>⌂</span> Dashboard</a>
-                <a href="./Mahsulotlar/mahsulotlar.html"><span>▣</span> Mahsulotlar</a>
+                <a href="#manage-products"><span>▣</span> Mahsulotlar</a>
                 <a href="./Mahsulotlar/mahsulotlar.html"><span>☷</span> Buyurtmalar <b>12</b></a>
                 <a href="./admin.html"><span>◇</span> Ombor</a>
                 <a href="./admin.html"><span>♧</span> Mijozlar</a>
@@ -54,6 +54,36 @@
                 <article class="metric metric-orange"><span class="metric-icon">▰</span><div><strong>250</strong><small>Mahsulotlar</small></div></article>
                 <article class="metric metric-purple"><span class="metric-icon">♟</span><div><strong>45</strong><small>Mijozlar</small></div><em>↑ +7%</em></article>
             </div>
+
+            <section class="admin-panel manage-products-panel" id="manage-products">
+                <div class="panel-title"><h2>Mahsulot qo‘shish</h2></div>
+                <form id="product-form">
+                    <div class="product-form-grid">
+                        <label>Mahsulot nomi
+                            <input name="name" type="text" maxlength="120" required>
+                        </label>
+                        <label>Kategoriya
+                            <input name="category" type="text" maxlength="80" required>
+                        </label>
+                        <label>Narxi (so‘m)
+                            <input name="price" type="number" min="0.01" step="0.01" required>
+                        </label>
+                        <label>O‘lchov birligi
+                            <input name="unit" type="text" maxlength="24" placeholder="qop, dona, metr..." required>
+                        </label>
+                        <label class="product-image-field">Rasm URL manzili (ixtiyoriy)
+                            <input name="imageUrl" type="url" maxlength="2048" placeholder="https://...">
+                        </label>
+                    </div>
+                    <button class="product-save-button" type="submit">Mahsulotni saqlash</button>
+                    <p id="product-form-status" role="status" aria-live="polite"></p>
+                </form>
+                <div class="saved-products">
+                    <h3>Saqlangan mahsulotlar</h3>
+                    <p id="product-list-status" role="status" aria-live="polite">Yuklanmoqda...</p>
+                    <ul id="admin-product-list"></ul>
+                </div>
+            </section>
 
             <div class="admin-panels">
                 <section class="admin-panel sales-panel">

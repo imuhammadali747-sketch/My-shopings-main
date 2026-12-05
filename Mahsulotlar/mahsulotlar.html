@@ -163,10 +163,59 @@
             </div>
 
         </div>
+        <p id="stored-products-status" role="status" aria-live="polite"></p>
     </section>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', async function () {
+            const isLocalServer = ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+                window.location.port === '3000';
+
+            if (isLocalServer) {
+                const status = document.getElementById('stored-products-status');
+                try {
+                    const response = await fetch('/api/products');
+                    const products = await response.json();
+                    if (!response.ok || !Array.isArray(products)) {
+                        throw new Error(products?.message || 'Mahsulotlar ro‘yxatini olib bo‘lmadi.');
+                    }
+
+                    const productGrid = document.querySelector('.product-grid');
+                    products.forEach(function (product) {
+                        const card = document.createElement('div');
+                        card.className = 'product-card';
+                        if (product.imageUrl) {
+                            const image = document.createElement('img');
+                            image.src = product.imageUrl;
+                            image.alt = product.name;
+                            image.loading = 'lazy';
+                            card.appendChild(image);
+                        }
+
+                        const info = document.createElement('div');
+                        info.className = 'p-info';
+                        const category = document.createElement('span');
+                        category.className = 'cat';
+                        category.textContent = product.category;
+                        const name = document.createElement('h3');
+                        name.textContent = product.name;
+                        const price = document.createElement('div');
+                        price.className = 'price';
+                        price.textContent = `${new Intl.NumberFormat('uz-UZ').format(product.price)} so‘m `;
+                        const unit = document.createElement('small');
+                        unit.textContent = `/${product.unit}`;
+                        price.appendChild(unit);
+                        info.append(category, name, price);
+                        card.appendChild(info);
+                        productGrid.appendChild(card);
+                    });
+                    status.textContent = '';
+                } catch (error) {
+                    console.error('Saqlangan mahsulotlar yuklanmadi:', error);
+                    status.textContent = error.message || 'Saqlangan mahsulotlarni yuklab bo‘lmadi.';
+                }
+            }
+
             const searchInput = document.getElementById('productSearch');
             const cards = Array.from(document.querySelectorAll('.product-card'));
 

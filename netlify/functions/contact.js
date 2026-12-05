@@ -80,22 +80,25 @@ exports.handler = async (event, context) => {
     }
 
     try {
-        const { name, phone, message } = JSON.parse(event.body || '{}');
+        const { name, email, phone, message } = JSON.parse(event.body || '{}');
 
-        if (![name, message].every(value => typeof value === 'string' && value.trim()) ||
+        if (![name, email, message].every(value => typeof value === 'string' && value.trim()) ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
             (phone !== undefined && phone !== null && typeof phone !== 'string')) {
             return {
                 statusCode: 400,
                 headers: { 'Access-Control-Allow-Origin': '*' },
-                body: JSON.stringify({ success: false, message: 'Ism va xabarni to‘liq kiriting.' })
+                body: JSON.stringify({ success: false, message: 'Ism, to‘g‘ri email va xabarni kiriting.' })
             };
         }
 
+        const contactName = name.trim();
+        const contactEmail = email.trim();
         const contactPhone = typeof phone === 'string' ? phone.trim() : '';
-        const fullMessage = `Yangi xabar:\nIsm: ${name}\nTelefon: ${contactPhone || 'ko‘rsatilmagan'}\nXabar: ${message}`;
+        const fullMessage = `Yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
 
         console.log('Yangi xabar qabul qilindi:');
-        console.log(`Ism: ${name}, Telefon: ${contactPhone || 'ko‘rsatilmagan'}, Xabar: ${message}`);
+        console.log(fullMessage);
 
         let emailSent = false;
         if (emailUser && emailPass) {
@@ -104,7 +107,8 @@ exports.handler = async (event, context) => {
                     from: emailUser,
                     to: 'info@qurilish.uz',
                     subject: 'Yangi kontakt xabari',
-                    text: fullMessage
+                    text: fullMessage,
+                    replyTo: contactEmail
                 };
                 await transporter.sendMail(mailOptions);
                 emailSent = true;

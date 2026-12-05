@@ -802,6 +802,10 @@ nav .boglanishlar {
     white-space: nowrap;
 }
 
+.header-admin[hidden] {
+    display: none;
+}
+
 .header-admin:hover {
     filter: brightness(1.08);
 }

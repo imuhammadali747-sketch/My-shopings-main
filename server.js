@@ -1,4 +1,6 @@
 const path = require('path');
+const fs = require('fs/promises');
+const { randomUUID } = require('crypto');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const nodemailer = require('nodemailer');
@@ -8,6 +10,8 @@ const generateProductBack = require('./netlify/functions/_shared/generate-produc
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PRODUCT_DATABASE_PATH = path.join(__dirname, 'db.json');
+let productWriteQueue = Promise.resolve();
 
 // Middleware
 app.use(express.json({ limit: '5mb' }));
@@ -45,6 +49,80 @@ app.use((req, res, next) => {
     }
 
     next();
+});
+
+async function readProductDatabase() {
+    const database = JSON.parse(await fs.readFile(PRODUCT_DATABASE_PATH, 'utf8'));
+    if (!database || !Array.isArray(database.products)) {
+        throw new Error('db.json faylida products ro‘yxati topilmadi.');
+    }
+    return database;
+}
+
+app.get('/api/products', async (req, res) => {
+    try {
+        const database = await readProductDatabase();
+        res.json(database.products);
+    } catch (error) {
+        console.error('Mahsulotlar db.json faylidan o‘qilmadi:', error);
+        res.status(500).json({ success: false, message: 'Mahsulotlar ro‘yxatini o‘qib bo‘lmadi.' });
+    }
+});
+
+app.post('/api/products', async (req, res) => {
+    const { name, category, price, unit, imageUrl = '' } = req.body || {};
+    const productName = typeof name === 'string' ? name.trim() : '';
+    const productCategory = typeof category === 'string' ? category.trim() : '';
+    const productUnit = typeof unit === 'string' ? unit.trim() : '';
+    const productPrice = Number(price);
+    const productImageUrl = typeof imageUrl === 'string' ? imageUrl.trim() : '';
+
+    if (!productName || productName.length > 120 ||
+        !productCategory || productCategory.length > 80 ||
+        !productUnit || productUnit.length > 24 ||
+        !Number.isFinite(productPrice) || productPrice <= 0 ||
+        (typeof imageUrl !== 'string') ||
+        productImageUrl.length > 2048) {
+        return res.status(400).json({ success: false, message: 'Mahsulot ma’lumotlarini to‘g‘ri kiriting.' });
+    }
+
+    if (productImageUrl) {
+        try {
+            const imageUrlObject = new URL(productImageUrl);
+            if (!['http:', 'https:'].includes(imageUrlObject.protocol)) {
+                throw new Error('Faqat HTTP yoki HTTPS rasm manzili mumkin.');
+            }
+        } catch {
+            return res.status(400).json({ success: false, message: 'Rasm manzilini to‘g‘ri kiriting.' });
+        }
+    }
+
+    const product = {
+        id: randomUUID(),
+        name: productName,
+        category: productCategory,
+        price: productPrice,
+        unit: productUnit,
+        imageUrl: productImageUrl,
+        createdAt: new Date().toISOString()
+    };
+
+    const writeOperation = productWriteQueue.then(async () => {
+        const database = await readProductDatabase();
+        database.products.push(product);
+        const temporaryPath = `${PRODUCT_DATABASE_PATH}.tmp`;
+        await fs.writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, 'utf8');
+        await fs.rename(temporaryPath, PRODUCT_DATABASE_PATH);
+    });
+    productWriteQueue = writeOperation.catch(() => {});
+
+    try {
+        await writeOperation;
+        res.status(201).json({ success: true, product });
+    } catch (error) {
+        console.error('Mahsulot db.json fayliga yozilmadi:', error);
+        res.status(500).json({ success: false, message: 'Mahsulotni saqlab bo‘lmadi.' });
+    }
 });
 
 app.post('/api/generate-product-back', async (req, res) => {
@@ -108,19 +186,22 @@ async function sendEskizSms(phone, message) {
 
 // Contact form handler
 app.post('/contact', async (req, res) => {
-    const { name, phone, message } = req.body;
+    const { name, email, phone, message } = req.body;
 
     try {
-        if (![name, message].every(value => typeof value === 'string' && value.trim()) ||
+        if (![name, email, message].every(value => typeof value === 'string' && value.trim()) ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
             (phone !== undefined && phone !== null && typeof phone !== 'string')) {
-            return res.status(400).json({ success: false, message: 'Ism va xabarni to‘liq kiriting.' });
+            return res.status(400).json({ success: false, message: 'Ism, to‘g‘ri email va xabarni kiriting.' });
         }
 
+        const contactName = name.trim();
+        const contactEmail = email.trim();
         const contactPhone = typeof phone === 'string' ? phone.trim() : '';
-        const fullMessage = `Yangi xabar:\nIsm: ${name}\nTelefon: ${contactPhone || 'ko‘rsatilmagan'}\nXabar: ${message}`;
+        const fullMessage = `Yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
 
         console.log('Yangi xabar qabul qilindi:');
-        console.log(`Ism: ${name}, Telefon: ${contactPhone || 'ko‘rsatilmagan'}, Xabar: ${message}`);
+        console.log(fullMessage);
 
         let emailSent = false;
         if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
@@ -129,7 +210,8 @@ app.post('/contact', async (req, res) => {
                     from: process.env.EMAIL_USER,
                     to: 'info@qurilish.uz',
                     subject: 'Yangi kontakt xabari',
-                    text: fullMessage
+                    text: fullMessage,
+                    replyTo: contactEmail
                 };
                 await transporter.sendMail(mailOptions);
                 emailSent = true;

@@ -1,3 +1,34 @@
+const firebaseConfig = {
+    apiKey: 'AIzaSyAt80AQgdHW4vON4aF5lIpvOannrEvf_7o',
+    authDomain: 'yaxshi-niyat-shop.firebaseapp.com',
+    projectId: 'yaxshi-niyat-shop',
+    storageBucket: 'yaxshi-niyat-shop.firebasestorage.app',
+    messagingSenderId: '917343200596',
+    appId: '1:917343200596:web:855ed74551fcf85525d4c1'
+};
+
+async function getSignedInUser() {
+    const [firebaseApp, firebaseAuth] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js')
+    ]);
+    const app = firebaseApp.getApps().length
+        ? firebaseApp.getApp()
+        : firebaseApp.initializeApp(firebaseConfig);
+    const auth = firebaseAuth.getAuth(app);
+
+    return new Promise(function (resolve, reject) {
+        let unsubscribe = function () {};
+        unsubscribe = firebaseAuth.onAuthStateChanged(auth, function (user) {
+            unsubscribe();
+            resolve(user);
+        }, function (error) {
+            unsubscribe();
+            reject(error);
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('contact-form');
     const status = document.getElementById('form-status');
@@ -49,18 +80,24 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
 
-        const formData = new FormData(form);
-        const payload = {
-            name: formData.get('name'),
-            phone: String(formData.get('phone') || '').trim(),
-            message: formData.get('message')
-        };
-
         submitButton.disabled = true;
-        status.textContent = 'Xabar guruhga yuborilmoqda...';
+        status.textContent = 'Xabar yuborilmoqda...';
         status.className = '';
 
         try {
+            const user = await getSignedInUser();
+            const email = user?.email?.trim();
+            if (!email) {
+                throw new Error('Email manzilingizni olish uchun email bilan hisobingizga kiring.');
+            }
+
+            const formData = new FormData(form);
+            const payload = {
+                name: formData.get('name'),
+                email,
+                phone: String(formData.get('phone') || '').trim(),
+                message: formData.get('message')
+            };
             const endpoint = getContactEndpoint();
             const response = await fetch(endpoint, {
                 method: 'POST',
@@ -83,20 +120,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error(result.message || 'Xabar yuborilmadi.');
             }
 
-            if (!result.telegramAvailable) {
-                throw new Error('Telegram bot sozlanmagan. Serverdagi TELEGRAM_BOT_TOKEN sozlamasini tekshiring.');
+            const deliveredVia = [];
+            if (result.telegramSent) deliveredVia.push('Telegram');
+            if (result.smsSent) deliveredVia.push('SMS');
+            if (result.emailSent) deliveredVia.push('Email');
+
+            if (deliveredVia.length === 0) {
+                if (!result.smsConfigured) {
+                    throw new Error('Xabar yuborilmadi. Adminning PHONE_NUMBER raqami yoki boshqa bildirishnoma kanalini sozlang.');
+                }
+                throw new Error('Xabar qabul qilindi, ammo bildirishnoma yuborilmadi. SMS, Telegram yoki Email sozlamalarini tekshiring.');
             }
 
-            if (!result.telegramConfigured?.includes('group')) {
-                throw new Error('Telegram guruhi sozlanmagan. TELEGRAM_GROUP_ID qiymatini kiriting.');
-            }
-
-            const groupDelivery = result.telegramResults?.find(destination => destination.destination === 'group');
-            if (!groupDelivery?.sent) {
-                throw new Error('Xabar guruhga yuborilmadi. Bot guruhga qo‘shilganini va xabar yuborish huquqi borligini tekshiring.');
-            }
-
-            status.textContent = 'Xabar Telegram guruhiga yuborildi.';
+            status.textContent = `Xabar yuborildi: ${deliveredVia.join(', ')}.`;
             status.className = 'form-status-success';
             form.reset();
             localStorage.removeItem(draftKey);

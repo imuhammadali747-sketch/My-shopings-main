@@ -13,6 +13,11 @@ body {
     grid-template-columns: 220px 1fr;
 }
 
+.admin-shell[hidden],
+.admin-access[hidden] {
+    display: none;
+}
+
 .admin-sidebar {
     display: flex;
     min-height: 100vh;
@@ -377,6 +382,96 @@ body {
     font-size: 12px;
 }
 
+.manage-products-panel {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+}
+
+#product-form {
+    padding: 0 16px;
+}
+
+.product-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.product-form-grid label {
+    display: grid;
+    gap: 6px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.product-form-grid input {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #dce3ef;
+    border-radius: 7px;
+    font: inherit;
+}
+
+.product-image-field {
+    grid-column: 1 / -1;
+}
+
+.product-save-button {
+    min-height: 38px;
+    margin-top: 14px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 7px;
+    color: #fff;
+    background: #6542e8;
+    cursor: pointer;
+}
+
+.product-save-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+#product-form-status,
+#product-list-status {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.saved-products {
+    margin: 18px 16px 0;
+    border-top: 1px solid #edf2f7;
+}
+
+.saved-products h3 {
+    margin: 14px 0 8px;
+    font-size: 14px;
+}
+
+#admin-product-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#admin-product-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid #edf2f7;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+#admin-product-list small {
+    color: #64748b;
+}
+
 .admin-access {
     min-height: 100vh;
     display: grid;
@@ -406,4 +501,6 @@ body {
     .admin-header > div:first-child { width: 70%; }
     .admin-header-profile div { display: none; }
     .admin-metrics { grid-template-columns: 1fr; }
+    .product-form-grid { grid-template-columns: 1fr; }
+    .product-image-field { grid-column: auto; }
 }
