@@ -247,8 +247,7 @@ exports.registerPhonePassword = onCall(async request => {
         });
     });
 
-    const token = await admin.auth().createCustomToken(uid);
-    return { token, uid, name, phone, address };
+    return { uid, name, phone, address };
 });
 
 exports.loginPhonePassword = onCall(async request => {
@@ -433,6 +432,25 @@ exports.onNewUser = functionsV1.auth.user().onCreate(async user => {
         createdAt: existingProfile.createdAt || admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
     await createNotification('newUser', 'Yangi foydalanuvchi', `${name} ro‘yxatdan o‘tdi.`, user.uid);
+});
+
+exports.onPhoneAccountRegistered = onDocumentCreated({
+    document: 'phoneCredentials/{phoneHash}',
+    retry: true
+}, async event => {
+    const credential = event.data.data();
+    const profileSnapshot = await db.collection('users').doc(credential.uid).get();
+    if (!profileSnapshot.exists) {
+        throw new Error(`Phone account profile is missing for ${credential.uid}.`);
+    }
+
+    const profile = profileSnapshot.data();
+    await createNotification(
+        'newUser',
+        'Yangi foydalanuvchi',
+        `${profile.name} (${profile.phone}) ro‘yxatdan o‘tdi.`,
+        credential.uid
+    );
 });
 
 exports.onNewOrder = onDocumentCreated({ document: 'orders/{orderId}', retry: true }, async event => {

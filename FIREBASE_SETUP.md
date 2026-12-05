@@ -27,6 +27,7 @@ Cloud Functions deployment may require the Firebase project to use the Blaze bil
 
 - Google sign-in remains available. Customers can also register with a +998 phone number, name, address, and password, then sign in with phone and password.
 - Phone/password accounts use Firebase custom tokens. Passwords are salted and hashed in the server-only `phoneCredentials` collection; the browser cannot read or write those records. Profile details are stored in `users`.
+- Successful registration saves the account and returns the customer to the login form; signing in happens separately with that phone number and password.
 - This flow does not send an SMS, so it does not verify ownership of the entered phone number. A person could register an unclaimed number that belongs to someone else.
 - Phone/password accounts use a separate credential record from Google accounts. Customers who want both methods on one account should continue using the same Google sign-in; account linking is not included.
 - Deploy the Functions and Firestore rules after enabling Google sign-in in Firebase Authentication. Do not store account passwords in `db.json`.

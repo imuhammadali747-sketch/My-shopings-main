@@ -543,6 +543,12 @@ function createAuthDialog() {
             if (!saveStoredProfile(account, profile)) {
                 console.warn('Phone account profile cache could not be saved in local storage.');
             }
+            if (isRegister) {
+                setMode('login');
+                status.textContent = 'Ro‘yxatdan o‘tish saqlandi. Endi telefon raqamingiz va parolingiz bilan kiring.';
+                status.classList.add('is-notice');
+                return;
+            }
             if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
             await firebaseAuthClient.signInWithCustomToken(
                 firebaseAuthClient.auth,
