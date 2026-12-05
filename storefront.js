@@ -101,7 +101,7 @@ function buildCartDialog() {
     [
         { name: 'name', label: 'Ismingiz', type: 'text', autocomplete: 'name' },
         { name: 'phone', label: 'Telefon raqamingiz', type: 'tel', autocomplete: 'tel' },
-        { name: 'email', label: 'Email', type: 'email', autocomplete: 'email' }
+        { name: 'email', label: 'Email (ixtiyoriy)', type: 'email', autocomplete: 'email' }
     ].forEach(function (field) {
         const label = document.createElement('label');
         label.textContent = field.label;
@@ -109,7 +109,7 @@ function buildCartDialog() {
         input.name = field.name;
         input.type = field.type;
         input.autocomplete = field.autocomplete;
-        input.required = true;
+        input.required = field.name !== 'email';
         label.appendChild(input);
         form.appendChild(label);
     });

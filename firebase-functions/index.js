@@ -1,4 +1,11 @@
-const { createHash } = require('node:crypto');
+const {
+    createHash,
+    randomBytes,
+    randomUUID,
+    scrypt,
+    timingSafeEqual
+} = require('node:crypto');
+const { promisify } = require('node:util');
 const admin = require('firebase-admin');
 const functionsV1 = require('firebase-functions/v1');
 const { defineSecret } = require('firebase-functions/params');
@@ -11,6 +18,7 @@ admin.initializeApp();
 const db = admin.firestore();
 const telegramBotToken = defineSecret('TELEGRAM_BOT_TOKEN');
 const telegramGroupId = defineSecret('TELEGRAM_GROUP_ID');
+const derivePasswordHash = promisify(scrypt);
 const blockedWordStems = ['fuck', 'shit', 'bitch', 'asshole', 'бля', 'сука', 'хуй', 'пизд', 'ебл', 'ебат', 'siktir'];
 const defaultNotificationSettings = {
     newOrder: true,
@@ -92,6 +100,14 @@ async function consumeRateLimit(senderId, action, limit, intervalMs) {
     });
 }
 
+async function limitPhoneAuthRequests(request, phoneHash, action, limit, intervalMs) {
+    const clientIp = request.rawRequest?.ip;
+    if (typeof clientIp === 'string' && clientIp) {
+        await consumeRateLimit(hashSender(clientIp), 'phone_auth_ip', 30, 60 * 60 * 1000);
+    }
+    await consumeRateLimit(phoneHash, action, limit, intervalMs);
+}
+
 async function getNotificationSettings() {
     const snapshot = await db.collection('notificationSettings').doc('admin').get();
     return { ...defaultNotificationSettings, ...(snapshot.exists ? snapshot.data() : {}) };
@@ -153,12 +169,125 @@ function requireText(value, label, maxLength) {
 }
 
 function getEmail(request, suppliedEmail) {
+    const email = getOptionalEmail(request, suppliedEmail);
+    if (!email) {
+        throw new HttpsError('invalid-argument', 'To‘g‘ri email manzilini kiriting.');
+    }
+    return email;
+}
+
+function getOptionalEmail(request, suppliedEmail) {
     const email = request.auth?.token?.email || suppliedEmail;
+    if (email == null || (typeof email === 'string' && !email.trim())) return '';
     if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
         throw new HttpsError('invalid-argument', 'To‘g‘ri email manzilini kiriting.');
     }
     return email.trim().toLowerCase();
 }
+
+function normalizeUzbekPhone(value) {
+    if (typeof value !== 'string') {
+        throw new HttpsError('invalid-argument', 'Telefon raqamini kiriting.');
+    }
+
+    let digits = value.replace(/\D/g, '');
+    if (digits.startsWith('998')) digits = digits.slice(3);
+    if (digits.startsWith('0')) digits = digits.slice(1);
+    if (!/^\d{9}$/.test(digits)) {
+        throw new HttpsError('invalid-argument', 'Telefon raqamini +998 bilan to‘g‘ri kiriting.');
+    }
+
+    return `+998${digits}`;
+}
+
+function requirePassword(value) {
+    if (typeof value !== 'string' || value.length < 8 || value.length > 128) {
+        throw new HttpsError('invalid-argument', 'Parol 8–128 ta belgidan iborat bo‘lsin.');
+    }
+    return value;
+}
+
+async function hashPassword(password, salt) {
+    const hash = await derivePasswordHash(password, salt, 64);
+    return Buffer.from(hash).toString('hex');
+}
+
+exports.registerPhonePassword = onCall(async request => {
+    const data = request.data || {};
+    const name = requireText(data.name, 'Ism', 100);
+    const phone = normalizeUzbekPhone(data.phone);
+    const address = requireText(data.address, 'Manzil', 200);
+    const password = requirePassword(data.password);
+    const phoneHash = hashSender(phone);
+    const credentialRef = db.collection('phoneCredentials').doc(phoneHash);
+    const uid = randomUUID().replace(/-/g, '');
+    const salt = randomBytes(16).toString('hex');
+    await limitPhoneAuthRequests(request, phoneHash, 'phone_register', 3, 60 * 60 * 1000);
+    const passwordHash = await hashPassword(password, salt);
+
+    await db.runTransaction(async transaction => {
+        const existingCredential = await transaction.get(credentialRef);
+        if (existingCredential.exists) {
+            throw new HttpsError('already-exists', 'Bu telefon raqami allaqachon ro‘yxatdan o‘tgan.');
+        }
+
+        transaction.create(credentialRef, {
+            uid,
+            salt,
+            passwordHash,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        transaction.create(db.collection('users').doc(uid), {
+            name,
+            email: '',
+            phone,
+            address,
+            authProvider: 'phone-password',
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+    });
+
+    const token = await admin.auth().createCustomToken(uid);
+    return { token, uid, name, phone, address };
+});
+
+exports.loginPhonePassword = onCall(async request => {
+    const data = request.data || {};
+    const phone = normalizeUzbekPhone(data.phone);
+    const password = requirePassword(data.password);
+    const phoneHash = hashSender(phone);
+    const credentialRef = db.collection('phoneCredentials').doc(phoneHash);
+
+    await limitPhoneAuthRequests(request, phoneHash, 'phone_login', 5, 15 * 60 * 1000);
+    const credentialSnapshot = await credentialRef.get();
+    const credential = credentialSnapshot.exists ? credentialSnapshot.data() : null;
+    const salt = credential?.salt || '00000000000000000000000000000000';
+    const candidateHash = await hashPassword(password, salt);
+    const candidateBuffer = Buffer.from(candidateHash, 'hex');
+    const expectedBuffer = Buffer.from(credential?.passwordHash || '0'.repeat(128), 'hex');
+    const matches = candidateBuffer.length === expectedBuffer.length &&
+        timingSafeEqual(candidateBuffer, expectedBuffer);
+
+    if (!credential || !matches) {
+        throw new HttpsError('unauthenticated', 'Telefon raqam yoki parol noto‘g‘ri.');
+    }
+
+    const profileSnapshot = await db.collection('users').doc(credential.uid).get();
+    if (!profileSnapshot.exists) {
+        logger.error('Phone account profile is missing.', { uid: credential.uid });
+        throw new HttpsError('internal', 'Hisob ma’lumotlari topilmadi. Administratorga murojaat qiling.');
+    }
+
+    const profile = profileSnapshot.data();
+    const token = await admin.auth().createCustomToken(credential.uid);
+    return {
+        token,
+        uid: credential.uid,
+        name: profile.name || '',
+        phone: profile.phone || phone,
+        address: profile.address || ''
+    };
+});
 
 exports.submitGlobalMessage = onCall(async request => {
     const data = request.data || {};
@@ -251,7 +380,7 @@ exports.submitRating = onCall(async request => {
 exports.submitOrder = onCall(async request => {
     const data = request.data || {};
     const name = requireText(data.name, 'Ism', 100);
-    const email = getEmail(request, data.email);
+    const email = getOptionalEmail(request, data.email);
     const phone = requireText(data.phone, 'Telefon', 40);
     const items = data.items;
 
@@ -293,13 +422,16 @@ exports.submitOrder = onCall(async request => {
 });
 
 exports.onNewUser = functionsV1.auth.user().onCreate(async user => {
-    const name = user.displayName || user.email || user.phoneNumber || 'Yangi foydalanuvchi';
-    await db.collection('users').doc(user.uid).set({
+    const userRef = db.collection('users').doc(user.uid);
+    const existingSnapshot = await userRef.get();
+    const existingProfile = existingSnapshot.exists ? existingSnapshot.data() : {};
+    const name = existingProfile.name || user.displayName || user.email || user.phoneNumber || 'Yangi foydalanuvchi';
+    await userRef.set({
         name,
-        email: user.email || '',
-        phone: user.phoneNumber || '',
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+        email: user.email || existingProfile.email || '',
+        phone: user.phoneNumber || existingProfile.phone || '',
+        createdAt: existingProfile.createdAt || admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
     await createNotification('newUser', 'Yangi foydalanuvchi', `${name} ro‘yxatdan o‘tdi.`, user.uid);
 });
 

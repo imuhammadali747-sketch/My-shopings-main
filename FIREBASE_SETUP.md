@@ -4,7 +4,7 @@ The storefront and admin notification center use Firestore in the `yaxshi-niyat-
 
 ## Deploy Firestore rules and Functions
 
-1. Enable Cloud Firestore and Firebase Authentication in the Firebase console.
+1. Enable Cloud Firestore and Firebase Authentication in the Firebase console. Enable the Google provider under **Authentication → Sign-in method** to keep Google login available.
 2. Install the Firebase CLI, sign in, and select the `yaxshi-niyat-shop` project.
 3. Configure the Telegram secrets without adding them to browser code:
 
@@ -22,6 +22,14 @@ The storefront and admin notification center use Firestore in the `yaxshi-niyat-
 5. In the admin panel, open **Tizim boshqaruvi → Xabarnomalar** to review notification preferences. Telegram delivery is enabled by default and can be turned off there.
 
 Cloud Functions deployment may require the Firebase project to use the Blaze billing plan. Do not put Telegram credentials in HTML, JavaScript, or the public Firebase configuration.
+
+## Phone and password accounts
+
+- Google sign-in remains available. Customers can also register with a +998 phone number, name, address, and password, then sign in with phone and password.
+- Phone/password accounts use Firebase custom tokens. Passwords are salted and hashed in the server-only `phoneCredentials` collection; the browser cannot read or write those records. Profile details are stored in `users`.
+- This flow does not send an SMS, so it does not verify ownership of the entered phone number. A person could register an unclaimed number that belongs to someone else.
+- Phone/password accounts use a separate credential record from Google accounts. Customers who want both methods on one account should continue using the same Google sign-in; account linking is not included.
+- Deploy the Functions and Firestore rules after enabling Google sign-in in Firebase Authentication. Do not store account passwords in `db.json`.
 
 ## What creates notifications
 

@@ -40,8 +40,12 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
       allow write: if false;
+    }
+
+    match /phoneCredentials/{phoneHash} {
+      allow read, write: if false;
     }
 
     match /orders/{orderId} {

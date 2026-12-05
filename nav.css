@@ -1428,24 +1428,44 @@ html.dark-mode .account-menu-item-chevron {
     box-shadow: 0 0 0 3px rgba(114, 98, 237, 0.13);
 }
 
-.auth-code-request {
-    min-height: 38px;
-    border: 1px solid #dce3f0;
-    border-radius: 10px;
-    color: #5149e8;
+.auth-phone-control {
+    display: flex;
+    height: 46px;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    border: 1px solid #dbe2ef;
+    border-radius: 12px;
     background: #fff;
-    font: inherit;
-    font-size: 13px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.auth-phone-control:focus-within {
+    border-color: #7262ed;
+    box-shadow: 0 0 0 3px rgba(114, 98, 237, 0.13);
+}
+
+.auth-phone-prefix {
+    flex: 0 0 auto;
+    color: #17233c;
+    font-size: 14px;
     font-weight: 700;
-    cursor: pointer;
 }
 
-.auth-code-request:hover {
-    background: #f5f4ff;
+.auth-phone-control input,
+.auth-phone-control input:focus {
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
 }
 
-.auth-code-request[hidden] {
-    display: none;
+.auth-phone-control input:focus {
+    border: 0;
+    box-shadow: none;
 }
 
 .auth-submit {
