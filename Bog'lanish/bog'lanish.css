@@ -97,6 +97,74 @@ form label {
     font-size: 12px;
 }
 
+.profile-phone-display {
+    display: grid;
+    gap: 5px;
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 7px;
+    color: #475569;
+    background: #f1f5f9;
+    font-size: 13px;
+}
+
+.profile-phone-display strong {
+    color: #1a3a52;
+}
+
+.profile-phone-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.profile-phone-toggle input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    opacity: 0;
+}
+
+.phone-toggle-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: #b8c2cf;
+    transition: background 0.2s ease;
+}
+
+.phone-toggle-track::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    content: "";
+    transition: transform 0.2s ease;
+}
+
+.profile-phone-toggle input:checked + .phone-toggle-track {
+    background: #ff4d00;
+}
+
+.profile-phone-toggle input:checked + .phone-toggle-track::after {
+    transform: translateX(18px);
+}
+
+.profile-phone-toggle input:focus-visible + .phone-toggle-track {
+    outline: 3px solid rgba(37, 86, 166, 0.35);
+    outline-offset: 3px;
+}
+
+#manual-phone-field[hidden] {
+    display: none;
+}
+
 input,
 textarea {
     width: 100%;
@@ -191,6 +259,23 @@ html.dark-mode .right {
 
 html.dark-mode form label {
     color: #d7e0ec;
+}
+
+html.dark-mode .profile-phone-display {
+    color: #b6c2d2;
+    background: #0f172a;
+}
+
+html.dark-mode .profile-phone-display strong {
+    color: #e2e8f0;
+}
+
+html.dark-mode .phone-toggle-track {
+    background: #64748b;
+}
+
+html.dark-mode .profile-phone-toggle input:checked + .phone-toggle-track {
+    background: #ff4d00;
 }
 
 html.dark-mode input,

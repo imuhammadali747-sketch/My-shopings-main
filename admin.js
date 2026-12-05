@@ -1,130 +1,438 @@
-import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import { auth, db } from './firebase-client.js';
+import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import {
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    limit,
+    onSnapshot,
+    orderBy,
+    query,
+    serverTimestamp,
+    setDoc,
+    updateDoc,
+    where,
+    writeBatch
+} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
-const firebaseConfig = {
-    apiKey: 'AIzaSyAt80AQgdHW4vON4aF5lIpvOannrEvf_7o',
-    authDomain: 'yaxshi-niyat-shop.firebaseapp.com',
-    projectId: 'yaxshi-niyat-shop',
-    storageBucket: 'yaxshi-niyat-shop.firebasestorage.app',
-    messagingSenderId: '917343200596',
-    appId: '1:917343200596:web:855ed74551fcf85525d4c1'
-};
-
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
 const adminEmail = 'imuhammadali747@gmail.com';
 const shell = document.querySelector('#admin-shell');
 const access = document.querySelector('#admin-access');
-let productFormInitialized = false;
+const sectionButtons = document.querySelectorAll('[data-admin-section]');
+const sections = document.querySelectorAll('.admin-view');
+const currentSectionHeading = document.querySelector('#admin-current-section');
+const currentSectionIcon = document.querySelector('#admin-current-icon');
+const adminUserName = document.querySelector('#admin-user-name');
+const adminUserEmail = document.querySelector('#admin-user-email');
+const notificationList = document.querySelector('#notification-list');
+const notificationListStatus = document.querySelector('#notification-list-status');
+const notificationSettingsStatus = document.querySelector('#notification-settings-status');
+const notificationFilter = document.querySelector('#notification-filter');
+const notificationSettings = {
+    newOrder: true,
+    newUser: true,
+    outOfStock: true,
+    newRating: true,
+    newMessage: true,
+    telegramEnabled: true
+};
+let notifications = [];
+let unsubscribeNotifications;
+const unsubscribeAdminRatings = [];
+const unsubscribeAdminRecords = [];
+let adminOrders = [];
+let adminUsers = [];
 
-function formatProductPrice(product) {
-    return `${new Intl.NumberFormat('uz-UZ').format(product.price)} so‘m /${product.unit}`;
-}
-
-async function loadAdminProducts() {
-    const list = document.querySelector('#admin-product-list');
-    const status = document.querySelector('#product-list-status');
-    status.textContent = 'Yuklanmoqda...';
-
-    try {
-        const response = await fetch('/api/products');
-        const products = await response.json();
-        if (!response.ok || !Array.isArray(products)) {
-            throw new Error(products?.message || 'Mahsulotlar ro‘yxatini olib bo‘lmadi.');
-        }
-
-        list.replaceChildren();
-        products.forEach(function (product) {
-            const item = document.createElement('li');
-            const details = document.createElement('span');
-            const name = document.createElement('strong');
-            const category = document.createElement('small');
-            const price = document.createElement('strong');
-
-            name.textContent = product.name;
-            category.textContent = ` — ${product.category}`;
-            details.append(name, category);
-            price.textContent = formatProductPrice(product);
-            item.append(details, price);
-            list.appendChild(item);
+sectionButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+        const sectionId = button.dataset.adminSection;
+        sections.forEach(function (section) {
+            section.hidden = section.id !== sectionId;
         });
-        status.textContent = products.length ? '' : 'Hozircha saqlangan mahsulot yo‘q.';
-    } catch (error) {
-        console.error('Mahsulotlar ro‘yxati yuklanmadi:', error);
-        status.textContent = error.message || 'Mahsulotlar ro‘yxatini yuklab bo‘lmadi.';
-    }
-}
-
-function setupProductForm() {
-    if (productFormInitialized) return;
-    productFormInitialized = true;
-
-    const form = document.querySelector('#product-form');
-    const status = document.querySelector('#product-form-status');
-    const submitButton = form.querySelector('button[type="submit"]');
-
-    loadAdminProducts();
-    form.addEventListener('submit', async function (event) {
-        event.preventDefault();
-        submitButton.disabled = true;
-        status.textContent = 'Saqlanmoqda...';
-
-        const formData = new FormData(form);
-        const payload = {
-            name: formData.get('name'),
-            category: formData.get('category'),
-            price: Number(formData.get('price')),
-            unit: formData.get('unit'),
-            imageUrl: formData.get('imageUrl')
-        };
-
-        try {
-            const response = await fetch('/api/products', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            const result = await response.json();
-            if (!response.ok || !result?.success) {
-                throw new Error(result?.message || 'Mahsulotni saqlab bo‘lmadi.');
+        sectionButtons.forEach(function (sectionButton) {
+            const isActive = sectionButton === button;
+            sectionButton.classList.toggle('is-active', isActive);
+            if (isActive) {
+                sectionButton.setAttribute('aria-current', 'page');
+            } else {
+                sectionButton.removeAttribute('aria-current');
             }
-
-            form.reset();
-            status.textContent = 'Mahsulot db.json fayliga saqlandi.';
-            await loadAdminProducts();
-        } catch (error) {
-            console.error('Mahsulotni saqlashda xatolik:', error);
-            status.textContent = error.message || 'Mahsulotni saqlab bo‘lmadi.';
-        } finally {
-            submitButton.disabled = false;
-        }
+        });
+        currentSectionHeading.textContent = button.textContent.trim();
+        currentSectionIcon.className = 'fa-solid ' + button.dataset.adminIcon;
     });
+});
+
+function setNotificationStatus(element, message, isError) {
+    element.textContent = message;
+    element.classList.toggle('is-error', Boolean(isError));
 }
 
-onAuthStateChanged(auth, function (user) {
-    if (user?.email?.toLowerCase() === adminEmail) {
-        access.hidden = true;
-        shell.hidden = false;
-        let profile = null;
-        try {
-            profile = JSON.parse(localStorage.getItem(`site-profile-${user.uid || user.email}`) || 'null');
-        } catch {}
-        const name = profile?.name || user.displayName || 'Muhammad Ali';
-        const photo = profile?.photo || user.photoURL;
-        ['admin-name', 'admin-header-name'].forEach(function (id) {
-            const element = document.getElementById(id);
-            if (element) element.textContent = name;
-        });
-        if (photo) {
-            ['admin-avatar', 'admin-header-avatar'].forEach(function (id) {
-                const element = document.getElementById(id);
-                if (element) element.src = photo;
-            });
-        }
-        setupProductForm();
+function renderNotifications() {
+    const filter = notificationFilter.value;
+    const visibleNotifications = notifications.filter(function (notification) {
+        if (filter === 'unread') return !notification.read;
+        if (filter === 'read') return notification.read;
+        return true;
+    });
+
+    notificationList.replaceChildren();
+    if (visibleNotifications.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'notification-empty';
+        empty.textContent = filter === 'all' ? 'Hozircha xabarnoma yo‘q.' : 'Bu holatda xabarnoma topilmadi.';
+        notificationList.appendChild(empty);
         return;
     }
 
+    visibleNotifications.forEach(function (notification) {
+        const item = document.createElement('article');
+        item.className = `notification-item${notification.read ? '' : ' is-unread'}`;
+        const header = document.createElement('div');
+        header.className = 'notification-item-header';
+        const title = document.createElement('h5');
+        title.textContent = notification.title || 'Yangi xabarnoma';
+        const time = document.createElement('time');
+        if (notification.createdAt?.toDate) {
+            const date = notification.createdAt.toDate();
+            time.dateTime = date.toISOString();
+            time.textContent = date.toLocaleString('uz-UZ');
+        } else {
+            time.textContent = 'Hozirgina';
+        }
+        header.append(title, time);
+
+        const body = document.createElement('p');
+        body.textContent = notification.body || '';
+        const toggleRead = document.createElement('button');
+        toggleRead.type = 'button';
+        toggleRead.textContent = notification.read ? 'O‘qilmagan qilish' : 'O‘qilgan qilish';
+        toggleRead.addEventListener('click', async function () {
+            toggleRead.disabled = true;
+            try {
+                await updateDoc(doc(db, 'notifications', notification.id), {
+                    read: !notification.read,
+                    readAt: serverTimestamp()
+                });
+            } catch (error) {
+                console.error('Xabarnoma holati saqlanmadi:', error);
+                setNotificationStatus(notificationListStatus, 'Xabarnoma holatini saqlab bo‘lmadi.', true);
+                toggleRead.disabled = false;
+            }
+        });
+        item.append(header, body, toggleRead);
+        notificationList.appendChild(item);
+    });
+}
+
+async function loadNotificationSettings() {
+    try {
+        const snapshot = await getDoc(doc(db, 'notificationSettings', 'admin'));
+        const savedSettings = snapshot.exists() ? snapshot.data() : {};
+        Object.keys(notificationSettings).forEach(function (key) {
+            const value = typeof savedSettings[key] === 'boolean' ? savedSettings[key] : notificationSettings[key];
+            const input = document.querySelector(`[data-notification-setting="${key}"]`);
+            input.checked = value;
+        });
+        setNotificationStatus(notificationSettingsStatus, '', false);
+    } catch (error) {
+        console.error('Xabarnoma sozlamalari yuklanmadi:', error);
+        setNotificationStatus(notificationSettingsStatus, 'Sozlamalarni yuklab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
+    }
+}
+
+async function saveNotificationSettings() {
+    const button = document.querySelector('#save-notification-settings');
+    const settings = {};
+    Object.keys(notificationSettings).forEach(function (key) {
+        settings[key] = document.querySelector(`[data-notification-setting="${key}"]`).checked;
+    });
+    button.disabled = true;
+    setNotificationStatus(notificationSettingsStatus, 'Sozlamalar saqlanmoqda...', false);
+
+    try {
+        await setDoc(doc(db, 'notificationSettings', 'admin'), settings, { merge: true });
+        setNotificationStatus(notificationSettingsStatus, 'Xabarnoma sozlamalari saqlandi.', false);
+    } catch (error) {
+        console.error('Xabarnoma sozlamalari saqlanmadi:', error);
+        setNotificationStatus(notificationSettingsStatus, 'Sozlamalarni saqlab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function markAllNotificationsRead() {
+    const button = document.querySelector('#mark-all-notifications-read');
+    button.disabled = true;
+    try {
+        const unread = await getDocs(query(collection(db, 'notifications'), where('read', '==', false)));
+        const documents = unread.docs;
+        for (let index = 0; index < documents.length; index += 450) {
+            const batch = writeBatch(db);
+            documents.slice(index, index + 450).forEach(function (notification) {
+                batch.update(notification.ref, { read: true, readAt: serverTimestamp() });
+            });
+            await batch.commit();
+        }
+        setNotificationStatus(notificationListStatus, `${documents.length} ta xabarnoma o‘qilgan qilindi.`, false);
+    } catch (error) {
+        console.error('Barcha xabarnomalar o‘qilgan qilinmadi:', error);
+        setNotificationStatus(notificationListStatus, 'Xabarnomalarni yangilab bo‘lmadi.', true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function startAdminNotifications() {
+    loadNotificationSettings();
+    if (unsubscribeNotifications) unsubscribeNotifications();
+    unsubscribeNotifications = onSnapshot(
+        query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(100)),
+        function (snapshot) {
+            notifications = snapshot.docs.map(function (item) {
+                return { id: item.id, ...item.data() };
+            });
+            setNotificationStatus(notificationListStatus, `${notifications.filter(item => !item.read).length} ta o‘qilmagan xabarnoma.`, false);
+            renderNotifications();
+        },
+        function (error) {
+            console.error('Xabarnomalar yuklanmadi:', error);
+            setNotificationStatus(notificationListStatus, 'Xabarnomalarni yuklab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
+        }
+    );
+}
+
+function formatTimestamp(timestamp) {
+    return timestamp?.toDate ? timestamp.toDate().toLocaleString('uz-UZ') : '—';
+}
+
+function createTableCell(value, className) {
+    const cell = document.createElement('td');
+    cell.textContent = value;
+    if (className) cell.className = className;
+    return cell;
+}
+
+function renderOrderRows(orders, target, emptyColspan) {
+    target.replaceChildren();
+    if (orders.length === 0) {
+        const row = document.createElement('tr');
+        const empty = createTableCell('Hozircha zakazlar yo‘q.', 'table-empty');
+        empty.colSpan = emptyColspan;
+        row.appendChild(empty);
+        target.appendChild(row);
+        return;
+    }
+
+    orders.forEach(function (order) {
+        const row = document.createElement('tr');
+        const itemNames = Array.isArray(order.items)
+            ? order.items.map(item => `${item.name} × ${item.quantity}`).join(', ')
+            : '—';
+        const total = `${new Intl.NumberFormat('uz-UZ').format(order.totalEstimate || 0)} so‘m`;
+        row.append(
+            createTableCell(order.id.slice(0, 8)),
+            createTableCell(order.name || '—'),
+            createTableCell(order.phone || '—'),
+            createTableCell(itemNames),
+            createTableCell(total),
+            createTableCell(order.status === 'new' ? 'Yangi' : order.status || '—'),
+            createTableCell(formatTimestamp(order.createdAt))
+        );
+        target.appendChild(row);
+    });
+}
+
+function renderAdminUsers() {
+    const target = document.querySelector('#admin-users-list');
+    target.replaceChildren();
+    if (adminUsers.length === 0) {
+        const row = document.createElement('tr');
+        const empty = createTableCell('Hozircha foydalanuvchilar yo‘q.', 'table-empty');
+        empty.colSpan = 4;
+        row.appendChild(empty);
+        target.appendChild(row);
+        return;
+    }
+
+    adminUsers.forEach(function (user) {
+        const orderCount = adminOrders.filter(function (order) {
+            return (user.email && order.email?.toLowerCase() === user.email.toLowerCase()) ||
+                (user.phone && order.phone === user.phone);
+        }).length;
+        const row = document.createElement('tr');
+        row.append(
+            createTableCell(user.name || user.email || 'Foydalanuvchi'),
+            createTableCell(user.phone || '—'),
+            createTableCell(orderCount ? `${orderCount} ta zakaz` : 'Zakaz yo‘q'),
+            createTableCell('Ro‘yxatdan o‘tgan')
+        );
+        target.appendChild(row);
+    });
+}
+
+function startAdminRecords() {
+    unsubscribeAdminRecords.forEach(function (unsubscribe) { unsubscribe(); });
+    unsubscribeAdminRecords.length = 0;
+
+    unsubscribeAdminRecords.push(onSnapshot(
+        query(collection(db, 'orders'), orderBy('createdAt', 'desc')),
+        function (snapshot) {
+            adminOrders = snapshot.docs.map(function (item) {
+                return { id: item.id, ...item.data() };
+            });
+            document.querySelector('#admin-order-count').textContent = String(adminOrders.length);
+            renderOrderRows(adminOrders.slice(0, 5), document.querySelector('#admin-recent-orders'), 6);
+            renderOrderRows(adminOrders, document.querySelector('#admin-orders-list'), 7);
+            renderAdminUsers();
+
+            const now = new Date();
+            const dailyCount = adminOrders.filter(order =>
+                order.createdAt?.toDate?.().toDateString() === now.toDateString()
+            ).length;
+            const monthlyCount = adminOrders.filter(order => {
+                const date = order.createdAt?.toDate?.();
+                return date && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+            }).length;
+            document.querySelector('#admin-daily-orders').textContent = `Bugun ${dailyCount} ta zakaz.`;
+            document.querySelector('#admin-monthly-orders').textContent = `Bu oy ${monthlyCount} ta zakaz.`;
+        },
+        function (error) {
+            console.error('Zakazlar yuklanmadi:', error);
+            document.querySelector('#admin-order-count').textContent = '—';
+            document.querySelector('#admin-daily-orders').textContent = 'Zakazlarni yuklab bo‘lmadi.';
+            document.querySelector('#admin-monthly-orders').textContent = 'Zakazlarni yuklab bo‘lmadi.';
+        }
+    ));
+
+    unsubscribeAdminRecords.push(onSnapshot(
+        query(collection(db, 'users'), orderBy('createdAt', 'desc')),
+        function (snapshot) {
+            adminUsers = snapshot.docs.map(item => item.data());
+            document.querySelector('#admin-user-count').textContent = String(adminUsers.length);
+            renderAdminUsers();
+        },
+        function (error) {
+            console.error('Foydalanuvchilar yuklanmadi:', error);
+            document.querySelector('#admin-user-count').textContent = '—';
+            document.querySelector('#admin-users-list').textContent = 'Foydalanuvchilarni yuklab bo‘lmadi.';
+        }
+    ));
+}
+
+function startAdminRatings() {
+    unsubscribeAdminRatings.forEach(function (unsubscribe) { unsubscribe(); });
+    unsubscribeAdminRatings.length = 0;
+
+    unsubscribeAdminRatings.push(onSnapshot(
+        doc(db, 'ratingStats', 'global'),
+        function (snapshot) {
+            const stats = snapshot.exists() ? snapshot.data() : {};
+            document.querySelector('#admin-rating-count').textContent = String(stats.count || 0);
+            document.querySelector('#admin-rating-average').textContent =
+                stats.count ? Number(stats.average).toFixed(1) : '—';
+            document.querySelector('#admin-dashboard-rating').textContent =
+                stats.count ? Number(stats.average).toFixed(1) : '—';
+            document.querySelectorAll('[data-star-count]').forEach(function (element) {
+                element.textContent = String(stats.scoreCounts?.[element.dataset.starCount] || 0);
+            });
+        },
+        function (error) {
+            console.error('Reyting statistikasi yuklanmadi:', error);
+            document.querySelector('#admin-rating-average').textContent = '—';
+            document.querySelector('#admin-rating-count').textContent = '—';
+        }
+    ));
+
+    unsubscribeAdminRatings.push(onSnapshot(
+        query(collection(db, 'productRatingStats'), orderBy('average', 'desc'), limit(5)),
+        function (snapshot) {
+            const list = document.querySelector('#admin-top-rated-products');
+            list.replaceChildren();
+            if (snapshot.empty) {
+                const empty = document.createElement('li');
+                empty.textContent = 'Reyting ma’lumotlari hali mavjud emas.';
+                list.appendChild(empty);
+                return;
+            }
+
+            snapshot.docs.forEach(function (productSnapshot) {
+                const product = productSnapshot.data();
+                const row = document.createElement('li');
+                const name = document.createElement('span');
+                name.textContent = product.productName || 'Mahsulot';
+                const score = document.createElement('strong');
+                score.textContent = `${Number(product.average).toFixed(1)} ★ (${product.count || 0})`;
+                row.append(name, score);
+                list.appendChild(row);
+            });
+        },
+        function (error) {
+            console.error('Yuqori reytingli mahsulotlar yuklanmadi:', error);
+            document.querySelector('#admin-top-rated-products').textContent = 'Reytinglarni yuklab bo‘lmadi.';
+        }
+    ));
+
+    unsubscribeAdminRatings.push(onSnapshot(
+        query(collection(db, 'ratings'), orderBy('createdAt', 'desc'), limit(30)),
+        function (snapshot) {
+            const list = document.querySelector('#admin-review-list');
+            list.replaceChildren();
+            if (snapshot.empty) {
+                const empty = document.createElement('p');
+                empty.className = 'empty-state';
+                empty.textContent = 'Hozircha mijozlar fikrlari yo‘q.';
+                list.appendChild(empty);
+                return;
+            }
+
+            snapshot.docs.forEach(function (ratingSnapshot) {
+                const rating = ratingSnapshot.data();
+                const review = document.createElement('article');
+                review.className = 'admin-review';
+                const heading = document.createElement('h4');
+                heading.textContent = `${rating.productName || 'Mahsulot'} · ${rating.score}/5 ★`;
+                const comment = document.createElement('p');
+                comment.textContent = rating.comment || 'Izoh yozilmagan.';
+                const author = document.createElement('small');
+                author.textContent = rating.authorName || 'Mijoz';
+                review.append(heading, comment, author);
+                list.appendChild(review);
+            });
+        },
+        function (error) {
+            console.error('Mijozlar fikrlari yuklanmadi:', error);
+            const list = document.querySelector('#admin-review-list');
+            list.textContent = 'Mijozlar fikrlarini yuklab bo‘lmadi.';
+        }
+    ));
+}
+
+notificationFilter.addEventListener('change', renderNotifications);
+document.querySelector('#save-notification-settings').addEventListener('click', saveNotificationSettings);
+document.querySelector('#mark-all-notifications-read').addEventListener('click', markAllNotificationsRead);
+
+onAuthStateChanged(auth, function (user) {
+    if (user?.email?.toLowerCase() === adminEmail) {
+        adminUserName.textContent = user.displayName || user.email.split('@')[0];
+        adminUserEmail.textContent = user.email;
+        access.hidden = true;
+        shell.hidden = false;
+        startAdminNotifications();
+        startAdminRecords();
+        startAdminRatings();
+        return;
+    }
+
+    if (unsubscribeNotifications) {
+        unsubscribeNotifications();
+        unsubscribeNotifications = undefined;
+    }
+    unsubscribeAdminRatings.forEach(function (unsubscribe) { unsubscribe(); });
+    unsubscribeAdminRatings.length = 0;
+    unsubscribeAdminRecords.forEach(function (unsubscribe) { unsubscribe(); });
+    unsubscribeAdminRecords.length = 0;
     shell.hidden = true;
     access.hidden = false;
     access.innerHTML = `

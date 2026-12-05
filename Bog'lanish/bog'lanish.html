@@ -133,18 +133,26 @@
                 <label for="contact-name">Ismingiz</label>
                 <input id="contact-name" type="text" name="name" placeholder="Ismingizni kiriting" required>
 
-                <label for="contact-phone">Telefon raqamingiz <span class="optional-field">Ixtiyoriy</span></label>
-                <input id="contact-phone" type="tel" name="phone" list="phoneList" placeholder="+998 90 123 45 67">
-                <small class="optional-note">Telefon raqamini kiritmasdan ham xabar yuborishingiz mumkin.</small>
-                <!-- agar kerak bolsa  -->
-                <!-- <datalist id="phoneList">
-                    <option value="+998 90 ">
-                    <option value="+998 91 ">
-                    <option value="+998 93 ">
-                    <option value="+998 97 ">
-                    <option value="+998 98 ">
-                    <option value="+998 20 ">
-                </datalist> -->
+                <div id="contact-email-field">
+                    <label for="contact-email">Email manzilingiz</label>
+                    <input id="contact-email" type="email" name="email" autocomplete="email" placeholder="email@example.com" required>
+                    <small class="optional-note">Hisobga kirsangiz, emailingiz avtomatik to‘ldiriladi. Mehmon bo‘lsangiz, email manzilingizni kiriting.</small>
+                </div>
+
+                <div class="profile-phone-display" aria-live="polite">
+                    <span>Telefon raqami (profilingizdan):</span>
+                    <strong id="contact-profile-phone">Profil ma’lumoti yuklanmoqda...</strong>
+                </div>
+                <label class="profile-phone-toggle">
+                    <input id="use-profile-phone" type="checkbox" checked>
+                    <span class="phone-toggle-track" aria-hidden="true"></span>
+                    <span>Profildagi raqamdan foydalanish</span>
+                </label>
+                <div id="manual-phone-field" hidden>
+                    <label for="contact-phone">Telefon raqamingiz</label>
+                    <input id="contact-phone" type="tel" name="phone" autocomplete="tel" placeholder="+998 90 123 45 67">
+                </div>
+                <p id="profile-phone-notice" class="optional-note" role="status" aria-live="polite"></p>
 
                 <label for="contact-message">Xabaringiz</label>
                 <textarea id="contact-message" name="message" placeholder="Xabaringizni yozing..." required></textarea>

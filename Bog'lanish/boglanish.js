@@ -1,4 +1,4 @@
-const firebaseConfig = {
+const contactFirebaseConfig = {
     apiKey: 'AIzaSyAt80AQgdHW4vON4aF5lIpvOannrEvf_7o',
     authDomain: 'yaxshi-niyat-shop.firebaseapp.com',
     projectId: 'yaxshi-niyat-shop',
@@ -14,7 +14,7 @@ async function getSignedInUser() {
     ]);
     const app = firebaseApp.getApps().length
         ? firebaseApp.getApp()
-        : firebaseApp.initializeApp(firebaseConfig);
+        : firebaseApp.initializeApp(contactFirebaseConfig);
     const auth = firebaseAuth.getAuth(app);
 
     return new Promise(function (resolve, reject) {
@@ -34,7 +34,54 @@ document.addEventListener('DOMContentLoaded', function () {
     const status = document.getElementById('form-status');
     const submitButton = form.querySelector('button[type="submit"]');
     const draftKey = 'contact-form-draft';
-    const draftFields = ['name', 'phone', 'message'];
+    const emailField = form.elements.email;
+    const emailFieldContainer = document.getElementById('contact-email-field');
+    const profilePhoneDisplay = document.getElementById('contact-profile-phone');
+    const profilePhoneToggle = document.getElementById('use-profile-phone');
+    const manualPhoneField = document.getElementById('manual-phone-field');
+    const phoneField = form.elements.phone;
+    const profilePhoneNotice = document.getElementById('profile-phone-notice');
+    const draftFields = ['name', 'email', 'phone', 'message'];
+    let accountEmail = '';
+    let signedInUser = null;
+
+    function getContactProfileId(user) {
+        return user ? user.uid || user.email : 'guest';
+    }
+
+    function getContactProfilePhone(user) {
+        let profile = null;
+        try {
+            profile = JSON.parse(localStorage.getItem(`site-profile-${getContactProfileId(user)}`) || 'null');
+        } catch (error) {
+            console.warn('Profil telefon raqamini o‘qib bo‘lmadi:', error);
+        }
+
+        return typeof profile?.phone === 'string' ? profile.phone.trim() : '';
+    }
+
+    function updatePhoneControls() {
+        const profilePhone = getContactProfilePhone(signedInUser);
+        profilePhoneDisplay.textContent = profilePhone || 'Profilingizda raqam kiritilmagan.';
+
+        if (profilePhoneToggle.checked && !profilePhone) {
+            profilePhoneToggle.checked = false;
+            profilePhoneNotice.textContent = 'Profilingizda raqam yo‘q, shuning uchun telefon raqamini qo‘lda kiriting.';
+        } else {
+            profilePhoneNotice.textContent = '';
+        }
+
+        manualPhoneField.hidden = profilePhoneToggle.checked;
+        phoneField.required = !profilePhoneToggle.checked;
+    }
+
+    window.addEventListener('site-profile-updated', function (event) {
+        if (event.detail?.profileId === getContactProfileId(signedInUser)) {
+            updatePhoneControls();
+        }
+    });
+
+    profilePhoneToggle.addEventListener('change', updatePhoneControls);
 
     try {
         const savedDraft = JSON.parse(localStorage.getItem(draftKey) || '{}');
@@ -64,6 +111,24 @@ document.addEventListener('DOMContentLoaded', function () {
         form.elements[fieldName]?.addEventListener('input', saveDraft);
     });
 
+    getSignedInUser().then(function (user) {
+        signedInUser = user;
+        accountEmail = user?.email?.trim() || '';
+        updatePhoneControls();
+        if (emailField && accountEmail) {
+            emailField.value = accountEmail;
+            emailField.required = false;
+            emailFieldContainer.hidden = true;
+            saveDraft();
+        } else if (emailField) {
+            emailField.required = true;
+            emailFieldContainer.hidden = false;
+        }
+    }).catch(function (error) {
+        console.warn('Hisob emaili olinmadi; emailni qo‘lda kiritishingiz mumkin:', error);
+        updatePhoneControls();
+    });
+
     function getContactEndpoint() {
         const { hostname, port } = window.location;
         const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
@@ -85,17 +150,26 @@ document.addEventListener('DOMContentLoaded', function () {
         status.className = '';
 
         try {
-            const user = await getSignedInUser();
-            const email = user?.email?.trim();
+            const formData = new FormData(form);
+            const email = accountEmail || String(formData.get('email') || '').trim();
             if (!email) {
-                throw new Error('Email manzilingizni olish uchun email bilan hisobingizga kiring.');
+                throw new Error('Email manzilingizni kiriting.');
+            }
+            const profilePhone = getContactProfilePhone(signedInUser);
+            const phone = profilePhoneToggle.checked ? profilePhone : String(formData.get('phone') || '').trim();
+            if (!phone) {
+                if (profilePhoneToggle.checked) {
+                    profilePhoneToggle.checked = false;
+                    updatePhoneControls();
+                    throw new Error('Profilingizda raqam yo‘q. Telefon raqamini qo‘lda kiriting.');
+                }
+                throw new Error('Telefon raqamingizni kiriting.');
             }
 
-            const formData = new FormData(form);
             const payload = {
                 name: formData.get('name'),
                 email,
-                phone: String(formData.get('phone') || '').trim(),
+                phone,
                 message: formData.get('message')
             };
             const endpoint = getContactEndpoint();
@@ -135,10 +209,18 @@ document.addEventListener('DOMContentLoaded', function () {
             status.textContent = `Xabar yuborildi: ${deliveredVia.join(', ')}.`;
             status.className = 'form-status-success';
             form.reset();
+            if (emailField && accountEmail) {
+                emailField.value = accountEmail;
+                emailField.required = false;
+                emailFieldContainer.hidden = true;
+            }
+            updatePhoneControls();
             localStorage.removeItem(draftKey);
         } catch (error) {
             console.error('Kontakt xabari yuborilmadi:', error);
-            status.textContent = error.message || 'Xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';
+            status.textContent = error instanceof TypeError
+                ? 'Mahalliy serverga ulanib bo‘lmadi. Loyiha papkasida npm start buyrug‘ini ishga tushiring.'
+                : error.message || 'Xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';
             status.className = 'form-status-error';
         } finally {
             submitButton.disabled = false;

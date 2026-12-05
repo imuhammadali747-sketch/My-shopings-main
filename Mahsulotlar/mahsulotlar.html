@@ -7,6 +7,7 @@
     <title>Yaxshi Niyat Stroy House</title>
     <link rel="stylesheet" href="../nav.css">
     <link rel="stylesheet" href="./mahsulotlar.css">
+    <link rel="stylesheet" href="../storefront.css">
     <link rel="shortcut icon" href="../kerakli dokument/logo.png" type="image/x-icon">
     <script src="../menu.js" defer></script>
     <script src="../nav-search.js" defer></script>
@@ -64,7 +65,7 @@
                 </form>
                 <button class="header-icon header-cart" type="button" aria-label="Savat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
-                    <span class="cart-count">2</span>
+                    <span class="cart-count">0</span>
                 </button>
                 <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
                     <svg class="user-account-avatar" viewBox="0 0 40 40" aria-hidden="true">
@@ -123,7 +124,7 @@
 
         <div class="product-grid">
 
-            <div class="product-card">
+            <div class="product-card" data-product-id="sement-m400" data-product-price="45000" data-product-unit="qop">
                 <img src="https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c" alt="">
                 <div class="p-info">
                     <span class="cat">Qurilish materiallar</span>
@@ -132,7 +133,7 @@
                 </div>
             </div>
 
-            <div class="product-card">
+            <div class="product-card" data-product-id="gisht" data-product-price="850" data-product-unit="dona">
                 <img src="https://avatars.mds.yandex.net/get-altay/402558/2a00000185e7581ed184885525b75e43e89c/orig"
                     alt="">
                 <div class="p-info">
@@ -142,7 +143,7 @@
                 </div>
             </div>
 
-            <div class="product-card">
+            <div class="product-card" data-product-id="tunka" data-product-price="35000" data-product-unit="metr">
                 <img src="https://imgp24.ru/i/u_items/thumbs/16504481445321224_384.jpg" alt="">
                 <div class="badge">Yangi</div>
                 <div class="p-info">
@@ -152,7 +153,7 @@
                 </div>
             </div>
 
-            <div class="product-card">
+            <div class="product-card" data-product-id="boyoq" data-product-price="85000" data-product-unit="dona">
                 <img src="https://frankfurt.apollo.olxcdn.com/v1/files/6humw1p7mvdv2-UZ/image" alt="">
                 <div class="badge">Yangi</div>
                 <div class="p-info">
@@ -184,6 +185,9 @@
                     products.forEach(function (product) {
                         const card = document.createElement('div');
                         card.className = 'product-card';
+                        card.dataset.productId = product.id;
+                        card.dataset.productPrice = product.price;
+                        card.dataset.productUnit = product.unit;
                         if (product.imageUrl) {
                             const image = document.createElement('img');
                             image.src = product.imageUrl;
@@ -287,6 +291,7 @@
             updateRotation();
         });
     </script>
+    <script type="module" src="../storefront.js"></script>
 
 </body>
 

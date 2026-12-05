@@ -4,107 +4,191 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin panel | Yaxshi Niyat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="./admin.css">
 </head>
 <body>
     <main class="admin-shell" id="admin-shell" hidden>
         <aside class="admin-sidebar">
             <a class="admin-brand" href="./index.html">
-                <img src="./kerakli dokument/logo.png" alt="Yaxshi Niyat logosi">
-                <span><strong>YN</strong> Yaxshi Niyat Savdo</span>
+                <img src="./kerakli dokument/logo.png" alt="">
+                <span>Yaxshi Niyat <small>Admin panel</small></span>
             </a>
-            <nav class="admin-nav" aria-label="Admin menyusi">
-                <a class="active" href="./admin.html"><span>⌂</span> Dashboard</a>
-                <a href="#manage-products"><span>▣</span> Mahsulotlar</a>
-                <a href="./Mahsulotlar/mahsulotlar.html"><span>☷</span> Buyurtmalar <b>12</b></a>
-                <a href="./admin.html"><span>◇</span> Ombor</a>
-                <a href="./admin.html"><span>♧</span> Mijozlar</a>
-                <a href="./Bog'lanish/bog'lanish.html"><span>▱</span> Xabarlar</a>
-                <a href="./admin.html"><span>⚙</span> Sozlamalar</a>
+            <nav class="admin-nav" aria-label="Admin bo‘limlari">
+                <button class="is-active" type="button" data-admin-section="dashboard" data-admin-icon="fa-chart-line" aria-current="page"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Dashboard</button>
+                <button type="button" data-admin-section="ratings" data-admin-icon="fa-star"> <i class="fa-solid fa-star" aria-hidden="true"></i>Reyting statistikasi</button>
+                <button type="button" data-admin-section="orders" data-admin-icon="fa-box"> <i class="fa-solid fa-box" aria-hidden="true"></i>Zakazlar ro‘yxati</button>
+                <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
+                <button type="button" data-admin-section="system" data-admin-icon="fa-gear"> <i class="fa-solid fa-gear" aria-hidden="true"></i>Tizim boshqaruvi</button>
             </nav>
-            <div class="admin-sidebar-footer">
-                <div class="admin-mini-profile">
-                    <img id="admin-avatar" src="./kerakli dokument/logo.png" alt="">
-                    <div><strong id="admin-name">Muhammad Ali</strong><span>Administrator</span></div>
+            <section class="admin-user-panel" aria-label="Admin foydalanuvchisi">
+                <div class="admin-user-card">
+                    <span class="admin-user-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                    <span class="admin-user-details">
+                        <strong id="admin-user-name">Admin</strong>
+                        <span id="admin-user-email">Foydalanuvchi ma’lumoti</span>
+                    </span>
                 </div>
-                <button id="admin-logout" type="button">↪ Chiqish</button>
-            </div>
+                <button class="admin-logout" id="admin-logout" type="button">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                    Chiqish
+                </button>
+            </section>
         </aside>
 
-        <section class="admin-content">
-            <header class="admin-header">
+        <div class="admin-main">
+            <header class="admin-topbar">
                 <div>
-                    <button class="admin-menu-button" type="button" aria-label="Menyuni ochish">☰</button>
-                    <input type="search" placeholder="Qidiruv... (mahsulot, buyurtma...)">
-                </div>
-                <div class="admin-header-actions">
-                    <button type="button" aria-label="Bildirishnomalar">♧ <b>3</b></button>
-                    <button type="button" aria-label="Rejim">◐</button>
-                    <div class="admin-header-profile">
-                        <img id="admin-header-avatar" src="./kerakli dokument/logo.png" alt="">
-                        <div><strong id="admin-header-name">Muhammad Ali</strong><span>Administrator</span></div>
-                        <span>⌄</span>
-                    </div>
+                    <p class="admin-eyebrow">Yaxshi Niyat</p>
+                    <h1><i id="admin-current-icon" class="fa-solid fa-chart-line" aria-hidden="true"></i> <span id="admin-current-section">Dashboard</span></h1>
                 </div>
             </header>
 
-            <div class="admin-metrics">
-                <article class="metric metric-blue"><span class="metric-icon">▣</span><div><strong>125</strong><small>Jami buyurtmalar</small></div><em>↑ +12%</em></article>
-                <article class="metric metric-green"><span class="metric-icon">₽</span><div><strong>15.5 mln so‘m</strong><small>Bugungi savdo</small></div><em>↑ +18%</em></article>
-                <article class="metric metric-orange"><span class="metric-icon">▰</span><div><strong>250</strong><small>Mahsulotlar</small></div></article>
-                <article class="metric metric-purple"><span class="metric-icon">♟</span><div><strong>45</strong><small>Mijozlar</small></div><em>↑ +7%</em></article>
-            </div>
-
-            <section class="admin-panel manage-products-panel" id="manage-products">
-                <div class="panel-title"><h2>Mahsulot qo‘shish</h2></div>
-                <form id="product-form">
-                    <div class="product-form-grid">
-                        <label>Mahsulot nomi
-                            <input name="name" type="text" maxlength="120" required>
-                        </label>
-                        <label>Kategoriya
-                            <input name="category" type="text" maxlength="80" required>
-                        </label>
-                        <label>Narxi (so‘m)
-                            <input name="price" type="number" min="0.01" step="0.01" required>
-                        </label>
-                        <label>O‘lchov birligi
-                            <input name="unit" type="text" maxlength="24" placeholder="qop, dona, metr..." required>
-                        </label>
-                        <label class="product-image-field">Rasm URL manzili (ixtiyoriy)
-                            <input name="imageUrl" type="url" maxlength="2048" placeholder="https://...">
-                        </label>
+            <div class="admin-content">
+                <section class="admin-view" id="dashboard" aria-labelledby="dashboard-title">
+                    <div class="section-heading">
+                        <h2 id="dashboard-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Dashboard</h2>
+                        <p>Do‘kon faoliyatining qisqacha ko‘rinishi</p>
                     </div>
-                    <button class="product-save-button" type="submit">Mahsulotni saqlash</button>
-                    <p id="product-form-status" role="status" aria-live="polite"></p>
-                </form>
-                <div class="saved-products">
-                    <h3>Saqlangan mahsulotlar</h3>
-                    <p id="product-list-status" role="status" aria-live="polite">Yuklanmoqda...</p>
-                    <ul id="admin-product-list"></ul>
-                </div>
-            </section>
-
-            <div class="admin-panels">
-                <section class="admin-panel sales-panel">
-                    <div class="panel-title"><h2>▥ Savdo statistikasi</h2><div><button class="active">Hafta</button><button>Oy</button><button>Yil</button></div></div>
-                    <div class="chart-bars" aria-label="Savdo statistikasi">
-                        <div style="--h:42%"><span>5.2 mln</span></div><div style="--h:58%"><span>7.1 mln</span></div><div style="--h:48%"><span>6.3 mln</span></div><div style="--h:72%"><span>9.8 mln</span></div><div style="--h:88%"><span>12.4 mln</span></div><div style="--h:76%"><span>10.6 mln</span></div><div style="--h:82%"><span>11.5 mln</span></div>
+                    <div class="metric-grid">
+                        <article class="metric-card"><span><i class="fa-solid fa-box" aria-hidden="true"></i> Jami zakazlar</span><strong id="admin-order-count">—</strong><small>Ma’lumot kutilmoqda</small></article>
+                        <article class="metric-card"><span><i class="fa-solid fa-users" aria-hidden="true"></i> Jami foydalanuvchilar</span><strong id="admin-user-count">—</strong><small>Ma’lumot kutilmoqda</small></article>
+                        <article class="metric-card"><span><i class="fa-solid fa-star" aria-hidden="true"></i> Umumiy reyting</span><strong id="admin-dashboard-rating">—</strong><small>Ma’lumot kutilmoqda</small></article>
                     </div>
-                    <div class="chart-days"><span>Dush</span><span>Sesh</span><span>Chor</span><span>Pay</span><span>Juma</span><span>Shan</span><span>Yak</span></div>
+                    <div class="panel-grid">
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Kunlik statistika</h3>
+                            <p class="empty-state" id="admin-daily-orders">Zakazlar yuklanmoqda...</p>
+                        </section>
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-calendar" aria-hidden="true"></i> Oylik statistika</h3>
+                            <p class="empty-state" id="admin-monthly-orders">Zakazlar yuklanmoqda...</p>
+                        </section>
+                    </div>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Oxirgi zakazlar</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Zakaz raqami</th><th>Mijoz</th><th>Mahsulotlar</th><th>Summa</th><th>Holati</th><th>Sana va vaqt</th></tr></thead>
+                                <tbody id="admin-recent-orders"><tr><td class="table-empty" colspan="6">Hozircha zakazlar yo‘q.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </section>
 
-                <section class="admin-panel products-panel">
-                    <div class="panel-title"><h2>♛ Eng ko‘p sotilgan mahsulotlar</h2><a href="./Mahsulotlar/mahsulotlar.html">Barchasi →</a></div>
-                    <ol>
-                        <li><span>1</span><div><strong>Sement (50 kg)</strong><small>245 dona</small></div><b>4.9 mln so‘m</b></li>
-                        <li><span>2</span><div><strong>G‘isht</strong><small>180 dona</small></div><b>3.6 mln so‘m</b></li>
-                        <li><span>3</span><div><strong>Armatura</strong><small>120 dona</small></div><b>3.1 mln so‘m</b></li>
-                        <li><span>4</span><div><strong>Bo‘yoq</strong><small>95 dona</small></div><b>2.4 mln so‘m</b></li>
-                    </ol>
+                <section class="admin-view" id="ratings" aria-labelledby="ratings-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="ratings-title"><i class="fa-solid fa-star" aria-hidden="true"></i> Reyting statistikasi</h2>
+                        <p>Mahsulot baholari va mijozlar fikrlari</p>
+                    </div>
+                    <div class="metric-grid">
+                        <article class="metric-card"><span><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> O‘rtacha reyting</span><strong id="admin-rating-average">—</strong><small>Reytinglar hali mavjud emas</small></article>
+                        <article class="metric-card"><span><i class="fa-solid fa-star" aria-hidden="true"></i> Jami baholar</span><strong id="admin-rating-count">—</strong><small>Ma’lumot kutilmoqda</small></article>
+                    </div>
+                    <div class="panel-grid">
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-star" aria-hidden="true"></i> 1–5 yulduzli baholar</h3>
+                            <ul class="rating-list">
+                                <li><span>5 yulduz</span><strong data-star-count="5">—</strong></li>
+                                <li><span>4 yulduz</span><strong data-star-count="4">—</strong></li>
+                                <li><span>3 yulduz</span><strong data-star-count="3">—</strong></li>
+                                <li><span>2 yulduz</span><strong data-star-count="2">—</strong></li>
+                                <li><span>1 yulduz</span><strong data-star-count="1">—</strong></li>
+                            </ul>
+                        </section>
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-trophy" aria-hidden="true"></i> Eng yuqori baholangan mahsulotlar</h3>
+                            <ul class="rating-list" id="admin-top-rated-products"><li>Reyting ma’lumotlari hali mavjud emas.</li></ul>
+                        </section>
+                    </div>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-comment" aria-hidden="true"></i> Mijozlar fikrlari</h3>
+                        <div class="admin-review-list" id="admin-review-list"><p class="empty-state">Hozircha mijozlar fikrlari yo‘q.</p></div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="orders" aria-labelledby="orders-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="orders-title"><i class="fa-solid fa-box" aria-hidden="true"></i> Zakazlar ro‘yxati</h2>
+                        <p>Barcha zakazlar va ularning holati</p>
+                    </div>
+                    <section class="admin-panel">
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Zakaz raqami</th><th>Mijoz</th><th>Telefon</th><th>Mahsulotlar</th><th>Umumiy summa</th><th>Holati</th><th>Sana va vaqt</th></tr></thead>
+                                <tbody id="admin-orders-list"><tr><td class="table-empty" colspan="7">Hozircha zakazlar yo‘q.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="users" aria-labelledby="users-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="users-title"><i class="fa-solid fa-users" aria-hidden="true"></i> Foydalanuvchilar</h2>
+                        <p>Mijozlar, faollik va zakazlar tarixi</p>
+                    </div>
+                    <section class="admin-panel">
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Mijoz</th><th>Telefon raqami</th><th>Zakazlar tarixi</th><th>Faollik holati</th></tr></thead>
+                                <tbody id="admin-users-list"><tr><td class="table-empty" colspan="4">Hozircha foydalanuvchilar yo‘q.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="system" aria-labelledby="system-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="system-title"><i class="fa-solid fa-gear" aria-hidden="true"></i> Tizim boshqaruvi</h2>
+                        <p>Sayt va administrator sozlamalari</p>
+                    </div>
+                    <section class="admin-panel notification-center" aria-labelledby="notification-center-title">
+                        <div class="notification-panel-heading">
+                            <div>
+                                <h3 id="notification-center-title"><i class="fa-solid fa-bell" aria-hidden="true"></i> Xabarnomalar</h3>
+                                <p>Yangi zakaz, foydalanuvchi, mahsulot tugashi, reyting va bosh sahifa xabarlari.</p>
+                            </div>
+                            <label class="notification-filter">
+                                Ko‘rsatish
+                                <select id="notification-filter">
+                                    <option value="all">Barchasi</option>
+                                    <option value="unread">O‘qilmagan</option>
+                                    <option value="read">O‘qilgan</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="notification-settings">
+                            <h4>Xabarnoma sozlamalari</h4>
+                            <div class="notification-settings-grid">
+                                <label><input type="checkbox" data-notification-setting="newOrder" checked> Yangi zakaz kelganda</label>
+                                <label><input type="checkbox" data-notification-setting="newUser" checked> Yangi foydalanuvchi ro‘yxatdan o‘tganda</label>
+                                <label><input type="checkbox" data-notification-setting="outOfStock" checked> Mahsulot butunlay tugaganda <span>(kam qolganida xabar kelmaydi)</span></label>
+                                <label><input type="checkbox" data-notification-setting="newRating" checked> Yangi izoh yoki reyting kelganda</label>
+                                <label><input type="checkbox" data-notification-setting="newMessage" checked> Bosh sahifadan yangi xabar kelganda</label>
+                                <label><input type="checkbox" data-notification-setting="telegramEnabled" checked> Telegramga ham yuborish</label>
+                            </div>
+                            <button class="notification-save" id="save-notification-settings" type="button">Sozlamalarni saqlash</button>
+                            <p class="notification-status" id="notification-settings-status" role="status" aria-live="polite"></p>
+                            <p class="notification-telegram-note">Telegram uchun bot va guruh maxfiy kalitlari Firebase Functions’da sozlangan bo‘lishi kerak.</p>
+                        </div>
+                        <div class="notification-list-heading">
+                            <h4>Kelgan xabarlar</h4>
+                            <button type="button" class="notification-mark-all" id="mark-all-notifications-read">Barchasini o‘qilgan qilish</button>
+                        </div>
+                        <p class="notification-status" id="notification-list-status" role="status" aria-live="polite">Xabarnomalar yuklanmoqda...</p>
+                        <div class="notification-list" id="notification-list" aria-live="polite"></div>
+                    </section>
+                    <div class="system-grid">
+                        <article class="admin-panel"><h3><i class="fa-solid fa-user-group" aria-hidden="true"></i> Adminlar va xodimlar</h3><p>Hali sozlanmagan</p></article>
+                        <article class="admin-panel"><h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Rollar va ruxsatlar</h3><p>Hali sozlanmagan</p></article>
+                        <article class="admin-panel"><h3><i class="fa-solid fa-sliders" aria-hidden="true"></i> Sozlamalar</h3><p>Hali sozlanmagan</p></article>
+                        <article class="admin-panel"><h3><i class="fa-solid fa-palette" aria-hidden="true"></i> Sayt dizayni</h3><p>Hali sozlanmagan</p></article>
+                        <article class="admin-panel"><h3><i class="fa-solid fa-address-book" aria-hidden="true"></i> Aloqa ma’lumotlari</h3><p>Hali sozlanmagan</p></article>
+                        <article class="admin-panel"><h3><i class="fa-solid fa-lock" aria-hidden="true"></i> Xavfsizlik</h3><p>Hali sozlanmagan</p></article>
+                    </div>
                 </section>
             </div>
-        </section>
+        </div>
     </main>
 
     <main class="admin-access" id="admin-access">

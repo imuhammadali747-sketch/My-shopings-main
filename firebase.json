@@ -1,0 +1,9 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "functions": {
+    "source": "firebase-functions",
+    "runtime": "nodejs20"
+  }
+}

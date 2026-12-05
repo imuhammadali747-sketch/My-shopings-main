@@ -287,6 +287,10 @@ nav .boglanishlar:hover {
 }
 
 @media (max-width: 480px) {
+    .theme-toggle {
+        display: none;
+    }
+
     nav {
         padding: 0 10px;
         height: 60px;
@@ -1722,6 +1726,14 @@ html.dark-mode .account-menu-item-chevron {
     .header-cart,
     .header-contact {
         display: none;
+    }
+
+    .header-cart {
+        display: inline-flex;
+        order: 1;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
     }
 
     .header-search-form {

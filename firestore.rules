@@ -1,0 +1,66 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'imuhammadali747@gmail.com';
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+        && request.resource.data.read is bool;
+      allow create, delete: if false;
+    }
+
+    match /notificationSettings/{settingsId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /ratings/{ratingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /productRatingStats/{productId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /ratingStats/{statsId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /globalMessages/{messageId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /moderationBlocks/{senderId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /rateLimits/{senderId} {
+      allow read, write: if false;
+    }
+  }
+}

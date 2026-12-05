@@ -199,21 +199,27 @@ function createAccountMenu() {
     return menu;
 }
 
+function getAccountProfileId(user) {
+    return user ? user.uid || user.email : 'guest';
+}
+
 function getStoredProfile(user) {
-    if (!user) return null;
+    const profileId = getAccountProfileId(user);
     try {
-        return JSON.parse(localStorage.getItem(`site-profile-${user.uid || user.email}`) || 'null');
+        return JSON.parse(localStorage.getItem(`site-profile-${profileId}`) || 'null');
     } catch {
         return null;
     }
 }
 
 function saveStoredProfile(user, profile) {
-    if (!user) return;
+    const profileId = getAccountProfileId(user);
     try {
-        localStorage.setItem(`site-profile-${user.uid || user.email}`, JSON.stringify(profile));
+        localStorage.setItem(`site-profile-${profileId}`, JSON.stringify(profile));
+        return true;
     } catch (error) {
         console.warn('Profil ma’lumotlarini saqlab bo‘lmadi:', error);
+        return false;
     }
 }
 
@@ -651,7 +657,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const profile = getStoredProfile(user);
             const displayName = profile?.name || user?.displayName || user?.email || user?.phoneNumber || 'Foydalanuvchi';
             const photo = profile?.photo || user?.photoURL || '';
-            menuName.textContent = user ? displayName : 'Mehmon';
+            menuName.textContent = user ? displayName : profile?.name || 'Mehmon';
             headerAvatar.src = photo;
             headerAvatar.hidden = !photo;
             button.classList.toggle('has-avatar', Boolean(photo));
@@ -731,30 +737,32 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                if (currentUser) {
-                    const label = item.querySelector('span')?.textContent;
+                const label = item.querySelector('span')?.textContent;
+                if (label === 'Mening profilim') {
+                    const profile = getStoredProfile(currentUser);
+                    const preview = profileDialog.querySelector('.profile-preview');
+                    const previewDefault = profileDialog.querySelector('.profile-preview-default');
+                    const photo = profile?.photo || currentUser?.photoURL || '';
+                    const nameInput = profileDialog.querySelector('#profile-name-input');
+                    nameInput.value = profile?.name || currentUser?.displayName || '';
+                    profileDialog.querySelector('#profile-phone-input').value =
+                        profile?.phone || currentUser?.phoneNumber || '';
+                    profileDialog.querySelector('#profile-address-input').value = profile?.address || '';
+                    profileDialog.querySelector('.profile-display-name').textContent =
+                        profile?.name || currentUser?.displayName || 'Foydalanuvchi';
+                    selectedProfilePhoto = photo;
+                    removedProfilePhoto = false;
+                    preview.src = photo;
+                    preview.hidden = !photo;
+                    previewDefault.hidden = Boolean(photo);
+                    profileDialog.querySelector('.profile-remove-photo').hidden = !profile?.photo;
                     closeMenu();
+                    profileDialog.showModal();
+                    return;
+                }
 
-                    if (label === 'Mening profilim') {
-                        const profile = getStoredProfile(currentUser);
-                        const preview = profileDialog.querySelector('.profile-preview');
-                        const previewDefault = profileDialog.querySelector('.profile-preview-default');
-                        const photo = profile?.photo || currentUser.photoURL || '';
-                        const nameInput = profileDialog.querySelector('#profile-name-input');
-                        nameInput.value = profile?.name || currentUser.displayName || '';
-                        profileDialog.querySelector('#profile-phone-input').value = profile?.phone || currentUser.phoneNumber || '';
-                        profileDialog.querySelector('#profile-address-input').value = profile?.address || '';
-                        profileDialog.querySelector('.profile-display-name').textContent =
-                            profile?.name || currentUser.displayName || 'Foydalanuvchi';
-                        selectedProfilePhoto = photo;
-                        removedProfilePhoto = false;
-                        preview.src = photo;
-                        preview.hidden = !photo;
-                        previewDefault.hidden = Boolean(photo);
-                        profileDialog.querySelector('.profile-remove-photo').hidden = !profile?.photo;
-                        profileDialog.showModal();
-                        return;
-                    }
+                if (currentUser) {
+                    closeMenu();
 
                     if (label === 'Sozlamalar') {
                         const notificationToggle = settingsDialog.querySelector('#notification-toggle');
@@ -825,7 +833,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         profileDialog.querySelector('.profile-save').addEventListener('click', function () {
-            if (!currentUser) return;
             const name = profileDialog.querySelector('#profile-name-input').value.trim();
             const phone = profileDialog.querySelector('#profile-phone-input').value.trim();
             const address = profileDialog.querySelector('#profile-address-input').value.trim();
@@ -836,11 +843,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 address,
                 photo: removedProfilePhoto
                     ? ''
-                    : selectedProfilePhoto || previous.photo || currentUser.photoURL || ''
+                    : selectedProfilePhoto || previous.photo || currentUser?.photoURL || ''
             };
-            saveStoredProfile(currentUser, profile);
+            if (!saveStoredProfile(currentUser, profile)) {
+                showAccountToast('Profil saqlanmadi. Brauzer xotirasida joy bo‘shating yoki kichikroq rasm tanlang.');
+                return;
+            }
             profileDialog.querySelector('.profile-display-name').textContent = name || 'Foydalanuvchi';
             updateAccountUI(currentUser);
+            window.dispatchEvent(new CustomEvent('site-profile-updated', {
+                detail: { profileId: getAccountProfileId(currentUser), profile: profile }
+            }));
             profileDialog.close();
             showAccountToast('Profil ma’lumotlari saqlandi.');
         });
