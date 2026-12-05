@@ -287,10 +287,6 @@ nav .boglanishlar:hover {
 }
 
 @media (max-width: 480px) {
-    .theme-toggle {
-        display: none;
-    }
-
     nav {
         padding: 0 10px;
         height: 60px;
@@ -1229,6 +1225,11 @@ html.dark-mode .account-menu-item-chevron {
     transition: background 0.18s ease, color 0.18s ease;
 }
 
+.admin-menu-item {
+    display: none;
+    text-decoration: none;
+}
+
 .account-menu-item[hidden] {
     display: none;
 }
@@ -1801,7 +1802,25 @@ html.dark-mode .account-menu-item-chevron {
     }
 
     .brand-group {
+        order: 0;
         gap: 8px;
+    }
+
+    nav h1 {
+        font-size: 18px;
+    }
+
+    .header-actions {
+        order: 1;
+        gap: 4px;
+    }
+
+    .header-admin {
+        display: none;
+    }
+
+    .admin-menu-item {
+        display: flex;
     }
 
     nav img {
@@ -1810,12 +1829,8 @@ html.dark-mode .account-menu-item-chevron {
         border-radius: 12px;
     }
 
-    nav h1 {
-        font-size: 21px;
-    }
-
-    .header-actions {
-        gap: 7px;
+    .theme-toggle {
+        display: none;
     }
 
     .header-search-form {
@@ -1823,7 +1838,7 @@ html.dark-mode .account-menu-item-chevron {
     }
 
     .user-account {
-        width: 50px;
+        width: 44px;
         height: 36px;
         gap: 3px;
         padding: 2px 5px;

@@ -629,6 +629,21 @@ document.addEventListener('DOMContentLoaded', function () {
         adminButton.href = '/admin.html';
         adminButton.textContent = 'Admin panel';
         adminButton.hidden = true;
+        const adminMenuItem = document.createElement('a');
+        adminMenuItem.className = 'account-menu-item admin-menu-item';
+        adminMenuItem.href = adminButton.href;
+        adminMenuItem.hidden = true;
+        adminMenuItem.appendChild(createAccountMenuIcon('settings', 'account-menu-item-icon'));
+        const adminMenuLabel = document.createElement('span');
+        adminMenuLabel.textContent = 'Admin panel';
+        adminMenuItem.appendChild(adminMenuLabel);
+        const adminMenuChevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        adminMenuChevron.setAttribute('viewBox', '0 0 8 12');
+        adminMenuChevron.setAttribute('aria-hidden', 'true');
+        adminMenuChevron.setAttribute('class', 'account-menu-item-chevron');
+        adminMenuChevron.innerHTML = '<path d="m2 1 5 5-5 5"/>';
+        adminMenuItem.appendChild(adminMenuChevron);
+        menu.querySelector('.account-menu-list').prepend(adminMenuItem);
         if (headerActions) {
             headerActions.insertBefore(adminButton, button);
         }
@@ -653,7 +668,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function updateAccountUI(user) {
             currentUser = user;
-            adminButton.hidden = !user || user.email?.toLowerCase() !== 'imuhammadali747@gmail.com';
+            const isAdmin = Boolean(user && user.email?.toLowerCase() === 'imuhammadali747@gmail.com');
+            adminButton.hidden = !isAdmin;
+            adminMenuItem.hidden = !isAdmin;
             const profile = getStoredProfile(user);
             const displayName = profile?.name || user?.displayName || user?.email || user?.phoneNumber || 'Foydalanuvchi';
             const photo = profile?.photo || user?.photoURL || '';
