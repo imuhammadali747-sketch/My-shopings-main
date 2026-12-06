@@ -1,17 +1,43 @@
 .global-message-section {
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
     gap: 42px;
     width: min(1120px, calc(100% - 48px));
     margin: 56px auto;
     padding: 34px;
+    overflow: hidden;
     border: 1px solid #e6ebf2;
     border-radius: 20px;
     background: #fff;
     box-shadow: 0 12px 32px rgba(20, 34, 66, 0.06);
 }
 
+.global-message-background {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 50%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 38%;
+    opacity: 0.72;
+    pointer-events: none;
+}
+
+.global-message-section::before {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.72) 34%, #fff 50%, #fff 100%);
+    content: "";
+    pointer-events: none;
+}
+
 .global-message-copy {
+    position: relative;
+    z-index: 1;
     align-self: center;
 }
 
@@ -41,6 +67,11 @@
 .cart-checkout-form {
     display: grid;
     gap: 14px;
+}
+
+.global-message-form {
+    position: relative;
+    z-index: 1;
 }
 
 .global-message-form label,
@@ -308,6 +339,10 @@ html.dark-mode .cart-dialog {
     border-color: #334155;
     color: #e2e8f0;
     background: #172338;
+}
+
+html.dark-mode .global-message-section::before {
+    background: linear-gradient(90deg, rgba(11, 18, 32, 0.45), rgba(11, 18, 32, 0.76) 34%, #172338 50%, #172338 100%);
 }
 
 html.dark-mode .global-message-copy h2,
