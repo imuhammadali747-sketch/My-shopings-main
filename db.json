@@ -34,5 +34,24 @@
     }
   ],
   "users": [],
-  "orders": []
+  "orders": [
+    {
+      "id": "339e905f-3e17-4b19-8751-11989997f49a",
+      "name": "ali",
+      "phone": "997410454",
+      "email": "afsf@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 850,
+      "status": "new",
+      "createdAt": "2026-12-06T10:28:42.448Z"
+    }
+  ]
 }
