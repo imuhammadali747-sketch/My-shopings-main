@@ -59,16 +59,16 @@ async function requestLocalDemoApi(path, payload) {
         throw new Error('Demo serverga ulanib bo‘lmadi. Terminalda npm start buyrug‘ini ishga tushiring.');
     }
 
-    const result = await response.json();
+    let result;
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error('Demo server javobi noto‘g‘ri. Terminalda npm start buyrug‘ini qayta ishga tushiring.');
+    }
     if (!response.ok) {
         throw new Error(result.message || 'Hisob ma’lumotlarini tekshirib bo‘lmadi.');
     }
     return result;
-}
-
-async function checkLocalDemoPhone(phone) {
-    const result = await requestLocalDemoApi('/api/demo/users/check-phone', { phone });
-    return result.exists;
 }
 
 async function saveLocalDemoUser(user, profile, provider) {
@@ -630,7 +630,12 @@ function createAuthDialog() {
                 throw new Error('Bu telefon raqami bilan avval ro‘yxatdan o‘tilgan. Iltimos, kirish bo‘limidan foydalaning.');
             }
             if (!isRegister && additionalInfo?.isNewUser === true) {
-                await firebaseAuthClient.signOut(firebaseAuthClient.auth);
+                try {
+                    await firebaseAuthClient.deleteUser(credential.user);
+                } catch (deleteError) {
+                    console.error('Unregistered phone account could not be removed:', deleteError.code || deleteError.message);
+                    await firebaseAuthClient.signOut(firebaseAuthClient.auth);
+                }
                 resetSmsFlow();
                 throw new Error('Bu telefon raqami ro‘yxatdan o‘tmagan. Avval ro‘yxatdan o‘ting.');
             }

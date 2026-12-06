@@ -33,7 +33,18 @@
       "imageUrl": "https://frankfurt.apollo.olxcdn.com/v1/files/6humw1p7mvdv2-UZ/image"
     }
   ],
-  "users": [],
+  "users": [
+    {
+      "id": "qszS188qXeYcLLZKR0iRYCb7ESv1",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "address": "namangan nematjon",
+      "provider": "google",
+      "createdAt": "2026-12-06T10:37:48.388Z",
+      "updatedAt": "2026-12-06T10:37:48.388Z"
+    }
+  ],
   "orders": [
     {
       "id": "339e905f-3e17-4b19-8751-11989997f49a",
@@ -52,6 +63,24 @@
       "totalEstimate": 850,
       "status": "new",
       "createdAt": "2026-12-06T10:28:42.448Z"
+    },
+    {
+      "id": "e9fe6b80-22b7-4a04-8146-da3ea76af76a",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 850,
+      "status": "new",
+      "createdAt": "2026-12-06T10:39:06.175Z"
     }
   ]
 }
