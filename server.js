@@ -206,7 +206,10 @@ app.post('/api/demo/register', requireLocalDemo, async (req, res) => {
         });
 
         if (!created) {
-            return res.status(409).json({ success: false, message: 'Bu telefon raqami avval ro‘yxatdan o‘tgan.' });
+            return res.status(409).json({
+                success: false,
+                message: 'Bu telefon raqami bilan avval ro‘yxatdan o‘tilgan. Iltimos, tizimga kiring.'
+            });
         }
         res.status(201).json({ success: true, user: toPublicDemoUser(user) });
     } catch (error) {
