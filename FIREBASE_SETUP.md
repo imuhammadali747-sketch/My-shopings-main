@@ -23,14 +23,13 @@ The storefront and admin notification center use Firestore in the `yaxshi-niyat-
 
 Cloud Functions deployment may require the Firebase project to use the Blaze billing plan. Do not put Telegram credentials in HTML, JavaScript, or the public Firebase configuration.
 
-## Phone and password accounts
+## Google and SMS phone sign-in
 
-- Google sign-in remains available. Customers can also register with a +998 phone number, name, address, and password, then sign in with phone and password.
-- Phone/password accounts use Firebase custom tokens. Passwords are salted and hashed in the server-only `phoneCredentials` collection; the browser cannot read or write those records. Profile details are stored in `users`.
-- Successful registration saves the account and returns the customer to the login form; signing in happens separately with that phone number and password.
-- This flow does not send an SMS, so it does not verify ownership of the entered phone number. A person could register an unclaimed number that belongs to someone else.
-- Phone/password accounts use a separate credential record from Google accounts. Customers who want both methods on one account should continue using the same Google sign-in; account linking is not included.
-- Deploy the Functions and Firestore rules after enabling Google sign-in in Firebase Authentication. Do not store account passwords in `db.json`.
+- Enable both **Google** and **Phone** providers under **Authentication → Sign-in method**.
+- Add `localhost` and the deployed website domain under **Authentication → Settings → Authorized domains**. Phone sign-in sends a one-time SMS code and requires Firebase's reCAPTCHA verification.
+- Google sign-in remains available. Phone registration and login both verify ownership of the +998 phone number by SMS; an already registered number must use **Kirish** instead of registering again.
+- When running the local demo with `npm start`, products, verified user profiles, and checkout orders are stored in `db.json`. The local JSON API is restricted to loopback requests; user passwords are not stored. Do not use this file-based storage for a public/production deployment.
+- On the deployed site, Firebase Authentication and the existing Firestore/Cloud Functions flow are used. The local `db.json` file is not shared with Netlify and is not durable production storage.
 
 ## What creates notifications
 
