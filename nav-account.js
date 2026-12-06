@@ -564,6 +564,9 @@ function createAuthDialog() {
                 'functions/already-exists': 'Bu telefon raqami allaqachon ro‘yxatdan o‘tgan.',
                 'functions/unauthenticated': 'Telefon raqam yoki parol noto‘g‘ri.',
                 'functions/resource-exhausted': 'Juda ko‘p urinish bo‘ldi. Keyinroq qayta urinib ko‘ring.',
+                'functions/failed-precondition': 'Hisob profili topilmadi. Iltimos, administratorga murojaat qiling.',
+                'functions/internal': 'Serverda ichki xatolik yuz berdi. Birozdan so‘ng qayta urinib ko‘ring.',
+                'functions/unavailable': 'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.',
                 'functions/invalid-argument': error.message
             };
             status.textContent = messages[error.code] ||

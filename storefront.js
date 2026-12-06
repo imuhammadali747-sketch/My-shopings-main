@@ -432,7 +432,15 @@ cartUI.form.addEventListener('submit', async function (event) {
             name: formData.get('name'),
             phone: formData.get('phone'),
             email: formData.get('email'),
-            items: cart
+            items: cart.map(function (item) {
+                return {
+                    productId: item.id || item.productId,
+                    name: item.name,
+                    price: Number(item.price),
+                    unit: item.unit,
+                    quantity: Number(item.quantity)
+                };
+            })
         });
         const cartCleared = saveCart([]);
         renderCart();
@@ -446,7 +454,15 @@ cartUI.form.addEventListener('submit', async function (event) {
         cartUI.form.reset();
     } catch (error) {
         console.error('Buyurtma so‘rovi yuborilmadi:', error);
-        setFormStatus(cartUI.status, error.message || 'Buyurtma yuborilmadi. Keyinroq qayta urinib ko‘ring.', 'is-error');
+        const messages = {
+            'functions/internal': 'Serverda ichki xatolik yuz berdi. Birozdan so‘ng qayta urinib ko‘ring.',
+            'functions/unavailable': 'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'
+        };
+        setFormStatus(
+            cartUI.status,
+            messages[error.code] || error.message || 'Buyurtma yuborilmadi. Keyinroq qayta urinib ko‘ring.',
+            'is-error'
+        );
     } finally {
         button.disabled = false;
     }

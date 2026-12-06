@@ -271,10 +271,11 @@ exports.loginPhonePassword = onCall(async request => {
         throw new HttpsError('unauthenticated', 'Telefon raqam yoki parol noto‘g‘ri.');
     }
 
-    const profileSnapshot = await db.collection('users').doc(credential.uid).get();
+    const profileRef = db.collection('users').doc(credential.uid);
+    const profileSnapshot = await profileRef.get();
     if (!profileSnapshot.exists) {
         logger.error('Phone account profile is missing.', { uid: credential.uid });
-        throw new HttpsError('internal', 'Hisob ma’lumotlari topilmadi. Administratorga murojaat qiling.');
+        throw new HttpsError('failed-precondition', 'Hisob profili topilmadi. Administratorga murojaat qiling.');
     }
 
     const profile = profileSnapshot.data();
