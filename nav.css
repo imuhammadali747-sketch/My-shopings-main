@@ -1106,6 +1106,10 @@ html.dark-mode .account-menu-item-chevron {
     font-weight: 700;
 }
 
+.cart-count[hidden] {
+    display: none;
+}
+
 .user-account {
     position: relative;
     width: 66px;

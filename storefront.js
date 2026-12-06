@@ -133,6 +133,7 @@ function renderCart() {
     const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
     document.querySelectorAll('.cart-count').forEach(function (count) {
         count.textContent = String(itemCount);
+        count.hidden = itemCount === 0;
     });
     cartUI.items.replaceChildren();
 

@@ -604,6 +604,28 @@ function createAuthDialog() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    function updateCartBadge() {
+        let itemCount = 0;
+        try {
+            const cart = JSON.parse(localStorage.getItem('yaxshi-niyat-cart') || '[]');
+            if (Array.isArray(cart)) {
+                itemCount = cart.reduce(function (total, item) {
+                    return total + (Number(item.quantity) > 0 ? Number(item.quantity) : 0);
+                }, 0);
+            }
+        } catch {
+            itemCount = 0;
+        }
+
+        document.querySelectorAll('.cart-count').forEach(function (badge) {
+            badge.textContent = String(itemCount);
+            badge.hidden = itemCount === 0;
+        });
+    }
+
+    updateCartBadge();
+    window.addEventListener('storage', updateCartBadge);
+
     document.querySelectorAll('.user-account').forEach(function (button, index) {
         const menu = createAccountMenu();
         const authDialog = createAuthDialog();

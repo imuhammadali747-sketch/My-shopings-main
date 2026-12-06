@@ -47,7 +47,7 @@
                 </form>
                 <button class="header-icon header-cart" type="button" aria-label="Savat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
-                    <span class="cart-count">0</span>
+                    <span class="cart-count" hidden>0</span>
                 </button>
                 <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
                     <svg class="user-account-avatar" viewBox="0 0 40 40" aria-hidden="true">
@@ -102,6 +102,159 @@
             </div>
         </div>
 
+        <div class="hero-master" aria-label="Qurilish ustasi">
+            <div class="hero-master-frame" id="construction-worker">
+                <svg class="worker-scene" viewBox="0 0 620 520" role="img" aria-label="Qurilish maydonidagi Yaxshi Niyat Savdo ustasi">
+                    <defs>
+                        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#79baf4"/>
+                            <stop offset="0.65" stop-color="#b9dffd"/>
+                            <stop offset="1" stop-color="#eff8ff"/>
+                        </linearGradient>
+                        <linearGradient id="uniform" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#26384e"/>
+                            <stop offset="1" stop-color="#0d1725"/>
+                        </linearGradient>
+                        <linearGradient id="skin" x1="0" y1="0" x2="0.7" y2="1">
+                            <stop offset="0" stop-color="#d99a72"/>
+                            <stop offset="0.55" stop-color="#bd7955"/>
+                            <stop offset="1" stop-color="#8f5038"/>
+                        </linearGradient>
+                        <linearGradient id="helmet" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#ffd85a"/>
+                            <stop offset="0.55" stop-color="#ffb000"/>
+                            <stop offset="1" stop-color="#df7a00"/>
+                        </linearGradient>
+                        <linearGradient id="building" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#d9e1e8"/>
+                            <stop offset="1" stop-color="#95a5b3"/>
+                        </linearGradient>
+                        <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+                            <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#19324d" flood-opacity=".24"/>
+                        </filter>
+                        <filter id="sunGlow" x="-100%" y="-100%" width="300%" height="300%">
+                            <feGaussianBlur stdDeviation="18"/>
+                        </filter>
+                    </defs>
+
+                    <rect width="620" height="520" fill="url(#sky)"/>
+                    <circle cx="500" cy="76" r="54" fill="#fff7ba" opacity=".38" filter="url(#sunGlow)"/>
+                    <circle cx="500" cy="76" r="28" fill="#fff5c7" opacity=".9"/>
+
+                    <g class="distant-cranes" fill="#6d7d8a" opacity=".58">
+                        <path d="M54 350V82h8v268M58 82h170v7H58zM58 89l84-43 7 13-91 38zm0 0L9 110l4 12 49-29z"/>
+                        <path d="M210 350V130h7v220M214 130h140v6H214zM214 136l70-37 6 11-76 34zm0 0l-40 27 5 8 38-29z"/>
+                        <path d="M430 350V118h7v232M434 118h153v6H434zM434 124l72-38 6 10-78 35zm0 0l-35 26 5 8 33-27z"/>
+                    </g>
+
+                    <g class="construction-buildings" opacity=".92">
+                        <path d="M22 520V330l130-48 130 55v183z" fill="url(#building)" />
+                        <path d="M152 282l130 55v183H152z" fill="#aebbc7"/>
+                        <g fill="#6f879a" opacity=".75">
+                            <path d="M42 350h36v44H42zm54 1h36v44H96zm54 1h36v44h-36zm54 22h36v44h-36zm54 1h36v44h-36z"/>
+                            <path d="M43 416h36v44H43zm54 0h36v44H97zm108 0h36v44h-36zm54 0h36v44h-36z"/>
+                        </g>
+                        <path d="M398 520V302l96-35 104 43v210z" fill="#c1ccd5"/>
+                        <path d="M494 267l104 43v210H494z" fill="#9daeba"/>
+                        <g fill="#647b8c" opacity=".72">
+                            <path d="M418 324h28v38h-28zm43-5h28v38h-28zm54 14h28v38h-28zm43 7h28v38h-28z"/>
+                            <path d="M418 381h28v38h-28zm43 0h28v38h-28zm54 0h28v38h-28zm43 0h28v38h-28z"/>
+                        </g>
+                    </g>
+
+                    <g class="floating-bricks">
+                        <g class="brick brick-one" transform="translate(38 250) rotate(-18)">
+                            <rect width="58" height="28" rx="5" fill="#b85d35"/>
+                            <path d="M29 0v28M0 14h58" stroke="#dc8360" stroke-width="3"/>
+                        </g>
+                        <g class="brick brick-two" transform="translate(505 210) rotate(14)">
+                            <rect width="52" height="25" rx="5" fill="#c66b43"/>
+                            <path d="M26 0v25M0 12h52" stroke="#e08a66" stroke-width="3"/>
+                        </g>
+                        <g class="brick brick-three" transform="translate(552 318) rotate(-10)">
+                            <rect width="42" height="21" rx="4" fill="#b85d35"/>
+                        </g>
+                    </g>
+
+                    <g class="materials" transform="translate(16 420)">
+                        <rect x="0" y="24" width="82" height="76" rx="5" fill="#e4dcc5"/>
+                        <path d="M8 30h66M8 44h66M8 58h66" stroke="#b6a889" stroke-width="3"/>
+                        <rect x="510" y="38" width="78" height="62" rx="5" fill="#d9d1b8"/>
+                        <path d="M518 48h62M518 66h62" stroke="#b6a889" stroke-width="3"/>
+                    </g>
+
+                    <ellipse cx="345" cy="493" rx="145" ry="18" fill="#49627a" opacity=".22"/>
+
+                    <g class="worker" filter="url(#softShadow)">
+                        <g class="worker-head">
+                            <ellipse cx="334" cy="235" rx="86" ry="96" fill="url(#skin)"/>
+                            <path d="M259 222c-12 28-8 79 25 91-20-34-11-65 2-91z" fill="#9a5a40" opacity=".42"/>
+                            <path d="M250 228c-22 1-29 20-20 38 8 16 25 15 35 5z" fill="#b97452"/>
+                            <path d="M418 228c22 1 29 20 20 38-8 16-25 15-35 5z" fill="#b97452"/>
+                            <path d="M273 189c18-23 45-31 68-30 32 2 57 17 69 43-34-11-99-11-137-13z" fill="#2b1a16"/>
+                            <path d="M274 194c22-35 100-43 137 4-45-15-91-17-137-4z" fill="#3a261d"/>
+
+                            <g class="worker-eyes">
+                                <ellipse cx="304" cy="231" rx="18" ry="22" fill="#fff"/>
+                                <ellipse cx="368" cy="231" rx="18" ry="22" fill="#fff"/>
+                                <g class="eye-pupils">
+                                    <circle cx="304" cy="232" r="7" fill="#17202d"/>
+                                    <circle cx="368" cy="232" r="7" fill="#17202d"/>
+                                    <circle cx="301" cy="229" r="2" fill="#fff"/>
+                                    <circle cx="365" cy="229" r="2" fill="#fff"/>
+                                </g>
+                            </g>
+                            <g class="worker-eyelids">
+                                <rect x="286" y="208" width="36" height="45" rx="18" fill="url(#skin)"/>
+                                <rect x="350" y="208" width="36" height="45" rx="18" fill="url(#skin)"/>
+                            </g>
+
+                            <path d="M326 216c-8 20-12 35-5 43 7 7 20 5 25-2" fill="none" stroke="#9d6046" stroke-width="5" stroke-linecap="round"/>
+                            <path d="M287 277c25 26 70 29 99-2-8 37-79 43-99 2z" fill="#fff"/>
+                            <path d="M292 278c24 15 67 16 89-1-9 12-24 19-44 19-20 0-36-6-45-18z" fill="#b53e35"/>
+
+                            <g class="helmet">
+                                <path d="M246 177c12-66 61-91 94-91 43 0 82 31 86 89-43-20-137-24-180 2z" fill="url(#helmet)"/>
+                                <path d="M238 176c44-20 155-22 196 1 8 5 5 16-4 18-51 10-139 10-188-1-9-2-12-13-4-18z" fill="#ee9d00"/>
+                                <path d="M280 92c32-20 83-18 110 5-9 14-23 20-40 22h-34c-16-1-28-10-36-27z" fill="#ffe27a" opacity=".7"/>
+                                <text x="300" y="153" fill="#18345b" font-size="34" font-weight="900" font-family="Arial, sans-serif">YN</text>
+                            </g>
+                        </g>
+
+                        <g class="worker-body">
+                            <path d="M244 319c26-29 60-43 91-43 38 0 75 15 97 48l31 169H212z" fill="url(#uniform)"/>
+                            <path d="M260 327c20-23 48-34 75-34 29 0 58 12 78 36l-12 38H272z" fill="#2d4058"/>
+                            <path d="M262 361h146v18H262z" fill="#ff7a1a"/>
+                            <path d="M300 347h69v29h-69z" fill="#f5f7fb" stroke="#dce7f1" stroke-width="4"/>
+                            <text x="313" y="367" fill="#17365e" font-size="15" font-weight="900" font-family="Arial, sans-serif">YN</text>
+                            <path d="M250 327l-54 104 48 25 73-129z" fill="#1a293a"/>
+                            <path d="M417 331l59 93-43 31-76-116z" fill="#1a293a"/>
+                            <path d="M211 423l34-67 33 18-21 69z" fill="#ff7a1a"/>
+                            <path d="M474 414l-43-55-33 26 22 67z" fill="#ff7a1a"/>
+                        </g>
+
+                        <g class="blueprints" transform="translate(376 392) rotate(-18)">
+                            <rect x="-12" y="-45" width="128" height="88" rx="5" fill="#f7fbff" stroke="#ccd9e6" stroke-width="4"/>
+                            <path d="M7-25h78M7-12h88M7 2h54M7 16h74M82-28l18 18-18 18" fill="none" stroke="#7890a6" stroke-width="3"/>
+                            <path d="M31-28v61M31 33h58" fill="none" stroke="#ff7a1a" stroke-width="3"/>
+                        </g>
+
+                        <g class="left-glove">
+                            <path d="M210 428c-27 5-43 22-38 42 5 18 27 20 44 7l22-24z" fill="#121922"/>
+                            <path d="M188 449l34 16M201 437l33 25" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+
+                        <g class="thumb-hand" transform="translate(492 400)">
+                            <ellipse cx="0" cy="55" rx="34" ry="38" fill="#121922"/>
+                            <path d="M-17 49c-3-34 1-66 18-71 16-5 28 7 24 24l-7 34" fill="#121922"/>
+                            <path d="M-12 48c-3-25 1-46 12-53" fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M-22 25c-12-10-25-5-23 8 2 12 17 19 30 18" fill="#121922"/>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
     </section>
 
     <section class="global-message-section" aria-labelledby="global-message-title">
@@ -128,6 +281,22 @@
         </form>
     </section>
 
+    <script>
+        (function () {
+            const worker = document.getElementById('construction-worker');
+            if (!worker || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            window.addEventListener('pointermove', function (event) {
+                const bounds = worker.getBoundingClientRect();
+                const relativeX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+                const relativeY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+                const lookX = Math.max(-1, Math.min(1, relativeX));
+                const lookY = Math.max(-1, Math.min(1, relativeY));
+                worker.style.setProperty('--look-x', lookX.toFixed(2));
+                worker.style.setProperty('--look-y', lookY.toFixed(2));
+            }, { passive: true });
+        }());
+    </script>
     <script type="module" src="./storefront.js"></script>
 </body>
 </html>
