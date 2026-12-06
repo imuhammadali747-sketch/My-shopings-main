@@ -208,7 +208,7 @@ app.post('/contact', async (req, res) => {
             try {
                 const mailOptions = {
                     from: process.env.EMAIL_USER,
-                    to: 'info@qurilish.uz',
+                    to: process.env.ADMIN_EMAIL || process.env.EMAIL_USER,
                     subject: 'Yangi kontakt xabari',
                     text: fullMessage,
                     replyTo: contactEmail

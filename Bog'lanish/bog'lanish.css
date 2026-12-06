@@ -11,7 +11,7 @@ body {
     padding: 0;
 }
 
-h1 {
+.matn h1 {
     text-align: center;
     margin-top: 30px;
 }
@@ -69,7 +69,7 @@ h1 {
     margin-bottom: 20px;
 }
 
-form label {
+#contact-form label {
     display: block;
     margin-top: 15px;
     margin-bottom: 5px;
@@ -165,8 +165,8 @@ form label {
     display: none;
 }
 
-input,
-textarea {
+#contact-form input,
+#contact-form textarea {
     width: 100%;
     padding: 12px;
     border-radius: 6px;
@@ -176,20 +176,20 @@ textarea {
     transition: all 0.3s ease;
 }
 
-input:focus,
-textarea:focus {
+#contact-form input:focus,
+#contact-form textarea:focus {
     outline: none;
     border-color: #ff4d00;
     box-shadow: 0 0 12px rgba(255, 77, 0, 0.25);
     background: linear-gradient(135deg, rgba(255, 77, 0, 0.02) 0%, rgba(255, 77, 0, 0.01) 100%);
 }
 
-textarea {
+#contact-form textarea {
     height: 90px;
     resize: vertical;
 }
 
-button {
+#contact-form button {
     margin-top: 20px;
     width: 100%;
     padding: 14px 16px;
@@ -204,13 +204,13 @@ button {
     box-shadow: 0 4px 15px rgba(255, 77, 0, 0.3);
 }
 
-button:hover {
+#contact-form button:hover {
     background: linear-gradient(135deg, #ff6e2d 0%, #ff8a42 100%);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(255, 77, 0, 0.5);
 }
 
-button:disabled {
+#contact-form button:disabled {
     cursor: wait;
     opacity: 0.7;
     transform: none;
@@ -236,6 +236,34 @@ button:disabled {
 
 .qisqartma {
     height: 115px;
+}
+
+@media (max-width: 768px) {
+    .matn {
+        padding: 18px 16px 8px;
+    }
+
+    .matn h1 {
+        margin-top: 10px;
+    }
+
+    .subtitle {
+        margin-bottom: 24px;
+    }
+
+    .container {
+        width: calc(100% - 32px);
+        flex-direction: column;
+    }
+
+    .left,
+    .right {
+        width: 100%;
+    }
+
+    .right {
+        padding: 20px 16px;
+    }
 }
 
 html.dark-mode body {

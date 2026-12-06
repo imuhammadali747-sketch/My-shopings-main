@@ -6,10 +6,11 @@ const TelegramBot = require('node-telegram-bot-api');
 // Environment variables
 const emailUser = process.env.EMAIL_USER;
 const emailPass = process.env.EMAIL_PASS;
+const adminEmail = process.env.ADMIN_EMAIL || emailUser;
 const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
 const telegramChannelId = process.env.TELEGRAM_CHANNEL_ID;
 const telegramChatId = process.env.TELEGRAM_CHAT_ID;
-const telegramGroupId = process.env.TELEGRAM_GROUP_ID || '@yaxshi_niyat_stroy';
+const telegramGroupId = process.env.TELEGRAM_GROUP_ID;
 const eskizEmail = process.env.ESKIZ_EMAIL;
 const eskizPassword = process.env.ESKIZ_PASSWORD;
 const phoneNumber = typeof process.env.PHONE_NUMBER === 'string' ? process.env.PHONE_NUMBER.trim() : '';
@@ -105,7 +106,7 @@ exports.handler = async (event, context) => {
             try {
                 const mailOptions = {
                     from: emailUser,
-                    to: 'info@qurilish.uz',
+                    to: adminEmail,
                     subject: 'Yangi kontakt xabari',
                     text: fullMessage,
                     replyTo: contactEmail
