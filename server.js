@@ -1,7 +1,6 @@
 const path = require('path');
 const fs = require('fs/promises');
-const { promisify } = require('util');
-const { randomBytes, randomUUID, scrypt, timingSafeEqual } = require('crypto');
+const { randomUUID } = require('crypto');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const nodemailer = require('nodemailer');
@@ -12,7 +11,6 @@ const generateProductBack = require('./netlify/functions/_shared/generate-produc
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATABASE_PATH = path.join(__dirname, 'db.json');
-const derivePasswordHash = promisify(scrypt);
 let databaseWriteQueue = Promise.resolve();
 
 // Middleware
@@ -111,7 +109,9 @@ function toPublicDemoUser(user) {
         uid: user.id,
         name: user.name,
         phone: user.phone,
-        address: user.address
+        address: user.address,
+        email: user.email || '',
+        provider: user.provider
     };
 }
 
@@ -172,78 +172,82 @@ app.post('/api/products', async (req, res) => {
     }
 });
 
-app.post('/api/demo/register', requireLocalDemo, async (req, res) => {
-    const data = req.body || {};
-    const name = typeof data.name === 'string' ? data.name.trim() : '';
-    const address = typeof data.address === 'string' ? data.address.trim() : '';
-    const phone = normalizeDemoPhone(data.phone);
-    const password = data.password;
-
-    if (!name || name.length > 100 || !address || address.length > 200 ||
-        !phone || typeof password !== 'string' || password.length < 8 || password.length > 128) {
-        return res.status(400).json({
-            success: false,
-            message: 'Ism, manzil, telefon raqami yoki parolni to‘g‘ri kiriting.'
-        });
-    }
-
-    try {
-        const salt = randomBytes(16).toString('hex');
-        const passwordHash = (await derivePasswordHash(password, salt, 64)).toString('hex');
-        const user = {
-            id: randomUUID(),
-            name,
-            phone,
-            address,
-            passwordSalt: salt,
-            passwordHash,
-            createdAt: new Date().toISOString()
-        };
-        const created = await updateDatabase(database => {
-            if (database.users.some(existing => existing.phone === phone)) return false;
-            database.users.push(user);
-            return true;
-        });
-
-        if (!created) {
-            return res.status(409).json({
-                success: false,
-                message: 'Bu telefon raqami bilan avval ro‘yxatdan o‘tilgan. Iltimos, tizimga kiring.'
-            });
-        }
-        res.status(201).json({ success: true, user: toPublicDemoUser(user) });
-    } catch (error) {
-        console.error('Demo foydalanuvchisi db.json fayliga saqlanmadi:', error);
-        res.status(500).json({ success: false, message: 'Ro‘yxatdan o‘tishda xatolik yuz berdi.' });
-    }
-});
-
-app.post('/api/demo/login', requireLocalDemo, async (req, res) => {
-    const data = req.body || {};
-    const phone = normalizeDemoPhone(data.phone);
-    const password = data.password;
-    if (!phone || typeof password !== 'string' || password.length < 8 || password.length > 128) {
-        return res.status(400).json({ success: false, message: 'Telefon raqami yoki parolni to‘g‘ri kiriting.' });
+app.post('/api/demo/users/check-phone', requireLocalDemo, async (req, res) => {
+    const phone = normalizeDemoPhone(req.body?.phone);
+    if (!phone) {
+        return res.status(400).json({ success: false, message: 'Telefon raqamini to‘g‘ri kiriting.' });
     }
 
     try {
         const database = await readDatabase();
         const user = database.users.find(existing => existing.phone === phone);
-        if (!user || !/^[\da-f]{32}$/i.test(user.passwordSalt || '') ||
-            !/^[\da-f]{128}$/i.test(user.passwordHash || '')) {
-            return res.status(401).json({ success: false, message: 'Telefon raqam yoki parol noto‘g‘ri.' });
-        }
-
-        const candidateHash = Buffer.from(await derivePasswordHash(password, user.passwordSalt, 64));
-        const expectedHash = Buffer.from(user.passwordHash, 'hex');
-        if (!timingSafeEqual(candidateHash, expectedHash)) {
-            return res.status(401).json({ success: false, message: 'Telefon raqam yoki parol noto‘g‘ri.' });
-        }
-
-        res.json({ success: true, user: toPublicDemoUser(user) });
+        res.json({
+            success: true,
+            exists: Boolean(user),
+            ...(user ? { user: toPublicDemoUser(user) } : {})
+        });
     } catch (error) {
-        console.error('Demo foydalanuvchisi db.json faylidan tekshirilmadi:', error);
-        res.status(500).json({ success: false, message: 'Kirishda xatolik yuz berdi.' });
+        console.error('Demo foydalanuvchilari tekshirilmadi:', error);
+        res.status(500).json({ success: false, message: 'Telefon raqamini tekshirib bo‘lmadi.' });
+    }
+});
+
+app.post('/api/demo/users', requireLocalDemo, async (req, res) => {
+    const data = req.body || {};
+    const id = typeof data.uid === 'string' ? data.uid.trim() : '';
+    const name = typeof data.name === 'string' ? data.name.trim() : '';
+    const address = typeof data.address === 'string' ? data.address.trim() : '';
+    const provider = data.provider;
+    const phone = provider === 'phone'
+        ? normalizeDemoPhone(data.phone)
+        : (typeof data.phone === 'string' ? data.phone.trim() : '');
+    const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
+
+    if (!id || id.length > 128 || !name || name.length > 100 || address.length > 200 ||
+        !['phone', 'google'].includes(provider) ||
+        (provider === 'phone' && !phone) ||
+        (phone && phone.length > 40) ||
+        (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        return res.status(400).json({
+            success: false,
+            message: 'Foydalanuvchi ma’lumotlarini to‘g‘ri kiriting.'
+        });
+    }
+
+    try {
+        const result = await updateDatabase(database => {
+            const existingPhone = phone && database.users.find(user => user.phone === phone && user.id !== id);
+            if (existingPhone) return { conflict: true };
+
+            const existingUser = database.users.find(user => user.id === id);
+            const user = {
+                id,
+                name,
+                phone,
+                email,
+                address,
+                provider,
+                createdAt: existingUser?.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            if (existingUser) {
+                Object.assign(existingUser, user);
+            } else {
+                database.users.push(user);
+            }
+            return { user };
+        });
+
+        if (result.conflict) {
+            return res.status(409).json({
+                success: false,
+                message: 'Bu telefon raqami bilan avval ro‘yxatdan o‘tilgan. Iltimos, kirish bo‘limidan foydalaning.'
+            });
+        }
+        res.status(200).json({ success: true, user: toPublicDemoUser(result.user) });
+    } catch (error) {
+        console.error('Demo foydalanuvchisi db.json fayliga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Foydalanuvchini saqlashda xatolik yuz berdi.' });
     }
 });
 

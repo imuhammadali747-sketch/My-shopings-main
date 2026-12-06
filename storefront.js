@@ -555,6 +555,9 @@ function updateStorefrontUser(user) {
 
 if (localDemoMode) {
     updateStorefrontUser(currentUser);
+    window.addEventListener('site-auth-state-changed', function (event) {
+        updateStorefrontUser(event.detail?.user || null);
+    });
     window.addEventListener('storage', function (event) {
         if (event.key === localDemoSessionKey) {
             updateStorefrontUser(getLocalDemoUser());
