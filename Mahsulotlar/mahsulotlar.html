@@ -171,49 +171,64 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', async function () {
-            const isLocalServer = ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
-                window.location.port === '3000';
+            const isLocalServer = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
             if (isLocalServer) {
                 const status = document.getElementById('stored-products-status');
+                const apiOrigin = window.location.port === '3000'
+                    ? window.location.origin
+                    : `${window.location.protocol}//${window.location.hostname}:3000`;
                 try {
-                    const response = await fetch('/api/products');
+                    const response = await fetch(new URL('/api/products', apiOrigin));
                     const products = await response.json();
                     if (!response.ok || !Array.isArray(products)) {
                         throw new Error(products?.message || 'Mahsulotlar ro‘yxatini olib bo‘lmadi.');
                     }
 
                     const productGrid = document.querySelector('.product-grid');
+                    const existingCards = new Map(
+                        Array.from(productGrid.querySelectorAll('.product-card'))
+                            .map(card => [card.dataset.productId, card])
+                    );
                     products.forEach(function (product) {
-                        const card = document.createElement('div');
-                        card.className = 'product-card';
+                        let card = existingCards.get(product.id);
+                        if (!card) {
+                            card = document.createElement('div');
+                            card.className = 'product-card';
+                            const info = document.createElement('div');
+                            info.className = 'p-info';
+                            const category = document.createElement('span');
+                            category.className = 'cat';
+                            const name = document.createElement('h3');
+                            const price = document.createElement('div');
+                            price.className = 'price';
+                            info.append(category, name, price);
+                            card.appendChild(info);
+                            productGrid.appendChild(card);
+                        }
+
                         card.dataset.productId = product.id;
                         card.dataset.productPrice = product.price;
                         card.dataset.productUnit = product.unit;
-                        if (product.imageUrl) {
-                            const image = document.createElement('img');
-                            image.src = product.imageUrl;
-                            image.alt = product.name;
-                            image.loading = 'lazy';
-                            card.appendChild(image);
-                        }
-
-                        const info = document.createElement('div');
-                        info.className = 'p-info';
-                        const category = document.createElement('span');
-                        category.className = 'cat';
-                        category.textContent = product.category;
-                        const name = document.createElement('h3');
-                        name.textContent = product.name;
-                        const price = document.createElement('div');
-                        price.className = 'price';
+                        const info = card.querySelector('.p-info');
+                        info.querySelector('.cat').textContent = product.category;
+                        info.querySelector('h3').textContent = product.name;
+                        const price = info.querySelector('.price');
                         price.textContent = `${new Intl.NumberFormat('uz-UZ').format(product.price)} so‘m `;
                         const unit = document.createElement('small');
                         unit.textContent = `/${product.unit}`;
                         price.appendChild(unit);
-                        info.append(category, name, price);
-                        card.appendChild(info);
-                        productGrid.appendChild(card);
+
+                        if (product.imageUrl) {
+                            let image = card.querySelector('img');
+                            if (!image) {
+                                image = document.createElement('img');
+                                card.prepend(image);
+                            }
+                            image.src = product.imageUrl;
+                            image.alt = product.name;
+                            image.loading = 'lazy';
+                        }
                     });
                     status.textContent = '';
                 } catch (error) {

@@ -1,13 +1,47 @@
-import { auth, db, functions } from './firebase-client.js';
-import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {
-    doc,
-    getDoc
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
-import { httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js';
-
 const cartStorageKey = 'yaxshi-niyat-cart';
-let currentUser = auth.currentUser;
+const localDemoSessionKey = 'yaxshi-niyat-demo-user';
+const localDemoMode = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const localDemoApiOrigin = localDemoMode
+    ? (window.location.port === '3000'
+        ? window.location.origin
+        : `${window.location.protocol}//${window.location.hostname}:3000`)
+    : '';
+let firebaseClientPromise;
+
+function getLocalDemoUser() {
+    try {
+        const user = JSON.parse(localStorage.getItem(localDemoSessionKey) || 'null');
+        return user && typeof user.uid === 'string' ? user : null;
+    } catch (error) {
+        console.warn('Demo hisob ma’lumotini o‘qib bo‘lmadi:', error);
+        return null;
+    }
+}
+
+function getFirebaseClient() {
+    if (!firebaseClientPromise) {
+        firebaseClientPromise = Promise.all([
+            import('./firebase-client.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js')
+        ]).then(function ([client, authModule, firestoreModule, functionsModule]) {
+            return {
+                ...client,
+                onAuthStateChanged: authModule.onAuthStateChanged,
+                doc: firestoreModule.doc,
+                getDoc: firestoreModule.getDoc,
+                httpsCallable: functionsModule.httpsCallable
+            };
+        }).catch(function (error) {
+            firebaseClientPromise = undefined;
+            throw error;
+        });
+    }
+    return firebaseClientPromise;
+}
+
+let currentUser = localDemoMode ? getLocalDemoUser() : null;
 
 function setFormStatus(element, message, kind) {
     element.textContent = message;
@@ -288,8 +322,14 @@ function createRatingForm(card) {
 }
 
 async function loadRatingSummary(productId, productName, summary) {
+    if (localDemoMode) {
+        summary.textContent = 'Demo rejimida reytinglar mavjud emas.';
+        return;
+    }
+
     try {
-        const snapshot = await getDoc(doc(db, 'productRatingStats', productId));
+        const client = await getFirebaseClient();
+        const snapshot = await client.getDoc(client.doc(client.db, 'productRatingStats', productId));
         if (!snapshot.exists()) {
             summary.textContent = 'Hali reyting berilmagan.';
             return;
@@ -359,7 +399,8 @@ document.addEventListener('submit', async function (event) {
         button.disabled = true;
         setFormStatus(status, 'Xabar yuborilmoqda...', '');
         try {
-            const submitMessage = httpsCallable(functions, 'submitGlobalMessage');
+            const client = await getFirebaseClient();
+            const submitMessage = client.httpsCallable(client.functions, 'submitGlobalMessage');
             await submitMessage({
                 name: formData.get('name'),
                 email: formData.get('email'),
@@ -394,7 +435,8 @@ document.addEventListener('submit', async function (event) {
         button.disabled = true;
         setFormStatus(status, 'Reyting yuborilmoqda...', '');
         try {
-            const submitRating = httpsCallable(functions, 'submitRating');
+            const client = await getFirebaseClient();
+            const submitRating = client.httpsCallable(client.functions, 'submitRating');
             await submitRating({
                 productId: card.dataset.productId,
                 productName: card.querySelector('.p-info h3').textContent.trim(),
@@ -427,8 +469,7 @@ cartUI.form.addEventListener('submit', async function (event) {
     button.disabled = true;
     setFormStatus(cartUI.status, 'Buyurtma so‘rovi yuborilmoqda...', '');
     try {
-        const submitOrder = httpsCallable(functions, 'submitOrder');
-        await submitOrder({
+        const orderData = {
             name: formData.get('name'),
             phone: formData.get('phone'),
             email: formData.get('email'),
@@ -441,7 +482,20 @@ cartUI.form.addEventListener('submit', async function (event) {
                     quantity: Number(item.quantity)
                 };
             })
-        });
+        };
+        if (localDemoMode) {
+            const response = await fetch(new URL('/api/demo/orders', localDemoApiOrigin), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderData)
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || 'Buyurtmani saqlab bo‘lmadi.');
+        } else {
+            const client = await getFirebaseClient();
+            const submitOrder = client.httpsCallable(client.functions, 'submitOrder');
+            await submitOrder(orderData);
+        }
         const cartCleared = saveCart([]);
         renderCart();
         setFormStatus(
@@ -480,7 +534,7 @@ if (globalMessageForm) {
 
 cartUI.status.dataset.baseClass = 'cart-status';
 
-onAuthStateChanged(auth, function (user) {
+function updateStorefrontUser(user) {
     currentUser = user;
     if (user) {
         const nameInput = cartUI.form.elements.name;
@@ -497,7 +551,24 @@ onAuthStateChanged(auth, function (user) {
     if (!globalMessageForm.elements.email.value) {
         globalMessageForm.elements.email.value = user.email || '';
     }
-});
+}
+
+if (localDemoMode) {
+    updateStorefrontUser(currentUser);
+    window.addEventListener('storage', function (event) {
+        if (event.key === localDemoSessionKey) {
+            updateStorefrontUser(getLocalDemoUser());
+        }
+    });
+} else {
+    getFirebaseClient().then(function (client) {
+        client.onAuthStateChanged(client.auth, updateStorefrontUser, function (error) {
+            console.error('Firebase auth holati yuklanmadi:', error.code || error.message);
+        });
+    }).catch(function (error) {
+        console.error('Firebase autentifikatsiyasi yuklanmadi:', error.code || error.message);
+    });
+}
 
 renderCart();
 setupProductCards();

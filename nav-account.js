@@ -30,6 +30,42 @@ let firebaseAuthPromise;
 let firebaseFunctionsPromise;
 let accountToast;
 let accountToastTimer;
+const localDemoSessionKey = 'yaxshi-niyat-demo-user';
+const localDemoMode = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const localDemoApiOrigin = localDemoMode
+    ? (window.location.port === '3000'
+        ? window.location.origin
+        : `${window.location.protocol}//${window.location.hostname}:3000`)
+    : '';
+
+function readLocalDemoSession() {
+    try {
+        const user = JSON.parse(localStorage.getItem(localDemoSessionKey) || 'null');
+        return user && typeof user.uid === 'string' ? user : null;
+    } catch (error) {
+        console.warn('Demo hisob ma’lumotini o‘qib bo‘lmadi:', error);
+        return null;
+    }
+}
+
+async function requestLocalDemoAuth(action, payload) {
+    let response;
+    try {
+        response = await fetch(new URL(`/api/demo/${action}`, localDemoApiOrigin), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    } catch {
+        throw new Error('Demo serverga ulanib bo‘lmadi. Terminalda npm start buyrug‘ini ishga tushiring.');
+    }
+
+    const result = await response.json();
+    if (!response.ok) {
+        throw new Error(result.message || 'Hisob ma’lumotlarini tekshirib bo‘lmadi.');
+    }
+    return result.user;
+}
 
 function showAccountToast(message) {
     if (!accountToast) {
@@ -465,15 +501,21 @@ function createAuthDialog() {
     dialog.appendChild(panel);
 
     let firebaseAuthClient;
-    getFirebaseAuth().then(function (client) {
-        firebaseAuthClient = client;
-        googleButton.disabled = false;
-    }).catch(function (error) {
-        console.error('Google sign-in could not initialize:', error.code || error.message);
-        status.textContent = 'Google orqali kirish yuklanmadi. Sahifani yangilab, qayta urinib ko‘ring.';
-        status.classList.add('is-notice');
-        googleButton.disabled = false;
-    });
+    if (localDemoMode) {
+        divider.hidden = true;
+        providers.hidden = true;
+        note.textContent = 'Demo rejimida hisoblar db.json faylida saqlanadi.';
+    } else {
+        getFirebaseAuth().then(function (client) {
+            firebaseAuthClient = client;
+            googleButton.disabled = false;
+        }).catch(function (error) {
+            console.error('Google sign-in could not initialize:', error.code || error.message);
+            status.textContent = 'Google orqali kirish yuklanmadi. Sahifani yangilab, qayta urinib ko‘ring.';
+            status.classList.add('is-notice');
+            googleButton.disabled = false;
+        });
+    }
 
     function setMode(mode) {
         const isRegister = mode === 'register';
@@ -521,17 +563,29 @@ function createAuthDialog() {
         status.classList.add('is-notice');
 
         try {
-            const { functions, httpsCallable } = await getFirebaseFunctions();
-            const action = isRegister ? 'registerPhonePassword' : 'loginPhonePassword';
-            const response = await httpsCallable(functions, action)({
-                phone,
-                password: passwordInput.value,
-                ...(isRegister ? {
-                    name: nameInput.value.trim(),
-                    address: addressInput.value.trim()
-                } : {})
-            });
-            const result = response.data;
+            let result;
+            if (localDemoMode) {
+                result = await requestLocalDemoAuth(isRegister ? 'register' : 'login', {
+                    phone,
+                    password: passwordInput.value,
+                    ...(isRegister ? {
+                        name: nameInput.value.trim(),
+                        address: addressInput.value.trim()
+                    } : {})
+                });
+            } else {
+                const { functions, httpsCallable } = await getFirebaseFunctions();
+                const action = isRegister ? 'registerPhonePassword' : 'loginPhonePassword';
+                const response = await httpsCallable(functions, action)({
+                    phone,
+                    password: passwordInput.value,
+                    ...(isRegister ? {
+                        name: nameInput.value.trim(),
+                        address: addressInput.value.trim()
+                    } : {})
+                });
+                result = response.data;
+            }
             const account = { uid: result.uid };
             const previousProfile = getStoredProfile(account) || {};
             const profile = {
@@ -547,6 +601,24 @@ function createAuthDialog() {
                 setMode('login');
                 status.textContent = 'Ro‘yxatdan o‘tish saqlandi. Endi telefon raqamingiz va parolingiz bilan kiring.';
                 status.classList.add('is-notice');
+                return;
+            }
+            if (localDemoMode) {
+                const localUser = {
+                    uid: result.uid,
+                    name: profile.name,
+                    phone: profile.phone,
+                    address: profile.address
+                };
+                try {
+                    localStorage.setItem(localDemoSessionKey, JSON.stringify(localUser));
+                } catch (error) {
+                    console.error('Demo hisob holatini saqlab bo‘lmadi:', error);
+                    throw new Error('Hisob kirdi, ammo brauzer xotirasiga saqlanmadi.');
+                }
+                updateAccountUI(localUser);
+                dialog.close();
+                showAccountToast('Demo hisobingizga muvaffaqiyatli kirdingiz.');
                 return;
             }
             if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
@@ -713,15 +785,19 @@ document.addEventListener('DOMContentLoaded', function () {
             logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
         }
 
-        getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
-            onAuthStateChanged(auth, function (user) {
-                updateAccountUI(user);
-            }, function (error) {
-                console.error('Firebase auth state listener failed:', error.code || error.message);
+        if (localDemoMode) {
+            updateAccountUI(readLocalDemoSession());
+        } else {
+            getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
+                onAuthStateChanged(auth, function (user) {
+                    updateAccountUI(user);
+                }, function (error) {
+                    console.error('Firebase auth state listener failed:', error.code || error.message);
+                });
+            }).catch(function (error) {
+                console.error('Firebase Authentication could not initialize:', error.code || error.message);
             });
-        }).catch(function (error) {
-            console.error('Firebase Authentication could not initialize:', error.code || error.message);
-        });
+        }
 
         function closeMenu() {
             menu.hidden = true;
@@ -750,6 +826,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (item.classList.contains('is-logout')) {
                     if (!currentUser) {
                         openAuthDialog('login');
+                        return;
+                    }
+
+                    if (localDemoMode) {
+                        try {
+                            localStorage.removeItem(localDemoSessionKey);
+                        } catch (error) {
+                            console.error('Demo hisob holatini o‘chirib bo‘lmadi:', error);
+                            menuStatus.textContent = 'Hisobdan chiqishda xatolik. Qayta urinib ko‘ring.';
+                            return;
+                        }
+                        updateAccountUI(null);
+                        closeMenu();
+                        showAccountToast('Demo hisobingizdan chiqdingiz.');
                         return;
                     }
 

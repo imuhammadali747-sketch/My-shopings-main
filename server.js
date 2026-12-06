@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs/promises');
-const { randomUUID } = require('crypto');
+const { promisify } = require('util');
+const { randomBytes, randomUUID, scrypt, timingSafeEqual } = require('crypto');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const nodemailer = require('nodemailer');
@@ -10,12 +11,19 @@ const generateProductBack = require('./netlify/functions/_shared/generate-produc
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const PRODUCT_DATABASE_PATH = path.join(__dirname, 'db.json');
-let productWriteQueue = Promise.resolve();
+const DATABASE_PATH = path.join(__dirname, 'db.json');
+const derivePasswordHash = promisify(scrypt);
+let databaseWriteQueue = Promise.resolve();
 
 // Middleware
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+    if (['/db.json', '/db.json.tmp'].includes(req.path.toLowerCase())) {
+        return res.sendStatus(404);
+    }
+    next();
+});
 app.use(express.static(__dirname));
 app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -51,17 +59,65 @@ app.use((req, res, next) => {
     next();
 });
 
-async function readProductDatabase() {
-    const database = JSON.parse(await fs.readFile(PRODUCT_DATABASE_PATH, 'utf8'));
+async function readDatabase() {
+    const database = JSON.parse(await fs.readFile(DATABASE_PATH, 'utf8'));
     if (!database || !Array.isArray(database.products)) {
         throw new Error('db.json faylida products ro‘yxati topilmadi.');
+    }
+    for (const collection of ['users', 'orders']) {
+        if (database[collection] === undefined) database[collection] = [];
+        if (!Array.isArray(database[collection])) {
+            throw new Error(`db.json faylida ${collection} ro‘yxati noto‘g‘ri formatda.`);
+        }
     }
     return database;
 }
 
+function updateDatabase(update) {
+    const writeOperation = databaseWriteQueue.then(async () => {
+        const database = await readDatabase();
+        const result = update(database);
+        const temporaryPath = `${DATABASE_PATH}.tmp`;
+        await fs.writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, 'utf8');
+        await fs.rename(temporaryPath, DATABASE_PATH);
+        return result;
+    });
+    databaseWriteQueue = writeOperation.catch(() => {});
+    return writeOperation;
+}
+
+function isLocalRequest(req) {
+    const address = req.socket.remoteAddress || '';
+    return address === '127.0.0.1' || address === '::1' || address.startsWith('::ffff:127.');
+}
+
+function requireLocalDemo(req, res, next) {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Demo API faqat shu kompyuterda ishlaydi.' });
+    }
+    next();
+}
+
+function normalizeDemoPhone(value) {
+    if (typeof value !== 'string') return '';
+    let digits = value.replace(/\D/g, '');
+    if (digits.startsWith('998')) digits = digits.slice(3);
+    if (digits.startsWith('0')) digits = digits.slice(1);
+    return /^\d{9}$/.test(digits) ? `+998${digits}` : '';
+}
+
+function toPublicDemoUser(user) {
+    return {
+        uid: user.id,
+        name: user.name,
+        phone: user.phone,
+        address: user.address
+    };
+}
+
 app.get('/api/products', async (req, res) => {
     try {
-        const database = await readProductDatabase();
+        const database = await readDatabase();
         res.json(database.products);
     } catch (error) {
         console.error('Mahsulotlar db.json faylidan o‘qilmadi:', error);
@@ -107,21 +163,137 @@ app.post('/api/products', async (req, res) => {
         createdAt: new Date().toISOString()
     };
 
-    const writeOperation = productWriteQueue.then(async () => {
-        const database = await readProductDatabase();
-        database.products.push(product);
-        const temporaryPath = `${PRODUCT_DATABASE_PATH}.tmp`;
-        await fs.writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, 'utf8');
-        await fs.rename(temporaryPath, PRODUCT_DATABASE_PATH);
-    });
-    productWriteQueue = writeOperation.catch(() => {});
-
     try {
-        await writeOperation;
+        await updateDatabase(database => database.products.push(product));
         res.status(201).json({ success: true, product });
     } catch (error) {
         console.error('Mahsulot db.json fayliga yozilmadi:', error);
         res.status(500).json({ success: false, message: 'Mahsulotni saqlab bo‘lmadi.' });
+    }
+});
+
+app.post('/api/demo/register', requireLocalDemo, async (req, res) => {
+    const data = req.body || {};
+    const name = typeof data.name === 'string' ? data.name.trim() : '';
+    const address = typeof data.address === 'string' ? data.address.trim() : '';
+    const phone = normalizeDemoPhone(data.phone);
+    const password = data.password;
+
+    if (!name || name.length > 100 || !address || address.length > 200 ||
+        !phone || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+        return res.status(400).json({
+            success: false,
+            message: 'Ism, manzil, telefon raqami yoki parolni to‘g‘ri kiriting.'
+        });
+    }
+
+    try {
+        const salt = randomBytes(16).toString('hex');
+        const passwordHash = (await derivePasswordHash(password, salt, 64)).toString('hex');
+        const user = {
+            id: randomUUID(),
+            name,
+            phone,
+            address,
+            passwordSalt: salt,
+            passwordHash,
+            createdAt: new Date().toISOString()
+        };
+        const created = await updateDatabase(database => {
+            if (database.users.some(existing => existing.phone === phone)) return false;
+            database.users.push(user);
+            return true;
+        });
+
+        if (!created) {
+            return res.status(409).json({ success: false, message: 'Bu telefon raqami avval ro‘yxatdan o‘tgan.' });
+        }
+        res.status(201).json({ success: true, user: toPublicDemoUser(user) });
+    } catch (error) {
+        console.error('Demo foydalanuvchisi db.json fayliga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Ro‘yxatdan o‘tishda xatolik yuz berdi.' });
+    }
+});
+
+app.post('/api/demo/login', requireLocalDemo, async (req, res) => {
+    const data = req.body || {};
+    const phone = normalizeDemoPhone(data.phone);
+    const password = data.password;
+    if (!phone || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+        return res.status(400).json({ success: false, message: 'Telefon raqami yoki parolni to‘g‘ri kiriting.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const user = database.users.find(existing => existing.phone === phone);
+        if (!user || !/^[\da-f]{32}$/i.test(user.passwordSalt || '') ||
+            !/^[\da-f]{128}$/i.test(user.passwordHash || '')) {
+            return res.status(401).json({ success: false, message: 'Telefon raqam yoki parol noto‘g‘ri.' });
+        }
+
+        const candidateHash = Buffer.from(await derivePasswordHash(password, user.passwordSalt, 64));
+        const expectedHash = Buffer.from(user.passwordHash, 'hex');
+        if (!timingSafeEqual(candidateHash, expectedHash)) {
+            return res.status(401).json({ success: false, message: 'Telefon raqam yoki parol noto‘g‘ri.' });
+        }
+
+        res.json({ success: true, user: toPublicDemoUser(user) });
+    } catch (error) {
+        console.error('Demo foydalanuvchisi db.json faylidan tekshirilmadi:', error);
+        res.status(500).json({ success: false, message: 'Kirishda xatolik yuz berdi.' });
+    }
+});
+
+app.post('/api/demo/orders', requireLocalDemo, async (req, res) => {
+    const data = req.body || {};
+    const name = typeof data.name === 'string' ? data.name.trim() : '';
+    const phone = typeof data.phone === 'string' ? data.phone.trim() : '';
+    const email = typeof data.email === 'string' ? data.email.trim() : '';
+    const items = data.items;
+
+    if (!name || name.length > 100 || !phone || phone.length > 40 ||
+        (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+        !Array.isArray(items) || items.length < 1 || items.length > 30) {
+        return res.status(400).json({ success: false, message: 'Buyurtma ma’lumotlarini to‘g‘ri kiriting.' });
+    }
+
+    const normalizedItems = [];
+    for (const item of items) {
+        const quantity = Number(item?.quantity);
+        const price = Number(item?.price);
+        const productId = typeof item?.productId === 'string' ? item.productId.trim() : '';
+        const productName = typeof item?.name === 'string' ? item.name.trim() : '';
+        if (!productId || productId.length > 120 || !productName || productName.length > 120 ||
+            !Number.isInteger(quantity) || quantity < 1 || quantity > 99 ||
+            !Number.isFinite(price) || price <= 0) {
+            return res.status(400).json({ success: false, message: 'Savatdagi mahsulot ma’lumotlari noto‘g‘ri.' });
+        }
+        normalizedItems.push({
+            productId,
+            name: productName,
+            price,
+            unit: typeof item.unit === 'string' ? item.unit.slice(0, 24) : '',
+            quantity
+        });
+    }
+
+    const order = {
+        id: randomUUID(),
+        name,
+        phone,
+        email,
+        items: normalizedItems,
+        totalEstimate: normalizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        status: 'new',
+        createdAt: new Date().toISOString()
+    };
+
+    try {
+        await updateDatabase(database => database.orders.push(order));
+        res.status(201).json({ success: true, id: order.id });
+    } catch (error) {
+        console.error('Demo buyurtmasi db.json fayliga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Buyurtmani saqlab bo‘lmadi.' });
     }
 });
 

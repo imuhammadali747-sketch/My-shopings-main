@@ -1,3 +1,38 @@
 {
-  "products": []
+  "products": [
+    {
+      "id": "sement-m400",
+      "name": "Sement M-400",
+      "category": "Qurilish materiallar",
+      "price": 45000,
+      "unit": "qop",
+      "imageUrl": "https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c"
+    },
+    {
+      "id": "gisht",
+      "name": "G'isht",
+      "category": "Devor materiallari",
+      "price": 850,
+      "unit": "dona",
+      "imageUrl": "https://avatars.mds.yandex.net/get-altay/402558/2a00000185e7581ed184885525b75e43e89c/orig"
+    },
+    {
+      "id": "tunka",
+      "name": "Tunka",
+      "category": "Tom yopish",
+      "price": 35000,
+      "unit": "metr",
+      "imageUrl": "https://imgp24.ru/i/u_items/thumbs/16504481445321224_384.jpg"
+    },
+    {
+      "id": "boyoq",
+      "name": "Bo'yoq Mahsulotlar",
+      "category": "Pardozlash",
+      "price": 85000,
+      "unit": "dona",
+      "imageUrl": "https://frankfurt.apollo.olxcdn.com/v1/files/6humw1p7mvdv2-UZ/image"
+    }
+  ],
+  "users": [],
+  "orders": []
 }
