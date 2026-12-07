@@ -148,22 +148,19 @@
 }
 
 .global-message-status,
-.cart-status,
-.rating-status {
+.cart-status {
     min-height: 18px;
     color: #64748b;
     font-size: 13px;
 }
 
 .global-message-status.is-error,
-.cart-status.is-error,
-.rating-status.is-error {
+.cart-status.is-error {
     color: #b42318;
 }
 
 .global-message-status.is-success,
-.cart-status.is-success,
-.rating-status.is-success {
+.cart-status.is-success {
     color: #15803d;
 }
 
@@ -258,17 +255,20 @@
 
 .product-card-actions {
     display: grid;
-    gap: 12px;
-    padding: 0 18px 18px;
+    grid-template-columns: 42px 32px 32px 32px;
+    gap: 6px;
+    padding: 0 12px 14px;
 }
 
 .add-to-cart-button,
-.product-rating-form button,
+.product-3d-button,
+.product-share-button,
+.product-like-button,
 .cart-item-remove,
 .cart-quantity-control button,
 .cart-close {
     min-height: 38px;
-    padding: 8px 12px;
+    padding: 8px 5px;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     color: #1e293b;
@@ -279,58 +279,58 @@
     cursor: pointer;
 }
 
-.add-to-cart-button,
-.product-rating-form button {
+.product-card-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 8px 2px;
+    white-space: nowrap;
+}
+
+.product-card-actions button i {
+    flex: 0 0 auto;
+}
+
+.add-to-cart-button {
     border-color: #e85d04;
     color: #fff;
     background: #e85d04;
 }
 
-.add-to-cart-button:hover,
-.product-rating-form button:hover {
+.add-to-cart-button:hover:not(:disabled) {
     background: #c94f03;
 }
 
-.product-rating-form {
-    display: grid;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid #edf0f5;
+.product-3d-button,
+.product-share-button,
+.product-like-button {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
-.product-rating-form label {
-    display: grid;
-    gap: 6px;
-    color: #58657b;
-    font-size: 12px;
-    font-weight: 700;
+.product-3d-button:hover,
+.product-share-button:hover,
+.product-like-button:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
 }
 
-.product-rating-form select,
-.product-rating-form textarea {
-    width: 100%;
-    min-height: 36px;
-    padding: 8px;
-    border: 1px solid #d6deea;
-    border-radius: 7px;
-    color: #172033;
-    background: #fff;
-    font: inherit;
-    font-size: 13px;
+.product-like-button.is-liked {
+    border-color: #fecdd3;
+    color: #be123c;
+    background: #fff1f2;
 }
 
-.product-rating-form textarea {
-    min-height: 66px;
-    resize: vertical;
-}
-
-.product-rating-summary {
-    color: #68758a;
+.product-action-status {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #64748b;
     font-size: 12px;
 }
 
-.product-rating-summary strong {
-    color: #d97706;
+.product-action-status.is-error {
+    color: #b42318;
 }
 
 .cart-dialog {

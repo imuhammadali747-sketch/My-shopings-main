@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yaxshi Niyat Stroy House</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="../nav.css">
     <link rel="stylesheet" href="./mahsulotlar.css">
     <link rel="stylesheet" href="../storefront.css">
@@ -94,39 +95,69 @@
         <h2>Bizning Mahsulotlar</h2>
         <p class="sub">Yuqori sifatli qurilish materiallarini eng yaxshi narxlarda</p>
 
+        <div class="visual-card">
+            <div class="visual-picker">
+                <label class="product-select-control" for="visual-product-select">
+                    <span>Mahsulot tanlang</span>
+                    <select id="visual-product-select">
+                        <option value="">Mahsulot tanlang</option>
+                    </select>
+                </label>
+            </div>
+            <div class="visual-inner" id="product-view">
+                <p class="visual-empty-state" id="visual-empty-state">Rasm yuklang yoki mahsulot tanlang</p>
+                <div class="product-object" id="product-object" hidden>
+                    <div class="product-face product-front">
+                        <img id="product-front-image" alt="">
+                    </div>
+                    <div class="product-face product-back">
+                        <img id="product-back-image" alt="">
+                    </div>
+                </div>
+            </div>
+            <div class="visual-controls" hidden>
+                <label class="rotation-control" for="rotation-slider">
+                    <span>3D ko‘rinish</span>
+                    <input id="rotation-slider" type="range" min="0" max="360" value="180" aria-label="Mahsulotni aylantirish" disabled>
+                </label>
+                <label class="auto-control" for="auto-rotate">
+                    <span>Avtomatik</span>
+                    <input id="auto-rotate" type="checkbox" disabled>
+                    <span class="toggle" aria-hidden="true"></span>
+                </label>
+            </div>
+            <section class="visual-upload-section" aria-labelledby="visual-upload-title">
+                <h3 id="visual-upload-title">Rasm yuklash</h3>
+                <div class="visual-upload-grid">
+                    <label class="image-upload-control" for="visual-front-upload">
+                        <span class="visual-image-side">Old tomoni</span>
+                        <input id="visual-front-upload" type="file" accept="image/*">
+                        <span class="visual-upload-button"><i class="fa-solid fa-upload" aria-hidden="true"></i> Rasm yuklash</span>
+                        <span class="visual-file-name" id="visual-front-file-name">Rasm tanlanmagan</span>
+                    </label>
+                    <label class="image-upload-control" for="visual-back-upload">
+                        <span class="visual-image-side">Orqa tomoni</span>
+                        <input id="visual-back-upload" type="file" accept="image/*">
+                        <span class="visual-upload-button"><i class="fa-solid fa-upload" aria-hidden="true"></i> Rasm yuklash</span>
+                        <span class="visual-file-name" id="visual-back-file-name">Rasm tanlanmagan</span>
+                    </label>
+                </div>
+            </section>
+            <button class="visual-clear-button" id="visual-clear" type="button" disabled>O‘chirish</button>
+            <p class="visual-status" id="visual-status" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="search-box">
             <span class="search-icon">🔎</span>
             <input type="text" id="productSearch" placeholder="Mahsulot qidiring...">
         </div>
         <p class="search-results-title" id="search-results-title" aria-live="polite"></p>
 
-        <div class="visual-card">
-            <div class="visual-inner" id="product-view">
-                <div class="product-object" id="product-object">
-                    <div class="product-face product-front">
-                        <img src="../kerakli dokument/yasin-sement-old.png" alt="YASIN sement qopining old tomoni">
-                    </div>
-                    <div class="product-face product-back">
-                        <img src="../kerakli dokument/yasin-sement-orqa.png" alt="YASIN sement qopining orqa tomoni">
-                    </div>
-                </div>
-            </div>
-            <div class="visual-controls">
-                <label class="rotation-control" for="rotation-slider">
-                    <span>3D ko‘rinish</span>
-                    <input id="rotation-slider" type="range" min="0" max="360" value="180" aria-label="Mahsulotni aylantirish">
-                </label>
-                <label class="auto-control" for="auto-rotate">
-                    <span>Avtomatik</span>
-                    <input id="auto-rotate" type="checkbox" checked>
-                    <span class="toggle" aria-hidden="true"></span>
-                </label>
-            </div>
-        </div>
-
         <div class="product-grid">
 
-            <div class="product-card" data-product-id="sement-m400" data-product-price="45000" data-product-unit="qop">
+            <div class="product-card" data-product-id="sement-m400" data-product-price="45000" data-product-unit="qop"
+                data-visual-front="../kerakli dokument/yasin-sement-old.png"
+                data-visual-back="../kerakli dokument/yasin-sement-orqa.png">
                 <img src="https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c" alt="">
                 <div class="p-info">
                     <span class="cat">Qurilish materiallar</span>
@@ -164,79 +195,11 @@
                     <div class="price">85,000 so'm <small>/dona</small></div>
                 </div>
             </div>
-
         </div>
-        <p id="stored-products-status" role="status" aria-live="polite"></p>
     </section>
 
     <script>
-        document.addEventListener('DOMContentLoaded', async function () {
-            const isLocalServer = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-
-            if (isLocalServer) {
-                const status = document.getElementById('stored-products-status');
-                const apiOrigin = window.location.port === '3000'
-                    ? window.location.origin
-                    : `${window.location.protocol}//${window.location.hostname}:3000`;
-                try {
-                    const response = await fetch(new URL('/api/products', apiOrigin));
-                    const products = await response.json();
-                    if (!response.ok || !Array.isArray(products)) {
-                        throw new Error(products?.message || 'Mahsulotlar ro‘yxatini olib bo‘lmadi.');
-                    }
-
-                    const productGrid = document.querySelector('.product-grid');
-                    const existingCards = new Map(
-                        Array.from(productGrid.querySelectorAll('.product-card'))
-                            .map(card => [card.dataset.productId, card])
-                    );
-                    products.forEach(function (product) {
-                        let card = existingCards.get(product.id);
-                        if (!card) {
-                            card = document.createElement('div');
-                            card.className = 'product-card';
-                            const info = document.createElement('div');
-                            info.className = 'p-info';
-                            const category = document.createElement('span');
-                            category.className = 'cat';
-                            const name = document.createElement('h3');
-                            const price = document.createElement('div');
-                            price.className = 'price';
-                            info.append(category, name, price);
-                            card.appendChild(info);
-                            productGrid.appendChild(card);
-                        }
-
-                        card.dataset.productId = product.id;
-                        card.dataset.productPrice = product.price;
-                        card.dataset.productUnit = product.unit;
-                        const info = card.querySelector('.p-info');
-                        info.querySelector('.cat').textContent = product.category;
-                        info.querySelector('h3').textContent = product.name;
-                        const price = info.querySelector('.price');
-                        price.textContent = `${new Intl.NumberFormat('uz-UZ').format(product.price)} so‘m `;
-                        const unit = document.createElement('small');
-                        unit.textContent = `/${product.unit}`;
-                        price.appendChild(unit);
-
-                        if (product.imageUrl) {
-                            let image = card.querySelector('img');
-                            if (!image) {
-                                image = document.createElement('img');
-                                card.prepend(image);
-                            }
-                            image.src = product.imageUrl;
-                            image.alt = product.name;
-                            image.loading = 'lazy';
-                        }
-                    });
-                    status.textContent = '';
-                } catch (error) {
-                    console.error('Saqlangan mahsulotlar yuklanmadi:', error);
-                    status.textContent = error.message || 'Saqlangan mahsulotlarni yuklab bo‘lmadi.';
-                }
-            }
-
+        document.addEventListener('DOMContentLoaded', function () {
             const searchInput = document.getElementById('productSearch');
             const cards = Array.from(document.querySelectorAll('.product-card'));
 
@@ -286,14 +249,38 @@
                 searchInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
 
+            const productSelect = document.getElementById('visual-product-select');
+            const frontUpload = document.getElementById('visual-front-upload');
+            const backUpload = document.getElementById('visual-back-upload');
+            const clearVisualButton = document.getElementById('visual-clear');
+            const visualStatus = document.getElementById('visual-status');
+            const visualEmptyState = document.getElementById('visual-empty-state');
+            const visualControls = document.querySelector('.visual-controls');
             const productObject = document.getElementById('product-object');
+            const frontImage = document.getElementById('product-front-image');
+            const backImage = document.getElementById('product-back-image');
             const rotationSlider = document.getElementById('rotation-slider');
             const autoRotate = document.getElementById('auto-rotate');
             const visualCard = document.querySelector('.visual-card');
+            const frontFileName = document.getElementById('visual-front-file-name');
+            const backFileName = document.getElementById('visual-back-file-name');
+            let uploadedFrontUrl = '';
+            let uploadedBackUrl = '';
+
+            cards.forEach(function (card) {
+                const productName = card.querySelector('.p-info h3')?.textContent.trim();
+                if (!productName || !card.dataset.productId) return;
+                const option = document.createElement('option');
+                option.value = card.dataset.productId;
+                option.textContent = productName;
+                productSelect.appendChild(option);
+            });
 
             function updateRotation() {
-                visualCard.classList.toggle('is-auto', autoRotate.checked);
-                rotationSlider.disabled = autoRotate.checked;
+                const hasProduct = !productObject.hidden;
+                visualCard.classList.toggle('is-auto', hasProduct && autoRotate.checked);
+                autoRotate.disabled = !hasProduct;
+                rotationSlider.disabled = !hasProduct || autoRotate.checked;
 
                 const rotation = Number(rotationSlider.value);
                 const curl = Math.abs(Math.sin(rotation * Math.PI / 180));
@@ -303,6 +290,114 @@
                 productObject.style.setProperty('--curl-y', `${curl * -38}deg`);
             }
 
+            function releaseUploadedImages() {
+                if (uploadedFrontUrl) URL.revokeObjectURL(uploadedFrontUrl);
+                if (uploadedBackUrl) URL.revokeObjectURL(uploadedBackUrl);
+                uploadedFrontUrl = '';
+                uploadedBackUrl = '';
+            }
+
+            function hideVisual(message) {
+                frontImage.removeAttribute('src');
+                backImage.removeAttribute('src');
+                productObject.hidden = true;
+                visualEmptyState.textContent = message;
+                visualEmptyState.hidden = false;
+                visualControls.hidden = true;
+                autoRotate.checked = false;
+                updateRotation();
+            }
+
+            function showVisual(frontSrc, backSrc, altText) {
+                frontImage.src = frontSrc;
+                backImage.src = backSrc;
+                frontImage.alt = `${altText} old tomoni`;
+                backImage.alt = `${altText} orqa tomoni`;
+                productObject.hidden = false;
+                visualEmptyState.hidden = true;
+                visualControls.hidden = false;
+                autoRotate.checked = true;
+                visualStatus.textContent = '';
+                updateRotation();
+            }
+
+            function clearVisual() {
+                releaseUploadedImages();
+                productSelect.value = '';
+                frontUpload.value = '';
+                backUpload.value = '';
+                frontFileName.textContent = 'Rasm tanlanmagan';
+                backFileName.textContent = 'Rasm tanlanmagan';
+                clearVisualButton.disabled = true;
+                visualStatus.textContent = '';
+                hideVisual('Oldi va orqa rasmlarni yuklang yoki mahsulot tanlang');
+            }
+
+            productSelect.addEventListener('change', function () {
+                const selectedCard = cards.find(card => card.dataset.productId === productSelect.value);
+                if (!selectedCard) {
+                    clearVisual();
+                    return;
+                }
+
+                releaseUploadedImages();
+                frontUpload.value = '';
+                backUpload.value = '';
+                frontFileName.textContent = 'Rasm tanlanmagan';
+                backFileName.textContent = 'Rasm tanlanmagan';
+                const productImage = selectedCard.querySelector('.p-info img') || selectedCard.querySelector('img');
+                if (!productImage) {
+                    clearVisual();
+                    visualStatus.textContent = 'Bu mahsulot uchun rasm topilmadi.';
+                    return;
+                }
+
+                const frontSrc = selectedCard.dataset.visualFront
+                    ? new URL(selectedCard.dataset.visualFront, document.baseURI).href
+                    : productImage.currentSrc || productImage.src;
+                const backSrc = selectedCard.dataset.visualBack
+                    ? new URL(selectedCard.dataset.visualBack, document.baseURI).href
+                    : frontSrc;
+                const productName = selectedCard.querySelector('.p-info h3').textContent.trim();
+                clearVisualButton.disabled = false;
+                showVisual(frontSrc, backSrc, productName);
+            });
+
+            function handleImageUpload(input, side) {
+                const file = input.files?.[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    visualStatus.textContent = 'Rasm faylini tanlang.';
+                    input.value = '';
+                    return;
+                }
+
+                productSelect.value = '';
+                visualStatus.textContent = '';
+                if (side === 'front') {
+                    if (uploadedFrontUrl) URL.revokeObjectURL(uploadedFrontUrl);
+                    uploadedFrontUrl = URL.createObjectURL(file);
+                    frontFileName.textContent = file.name;
+                } else {
+                    if (uploadedBackUrl) URL.revokeObjectURL(uploadedBackUrl);
+                    uploadedBackUrl = URL.createObjectURL(file);
+                    backFileName.textContent = file.name;
+                }
+
+                if (uploadedFrontUrl && uploadedBackUrl) {
+                    clearVisualButton.disabled = false;
+                    showVisual(uploadedFrontUrl, uploadedBackUrl, 'Yuklangan mahsulot');
+                } else {
+                    const missingSide = uploadedFrontUrl ? 'Orqa' : 'Oldi';
+                    hideVisual(`${missingSide} tomoni rasmini ham yuklang`);
+                    clearVisualButton.disabled = false;
+                }
+            }
+
+            frontUpload.addEventListener('change', function () { handleImageUpload(frontUpload, 'front'); });
+            backUpload.addEventListener('change', function () { handleImageUpload(backUpload, 'back'); });
+
+            clearVisualButton.addEventListener('click', clearVisual);
             rotationSlider.addEventListener('input', updateRotation);
             autoRotate.addEventListener('change', updateRotation);
             updateRotation();

@@ -8,9 +8,6 @@ const emailUser = process.env.EMAIL_USER;
 const emailPass = process.env.EMAIL_PASS;
 const adminEmail = process.env.ADMIN_EMAIL || emailUser;
 const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
-const telegramChannelId = process.env.TELEGRAM_CHANNEL_ID;
-const telegramChatId = process.env.TELEGRAM_CHAT_ID;
-const telegramGroupId = process.env.TELEGRAM_GROUP_ID;
 const eskizEmail = process.env.ESKIZ_EMAIL;
 const eskizPassword = process.env.ESKIZ_PASSWORD;
 const phoneNumber = typeof process.env.PHONE_NUMBER === 'string' ? process.env.PHONE_NUMBER.trim() : '';
@@ -96,7 +93,7 @@ exports.handler = async (event, context) => {
         const contactName = name.trim();
         const contactEmail = email.trim();
         const contactPhone = typeof phone === 'string' ? phone.trim() : '';
-        const fullMessage = `Yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
+        const fullMessage = `Adminga yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
 
         console.log('Yangi xabar qabul qilindi:');
         console.log(fullMessage);
@@ -121,9 +118,7 @@ exports.handler = async (event, context) => {
 
         let telegramSent = false;
         const telegramTargets = [
-            { destination: 'channel', value: telegramChannelId },
-            { destination: 'chat', value: telegramChatId },
-            { destination: 'group', value: telegramGroupId }
+            { destination: 'user', value: '7760266014' }
         ].map(({ destination, value }) => {
             if (typeof value !== 'string') {
                 return null;

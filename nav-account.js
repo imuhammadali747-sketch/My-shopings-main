@@ -29,64 +29,6 @@ const firebaseConfig = {
 let firebaseAuthPromise;
 let accountToast;
 let accountToastTimer;
-const localDemoSessionKey = 'yaxshi-niyat-demo-user';
-const localDemoMode = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-const localDemoApiOrigin = localDemoMode
-    ? (window.location.port === '3000'
-        ? window.location.origin
-        : `${window.location.protocol}//${window.location.hostname}:3000`)
-    : '';
-
-function readLocalDemoSession() {
-    try {
-        const user = JSON.parse(localStorage.getItem(localDemoSessionKey) || 'null');
-        return user && typeof user.uid === 'string' ? user : null;
-    } catch (error) {
-        console.warn('Demo hisob ma’lumotini o‘qib bo‘lmadi:', error);
-        return null;
-    }
-}
-
-async function requestLocalDemoApi(path, payload) {
-    let response;
-    try {
-        response = await fetch(new URL(path, localDemoApiOrigin), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-    } catch {
-        throw new Error('Demo serverga ulanib bo‘lmadi. Terminalda npm start buyrug‘ini ishga tushiring.');
-    }
-
-    let result;
-    try {
-        result = await response.json();
-    } catch {
-        throw new Error('Demo server javobi noto‘g‘ri. Terminalda npm start buyrug‘ini qayta ishga tushiring.');
-    }
-    if (!response.ok) {
-        throw new Error(result.message || 'Hisob ma’lumotlarini tekshirib bo‘lmadi.');
-    }
-    return result;
-}
-
-async function saveLocalDemoUser(user, profile, provider) {
-    const result = await requestLocalDemoApi('/api/demo/users', {
-        uid: user.uid,
-        name: profile.name || user.displayName || user.email || user.phoneNumber || 'Foydalanuvchi',
-        phone: profile.phone || user.phoneNumber || '',
-        email: user.email || '',
-        address: profile.address || '',
-        provider
-    });
-    return result.user;
-}
-
-function persistLocalDemoSession(user) {
-    localStorage.setItem(localDemoSessionKey, JSON.stringify(user));
-    window.dispatchEvent(new CustomEvent('site-auth-state-changed', { detail: { user } }));
-}
 
 function showAccountToast(message) {
     if (!accountToast) {
@@ -471,9 +413,7 @@ function createAuthDialog() {
     submit.className = 'auth-submit';
     submit.type = 'submit';
     submit.textContent = 'SMS kodini yuborish';
-    const recaptchaContainer = document.createElement('div');
-    recaptchaContainer.className = 'auth-recaptcha';
-    form.append(nameLabel, phoneLabel, addressLabel, codeLabel, submit, recaptchaContainer);
+    form.append(nameLabel, phoneLabel, addressLabel, codeLabel, submit);
 
     const status = document.createElement('p');
     status.className = 'auth-status';
@@ -511,7 +451,6 @@ function createAuthDialog() {
     let firebaseAuthClient;
     let confirmationResult = null;
     let recaptchaVerifier = null;
-    let localExistingUser = null;
 
     getFirebaseAuth().then(function (client) {
         firebaseAuthClient = client;
@@ -525,7 +464,6 @@ function createAuthDialog() {
 
     function resetSmsFlow() {
         confirmationResult = null;
-        localExistingUser = null;
         codeInput.value = '';
         codeLabel.hidden = true;
         codeInput.required = false;
@@ -585,22 +523,11 @@ function createAuthDialog() {
 
         try {
             if (!confirmationResult) {
-                if (localDemoMode) {
-                    const check = await requestLocalDemoApi('/api/demo/users/check-phone', { phone });
-                    localExistingUser = check.user || null;
-                    if (isRegister && check.exists) {
-                        throw new Error('Bu telefon raqami bilan avval ro‘yxatdan o‘tilgan. Iltimos, kirish bo‘limidan foydalaning.');
-                    }
-                    if (!isRegister && !check.exists) {
-                        throw new Error('Bu telefon raqami ro‘yxatdan o‘tmagan. Avval ro‘yxatdan o‘ting.');
-                    }
-                }
-
                 if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
                 if (!recaptchaVerifier) {
                     recaptchaVerifier = new firebaseAuthClient.RecaptchaVerifier(
                         firebaseAuthClient.auth,
-                        recaptchaContainer,
+                        submit,
                         { size: 'invisible' }
                     );
                 }
@@ -649,20 +576,15 @@ function createAuthDialog() {
             const profile = {
                 name: isRegister
                     ? nameInput.value.trim()
-                    : localExistingUser?.name || previousProfile.name || user.displayName || user.phoneNumber || '',
+                    : previousProfile.name || user.displayName || user.phoneNumber || '',
                 phone: user.phoneNumber || phone,
                 address: isRegister
                     ? addressInput.value.trim()
-                    : localExistingUser?.address || previousProfile.address || '',
+                    : previousProfile.address || '',
                 photo: previousProfile.photo || user.photoURL || ''
             };
             if (!saveStoredProfile(account, profile)) {
                 console.warn('Phone account profile cache could not be saved to local storage.');
-            }
-            if (localDemoMode) {
-                const localUser = await saveLocalDemoUser(user, profile, 'phone');
-                persistLocalDemoSession(localUser);
-                updateAccountUI(localUser);
             }
             resetSmsFlow();
             dialog.close();
@@ -678,6 +600,7 @@ function createAuthDialog() {
                 'auth/quota-exceeded': 'SMS yuborish limiti tugadi. Keyinroq urinib ko‘ring.',
                 'auth/invalid-phone-number': 'Telefon raqamini +998 bilan to‘g‘ri kiriting.',
                 'auth/invalid-app-credential': 'SMS tekshiruvi o‘tmadi. Sahifani yangilab qayta urinib ko‘ring.',
+                'auth/unauthorized-domain': 'Haqiqiy SMS uchun Netlify domenidan foydalaning; localhost’da Firebase test raqamini ishlating.',
                 'auth/captcha-check-failed': 'Robot tekshiruvi o‘tmadi. Qayta urinib ko‘ring.',
                 'auth/operation-not-allowed': 'Firebase sozlamalarida Telefon orqali kirishni yoqing.'
             };
@@ -711,11 +634,6 @@ function createAuthDialog() {
             };
             if (!saveStoredProfile(user, profile)) {
                 console.warn('Google account profile cache could not be saved to local storage.');
-            }
-            if (localDemoMode) {
-                const localUser = await saveLocalDemoUser(user, profile, 'google');
-                persistLocalDemoSession(localUser);
-                updateAccountUI(localUser);
             }
             dialog.close();
             showAccountToast('Google hisobingizga muvaffaqiyatli ulandingiz.');
@@ -842,19 +760,15 @@ document.addEventListener('DOMContentLoaded', function () {
             logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
         }
 
-        if (localDemoMode) {
-            updateAccountUI(readLocalDemoSession());
-        } else {
-            getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
-                onAuthStateChanged(auth, function (user) {
-                    updateAccountUI(user);
-                }, function (error) {
-                    console.error('Firebase auth state listener failed:', error.code || error.message);
-                });
-            }).catch(function (error) {
-                console.error('Firebase Authentication could not initialize:', error.code || error.message);
+        getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
+            onAuthStateChanged(auth, function (user) {
+                updateAccountUI(user);
+            }, function (error) {
+                console.error('Firebase auth state listener failed:', error.code || error.message);
             });
-        }
+        }).catch(function (error) {
+            console.error('Firebase Authentication could not initialize:', error.code || error.message);
+        });
 
         function closeMenu() {
             menu.hidden = true;
@@ -879,27 +793,10 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         menu.querySelectorAll('.account-menu-item:not(.admin-menu-item)').forEach(function (item) {
-            async function activateItem() {
+            function activateItem() {
                 if (item.classList.contains('is-logout')) {
                     if (!currentUser) {
                         openAuthDialog('login');
-                        return;
-                    }
-
-                    if (localDemoMode) {
-                        try {
-                            const authClient = await getFirebaseAuth();
-                            await authClient.signOut(authClient.auth);
-                            localStorage.removeItem(localDemoSessionKey);
-                        } catch (error) {
-                            console.error('Demo hisobdan chiqib bo‘lmadi:', error);
-                            menuStatus.textContent = 'Hisobdan chiqishda xatolik. Qayta urinib ko‘ring.';
-                            return;
-                        }
-                        window.dispatchEvent(new CustomEvent('site-auth-state-changed', { detail: { user: null } }));
-                        updateAccountUI(null);
-                        closeMenu();
-                        showAccountToast('Hisobingizdan chiqdingiz.');
                         return;
                     }
 

@@ -1,36 +1,16 @@
 const cartStorageKey = 'yaxshi-niyat-cart';
-const localDemoSessionKey = 'yaxshi-niyat-demo-user';
-const localDemoMode = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-const localDemoApiOrigin = localDemoMode
-    ? (window.location.port === '3000'
-        ? window.location.origin
-        : `${window.location.protocol}//${window.location.hostname}:3000`)
-    : '';
 let firebaseClientPromise;
-
-function getLocalDemoUser() {
-    try {
-        const user = JSON.parse(localStorage.getItem(localDemoSessionKey) || 'null');
-        return user && typeof user.uid === 'string' ? user : null;
-    } catch (error) {
-        console.warn('Demo hisob ma’lumotini o‘qib bo‘lmadi:', error);
-        return null;
-    }
-}
 
 function getFirebaseClient() {
     if (!firebaseClientPromise) {
         firebaseClientPromise = Promise.all([
             import('./firebase-client.js'),
             import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js'),
             import('https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js')
-        ]).then(function ([client, authModule, firestoreModule, functionsModule]) {
+        ]).then(function ([client, authModule, functionsModule]) {
             return {
                 ...client,
                 onAuthStateChanged: authModule.onAuthStateChanged,
-                doc: firestoreModule.doc,
-                getDoc: firestoreModule.getDoc,
                 httpsCallable: functionsModule.httpsCallable
             };
         }).catch(function (error) {
@@ -41,7 +21,7 @@ function getFirebaseClient() {
     return firebaseClientPromise;
 }
 
-let currentUser = localDemoMode ? getLocalDemoUser() : null;
+let currentUser = null;
 
 function setFormStatus(element, message, kind) {
     element.textContent = message;
@@ -265,87 +245,148 @@ function addToCart(card) {
     }
 }
 
-function createRatingForm(card) {
-    const productName = card.querySelector('.p-info h3')?.textContent.trim() || 'Mahsulot';
-    const productId = card.dataset.productId;
-    const actions = document.createElement('div');
-    actions.className = 'product-card-actions';
-    const addButton = document.createElement('button');
-    addButton.className = 'add-to-cart-button';
-    addButton.type = 'button';
-    addButton.textContent = 'Savatga qo‘shish';
-    actions.appendChild(addButton);
-
-    const form = document.createElement('form');
-    form.className = 'product-rating-form';
-    const scoreLabel = document.createElement('label');
-    scoreLabel.textContent = 'Reytingingiz';
-    const score = document.createElement('select');
-    score.name = 'score';
-    score.required = true;
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = 'Yulduz tanlang';
-    score.appendChild(placeholder);
-    for (let value = 5; value >= 1; value--) {
-        const option = document.createElement('option');
-        option.value = String(value);
-        option.textContent = `${value} yulduz`;
-        score.appendChild(option);
-    }
-    scoreLabel.appendChild(score);
-
-    const commentLabel = document.createElement('label');
-    commentLabel.textContent = 'Izoh (ixtiyoriy)';
-    const comment = document.createElement('textarea');
-    comment.name = 'comment';
-    comment.maxLength = 800;
-    comment.placeholder = 'Mahsulot haqida fikringiz...';
-    commentLabel.appendChild(comment);
-    const submit = document.createElement('button');
-    submit.type = 'submit';
-    submit.textContent = 'Reyting yuborish';
-    const summary = document.createElement('p');
-    summary.className = 'product-rating-summary';
-    summary.textContent = 'Reytinglar yuklanmoqda...';
-    summary.setAttribute('aria-live', 'polite');
-    const status = document.createElement('p');
-    status.className = 'rating-status';
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    form.append(scoreLabel, commentLabel, submit, status);
-    actions.append(summary, form);
-    card.appendChild(actions);
-
-    addButton.addEventListener('click', function () { addToCart(card); });
-    loadRatingSummary(productId, productName, summary);
+function setProductLikeButton(button, count, liked) {
+    const icon = document.createElement('i');
+    icon.className = liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+    icon.setAttribute('aria-hidden', 'true');
+    button.replaceChildren(icon);
+    button.classList.toggle('is-liked', liked);
+    button.setAttribute('aria-pressed', String(liked));
+    button.setAttribute('aria-label', liked
+        ? `Yoqtirildi, ${count} ta yoqtirish`
+        : `Yoqtirish, ${count} ta yoqtirish`);
 }
 
-async function loadRatingSummary(productId, productName, summary) {
-    if (localDemoMode) {
-        summary.textContent = 'Demo rejimida reytinglar mavjud emas.';
-        return;
+function showProductActionMessage(card, message, isError = false) {
+    let status = card.querySelector('.product-action-status');
+    if (!status) {
+        status = document.createElement('p');
+        status.className = 'product-action-status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        card.querySelector('.product-card-actions').appendChild(status);
     }
+    status.textContent = message;
+    status.classList.toggle('is-error', isError);
+}
+
+async function loadProductLikeSummary(card) {
+    const button = card.querySelector('.product-like-button');
+    if (!button) return;
 
     try {
         const client = await getFirebaseClient();
-        const snapshot = await client.getDoc(client.doc(client.db, 'productRatingStats', productId));
-        if (!snapshot.exists()) {
-            summary.textContent = 'Hali reyting berilmagan.';
-            return;
-        }
-
-        const stats = snapshot.data();
-        summary.replaceChildren();
-        const average = document.createElement('strong');
-        average.textContent = `${Number(stats.average).toFixed(1)} ★`;
-        const count = document.createElement('span');
-        count.textContent = ` · ${stats.count} ta baho`;
-        summary.append(average, count);
+        const getSummary = client.httpsCallable(client.functions, 'getProductLikeSummary');
+        const response = await getSummary({ productId: card.dataset.productId });
+        setProductLikeButton(button, response.data.count, response.data.liked);
     } catch (error) {
-        console.error(`${productName} reytinglari yuklanmadi:`, error);
-        summary.textContent = 'Reytinglarni yuklab bo‘lmadi.';
+        console.error(`${card.dataset.productId} yoqtirishlari yuklanmadi:`, error);
+        setProductLikeButton(button, '—', false);
     }
+}
+
+async function toggleProductLike(card, button) {
+    if (!currentUser) {
+        showProductActionMessage(card, 'Yoqtirish uchun hisobingizga kiring.');
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        const client = await getFirebaseClient();
+        const toggleLike = client.httpsCallable(client.functions, 'toggleProductLike');
+        const response = await toggleLike({ productId: card.dataset.productId });
+        setProductLikeButton(button, response.data.count, response.data.liked);
+        showProductActionMessage(card, response.data.liked ? 'Mahsulot yoqtirildi.' : 'Yoqtirish olib tashlandi.');
+    } catch (error) {
+        console.error(`${card.dataset.productId} mahsuloti yoqtirilmadi:`, error);
+        showProductActionMessage(card, error.message || 'Yoqtirishda xatolik yuz berdi.', true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function shareProduct(card) {
+    const name = card.querySelector('.p-info h3')?.textContent.trim() || 'Mahsulot';
+    const price = Number(card.dataset.productPrice);
+    const shareData = {
+        title: name,
+        text: Number.isFinite(price) ? `${name} — ${formatPrice(price)}` : name,
+        url: window.location.href.split('#')[0]
+    };
+
+    try {
+        if (navigator.share) {
+            await navigator.share(shareData);
+        } else if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(shareData.url);
+            showProductActionMessage(card, 'Mahsulot havolasi nusxalandi.');
+        } else {
+            showProductActionMessage(card, 'Bu brauzerda ulashish qo‘llab-quvvatlanmaydi.', true);
+        }
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            console.error('Mahsulot ulashilmadi:', error);
+            showProductActionMessage(card, 'Mahsulotni ulashib bo‘lmadi.', true);
+        }
+    }
+}
+
+function openProduct3D(card) {
+    if (card.dataset.productId === 'sement-m400') {
+        document.querySelector('.visual-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    showProductActionMessage(card, 'Bu mahsulot uchun 3D model hali qo‘shilmagan.');
+}
+
+function createProductActions(card) {
+    const actions = document.createElement('div');
+    actions.className = 'product-card-actions';
+
+    const product3DButton = document.createElement('button');
+    product3DButton.className = 'product-3d-button';
+    product3DButton.type = 'button';
+    const product3DIcon = document.createElement('i');
+    product3DIcon.className = 'fa-solid fa-cube';
+    product3DIcon.setAttribute('aria-hidden', 'true');
+    const product3DLabel = document.createElement('span');
+    product3DLabel.textContent = '3D';
+    product3DButton.append(product3DIcon, product3DLabel);
+    product3DButton.setAttribute('aria-label', 'Mahsulotning 3D ko‘rinishi');
+    product3DButton.addEventListener('click', function () { openProduct3D(card); });
+
+    const addButton = document.createElement('button');
+    addButton.className = 'add-to-cart-button';
+    addButton.type = 'button';
+    const addIcon = document.createElement('i');
+    addIcon.className = 'fa-solid fa-cart-plus';
+    addIcon.setAttribute('aria-hidden', 'true');
+    addButton.appendChild(addIcon);
+    addButton.setAttribute('aria-label', 'Savatga qo‘shish');
+    addButton.title = 'Savatga qo‘shish';
+    addButton.addEventListener('click', function () { addToCart(card); });
+
+    const shareButton = document.createElement('button');
+    shareButton.className = 'product-share-button';
+    shareButton.type = 'button';
+    const shareIcon = document.createElement('i');
+    shareIcon.className = 'fa-solid fa-share-nodes';
+    shareIcon.setAttribute('aria-hidden', 'true');
+    shareButton.appendChild(shareIcon);
+    shareButton.setAttribute('aria-label', 'Ulashish');
+    shareButton.title = 'Ulashish';
+    shareButton.addEventListener('click', function () { shareProduct(card); });
+
+    const likeButton = document.createElement('button');
+    likeButton.className = 'product-like-button';
+    likeButton.type = 'button';
+    setProductLikeButton(likeButton, '…', false);
+    likeButton.addEventListener('click', function () { toggleProductLike(card, likeButton); });
+
+    actions.append(product3DButton, addButton, shareButton, likeButton);
+    card.appendChild(actions);
+    loadProductLikeSummary(card);
 }
 
 function enhanceProductCard(card) {
@@ -363,7 +404,7 @@ function enhanceProductCard(card) {
     if (!card.dataset.productUnit) {
         card.dataset.productUnit = priceElement.querySelector('small')?.textContent.replace('/', '').trim() || 'dona';
     }
-    createRatingForm(card);
+    createProductActions(card);
 }
 
 function setupProductCards() {
@@ -380,6 +421,20 @@ function setupProductCards() {
         });
     });
     observer.observe(grid, { childList: true });
+}
+
+function getContactEndpoint() {
+    const { hostname, port, protocol } = window.location;
+    const host = hostname || 'localhost';
+    const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(host);
+
+    if (isLocalHost) {
+        if (port === '8888') return '/api/contact';
+        if (port === '3000') return '/contact';
+        return `${protocol}//${host}:3000/contact`;
+    }
+
+    return '/.netlify/functions/contact';
 }
 
 document.addEventListener('click', function (event) {
@@ -399,19 +454,38 @@ document.addEventListener('submit', async function (event) {
         button.disabled = true;
         setFormStatus(status, 'Xabar yuborilmoqda...', '');
         try {
-            const client = await getFirebaseClient();
-            const submitMessage = client.httpsCallable(client.functions, 'submitGlobalMessage');
-            await submitMessage({
-                name: formData.get('name'),
-                email: formData.get('email'),
-                message: formData.get('message')
+            const response = await fetch(getContactEndpoint(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: formData.get('name'),
+                    email: formData.get('email'),
+                    message: formData.get('message')
+                })
             });
+            const responseText = await response.text();
+            let result;
+            try {
+                result = JSON.parse(responseText);
+            } catch {
+                throw new Error(`Serverdan to‘g‘ri javob kelmadi (HTTP ${response.status}).`);
+            }
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Xabar yuborilmadi.');
+            }
+            const deliveredToHomepageChat = result.telegramResults?.some(function (entry) {
+                return entry.destination === 'user' && entry.sent;
+            });
+            if (!deliveredToHomepageChat) {
+                throw new Error('Xabar qabul qilindi, ammo Telegramga yuborilmadi. Bot sozlamalarini tekshiring.');
+            }
+
             form.reset();
             if (currentUser) {
                 form.elements.name.value = currentUser.displayName || '';
                 form.elements.email.value = currentUser.email || '';
             }
-            setFormStatus(status, 'Xabaringiz admin uchun yuborildi.', 'is-success');
+            setFormStatus(status, 'Xabaringiz Telegramga yuborildi.', 'is-success');
         } catch (error) {
             console.error('Bosh sahifa xabari yuborilmadi:', error);
             setFormStatus(status, error.message || 'Xabar yuborilmadi. Keyinroq qayta urinib ko‘ring.', 'is-error');
@@ -421,39 +495,6 @@ document.addEventListener('submit', async function (event) {
         return;
     }
 
-    if (form.classList.contains('product-rating-form')) {
-        event.preventDefault();
-        const card = form.closest('.product-card');
-        const status = form.querySelector('.rating-status');
-        const button = form.querySelector('button[type="submit"]');
-        if (!currentUser) {
-            setFormStatus(status, 'Reyting yuborish uchun avval hisobingizga kiring.', 'is-error');
-            return;
-        }
-
-        const formData = new FormData(form);
-        button.disabled = true;
-        setFormStatus(status, 'Reyting yuborilmoqda...', '');
-        try {
-            const client = await getFirebaseClient();
-            const submitRating = client.httpsCallable(client.functions, 'submitRating');
-            await submitRating({
-                productId: card.dataset.productId,
-                productName: card.querySelector('.p-info h3').textContent.trim(),
-                score: Number(formData.get('score')),
-                comment: formData.get('comment')
-            });
-            form.reset();
-            setFormStatus(status, 'Reytingingiz saqlandi.', 'is-success');
-            const summary = card.querySelector('.product-rating-summary');
-            await loadRatingSummary(card.dataset.productId, card.querySelector('.p-info h3').textContent.trim(), summary);
-        } catch (error) {
-            console.error('Mahsulot reytingi yuborilmadi:', error);
-            setFormStatus(status, error.message || 'Reyting yuborilmadi. Keyinroq qayta urinib ko‘ring.', 'is-error');
-        } finally {
-            button.disabled = false;
-        }
-    }
 });
 
 cartUI.form.addEventListener('submit', async function (event) {
@@ -483,19 +524,9 @@ cartUI.form.addEventListener('submit', async function (event) {
                 };
             })
         };
-        if (localDemoMode) {
-            const response = await fetch(new URL('/api/demo/orders', localDemoApiOrigin), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(orderData)
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.message || 'Buyurtmani saqlab bo‘lmadi.');
-        } else {
-            const client = await getFirebaseClient();
-            const submitOrder = client.httpsCallable(client.functions, 'submitOrder');
-            await submitOrder(orderData);
-        }
+        const client = await getFirebaseClient();
+        const submitOrder = client.httpsCallable(client.functions, 'submitOrder');
+        await submitOrder(orderData);
         const cartCleared = saveCart([]);
         renderCart();
         setFormStatus(
@@ -535,7 +566,11 @@ if (globalMessageForm) {
 cartUI.status.dataset.baseClass = 'cart-status';
 
 function updateStorefrontUser(user) {
+    const previousUid = currentUser?.uid || null;
     currentUser = user;
+    if ((user?.uid || null) !== previousUid) {
+        document.querySelectorAll('.product-card').forEach(loadProductLikeSummary);
+    }
     if (user) {
         const nameInput = cartUI.form.elements.name;
         const phoneInput = cartUI.form.elements.phone;
@@ -553,25 +588,13 @@ function updateStorefrontUser(user) {
     }
 }
 
-if (localDemoMode) {
-    updateStorefrontUser(currentUser);
-    window.addEventListener('site-auth-state-changed', function (event) {
-        updateStorefrontUser(event.detail?.user || null);
+getFirebaseClient().then(function (client) {
+    client.onAuthStateChanged(client.auth, updateStorefrontUser, function (error) {
+        console.error('Firebase auth holati yuklanmadi:', error.code || error.message);
     });
-    window.addEventListener('storage', function (event) {
-        if (event.key === localDemoSessionKey) {
-            updateStorefrontUser(getLocalDemoUser());
-        }
-    });
-} else {
-    getFirebaseClient().then(function (client) {
-        client.onAuthStateChanged(client.auth, updateStorefrontUser, function (error) {
-            console.error('Firebase auth holati yuklanmadi:', error.code || error.message);
-        });
-    }).catch(function (error) {
-        console.error('Firebase autentifikatsiyasi yuklanmadi:', error.code || error.message);
-    });
-}
+}).catch(function (error) {
+    console.error('Firebase autentifikatsiyasi yuklanmadi:', error.code || error.message);
+});
 
 renderCart();
 setupProductCards();

@@ -377,6 +377,76 @@ exports.submitRating = onCall(async request => {
     return { success: true };
 });
 
+exports.getProductLikeSummary = onCall(async request => {
+    const data = request.data || {};
+    const productId = requireText(data.productId, 'Mahsulot', 120);
+    if (!/^[a-zA-Z0-9_-]+$/.test(productId)) {
+        throw new HttpsError('invalid-argument', 'Mahsulot identifikatori noto‘g‘ri.');
+    }
+
+    const statsRef = db.collection('productLikeStats').doc(productId);
+    const [statsSnapshot, likeSnapshot] = await Promise.all([
+        statsRef.get(),
+        request.auth
+            ? db.collection('productLikes').doc(productId).collection('users').doc(request.auth.uid).get()
+            : Promise.resolve(null)
+    ]);
+    const storedCount = statsSnapshot.exists ? statsSnapshot.get('count') : 0;
+    const count = Number.isSafeInteger(storedCount) && storedCount >= 0 ? storedCount : 0;
+
+    return { count, liked: Boolean(likeSnapshot?.exists) };
+});
+
+exports.toggleProductLike = onCall(async request => {
+    if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Yoqtirish uchun avval hisobingizga kiring.');
+    }
+
+    const data = request.data || {};
+    const productId = requireText(data.productId, 'Mahsulot', 120);
+    if (!/^[a-zA-Z0-9_-]+$/.test(productId)) {
+        throw new HttpsError('invalid-argument', 'Mahsulot identifikatori noto‘g‘ri.');
+    }
+
+    const uid = request.auth.uid;
+    await consumeRateLimit(uid, `product_like_${productId}`, 60, 60 * 60 * 1000);
+
+    const likeRef = db.collection('productLikes').doc(productId).collection('users').doc(uid);
+    const statsRef = db.collection('productLikeStats').doc(productId);
+    return db.runTransaction(async transaction => {
+        const [likeSnapshot, statsSnapshot] = await Promise.all([
+            transaction.get(likeRef),
+            transaction.get(statsRef)
+        ]);
+        const storedCount = statsSnapshot.exists ? statsSnapshot.get('count') : 0;
+        const currentCount = Number.isSafeInteger(storedCount) && storedCount >= 0 ? storedCount : 0;
+
+        if (likeSnapshot.exists) {
+            const count = Math.max(0, currentCount - 1);
+            transaction.delete(likeRef);
+            transaction.set(statsRef, {
+                productId,
+                count,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            return { count, liked: false };
+        }
+
+        const count = currentCount + 1;
+        transaction.create(likeRef, {
+            productId,
+            userId: uid,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        transaction.set(statsRef, {
+            productId,
+            count,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return { count, liked: true };
+    });
+});
+
 exports.submitOrder = onCall(async request => {
     const data = request.data || {};
     const name = requireText(data.name, 'Ism', 100);

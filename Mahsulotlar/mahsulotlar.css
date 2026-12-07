@@ -80,10 +80,115 @@
 
 .visual-card {
     position: relative;
+    display: grid;
+    gap: 14px;
     width: min(620px, 100%);
     margin: 0 auto 42px;
-    padding-bottom: 70px;
     perspective: 1600px;
+}
+
+.visual-picker {
+    display: grid;
+}
+
+.product-select-control {
+    display: grid;
+    flex: 1;
+    gap: 7px;
+    color: #1a3a52;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+}
+
+.product-select-control select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 10px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.image-upload-control {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.image-upload-control input {
+    position: absolute;
+    top: 45px;
+    left: 14px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+}
+
+.visual-image-side {
+    color: #1a3a52;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.visual-upload-button {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid #e85d04;
+    border-radius: 10px;
+    color: #fff;
+    background: #e85d04;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.image-upload-control:hover .visual-upload-button {
+    background: #c94f03;
+}
+
+.image-upload-control:focus-within .visual-upload-button {
+    outline: 3px solid rgba(232, 93, 4, 0.28);
+    outline-offset: 2px;
+}
+
+.visual-upload-section {
+    display: grid;
+    gap: 10px;
+    text-align: left;
+}
+
+.visual-upload-section h3 {
+    color: #1a3a52;
+    font-size: 15px;
+}
+
+.visual-upload-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.visual-file-name {
+    overflow: hidden;
+    color: #64748b;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .visual-inner {
@@ -95,6 +200,23 @@
     border-radius: 30px;
     background: linear-gradient(135deg, #eef7ff, #d9edff);
     box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+}
+
+.visual-empty-state {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    color: #64748b;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.visual-empty-state[hidden],
+.product-object[hidden],
+.visual-controls[hidden] {
+    display: none !important;
 }
 
 .product-object {
@@ -147,10 +269,6 @@
 }
 
 .visual-controls {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
     display: flex;
     align-items: center;
     gap: 24px;
@@ -159,6 +277,36 @@
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.92);
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+}
+
+.visual-clear-button {
+    justify-self: end;
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    color: #b42318;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.visual-clear-button:hover:not(:disabled) {
+    background: #fef2f2;
+}
+
+.visual-clear-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.visual-status {
+    min-height: 18px;
+    color: #b42318;
+    font-size: 12px;
+    text-align: left;
 }
 
 .rotation-control {
@@ -350,6 +498,32 @@ html.dark-mode .product-card {
     background: #172338;
 }
 
+html.dark-mode .product-select-control,
+html.dark-mode .visual-image-side,
+html.dark-mode .visual-upload-section h3 {
+    color: #e2e8f0;
+}
+
+html.dark-mode .product-select-control select,
+html.dark-mode .image-upload-control {
+    border-color: #334155;
+    color: #e2e8f0;
+    background: #172338;
+}
+
+html.dark-mode .visual-file-name {
+    color: #b6c2d2;
+}
+
+html.dark-mode .visual-empty-state {
+    color: #b6c2d2;
+}
+
+html.dark-mode .visual-clear-button {
+    border-color: #7f1d1d;
+    background: #172338;
+}
+
 html.dark-mode .rotation-control,
 html.dark-mode .auto-control {
     color: #e2e8f0;
@@ -421,11 +595,14 @@ html.dark-mode .no-results {
 
     .visual-card {
         margin-bottom: 32px;
-        padding-bottom: 70px;
     }
 
     .visual-inner {
         border-radius: 22px;
+    }
+
+    .visual-upload-grid {
+        grid-template-columns: 1fr;
     }
 
     .visual-controls {
