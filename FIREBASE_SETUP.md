@@ -37,7 +37,7 @@ Cloud Functions deployment may require the Firebase project to use the Blaze bil
 - A Firebase Authentication account creation creates a user record and notification.
 - A cart checkout creates a new order request; the displayed total is an estimate and is not a payment.
 - Product-card ratings and comments are not offered in the storefront.
-- Contact-form messages use the `/contact` backend and are sent only to Telegram chat `7760266014`, not to a group. Set `TELEGRAM_BOT_TOKEN` in local `.env` or Netlify environment variables; the Telegram account must start a chat with the bot before direct messages can be delivered. Other Firebase admin notifications use the configured `TELEGRAM_GROUP_ID`.
+- Contact-form messages use the `/contact` backend and are sent to the configured Telegram group. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_GROUP_ID` in local `.env` or Netlify environment variables, and add the bot to the group. Other Firebase admin notifications use the configured `TELEGRAM_GROUP_ID` as well.
 - An inventory notification is created only when a Firestore `products/{id}.stock` value changes from a positive number to `0`. Low-stock thresholds are intentionally not used. No stock values are invented or initialized by the app.
 
 The admin notification center reads the latest 100 events and lets the admin mark individual or all unread notifications as read. Firestore rules restrict customer records, messages, orders, notification settings, and notification state to the configured admin email.

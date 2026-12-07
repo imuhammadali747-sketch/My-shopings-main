@@ -151,7 +151,7 @@ app.post('/contact', async (req, res) => {
 
         let telegramSent = false;
         const telegramTargets = [
-            { destination: 'user', value: '7760266014' }
+            { destination: 'group', value: process.env.TELEGRAM_GROUP_ID }
         ].map(({ destination, value }) => {
             if (typeof value !== 'string') {
                 return null;

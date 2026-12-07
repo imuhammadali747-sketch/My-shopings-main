@@ -8,6 +8,7 @@ const emailUser = process.env.EMAIL_USER;
 const emailPass = process.env.EMAIL_PASS;
 const adminEmail = process.env.ADMIN_EMAIL || emailUser;
 const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
+const telegramGroupId = process.env.TELEGRAM_GROUP_ID;
 const eskizEmail = process.env.ESKIZ_EMAIL;
 const eskizPassword = process.env.ESKIZ_PASSWORD;
 const phoneNumber = typeof process.env.PHONE_NUMBER === 'string' ? process.env.PHONE_NUMBER.trim() : '';
@@ -118,7 +119,7 @@ exports.handler = async (event, context) => {
 
         let telegramSent = false;
         const telegramTargets = [
-            { destination: 'user', value: '7760266014' }
+            { destination: 'group', value: telegramGroupId }
         ].map(({ destination, value }) => {
             if (typeof value !== 'string') {
                 return null;

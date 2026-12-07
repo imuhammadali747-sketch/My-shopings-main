@@ -474,10 +474,10 @@ document.addEventListener('submit', async function (event) {
                 throw new Error(result.message || 'Xabar yuborilmadi.');
             }
             const deliveredToHomepageChat = result.telegramResults?.some(function (entry) {
-                return entry.destination === 'user' && entry.sent;
+                return entry.destination === 'group' && entry.sent;
             });
             if (!deliveredToHomepageChat) {
-                throw new Error('Xabar qabul qilindi, ammo Telegramga yuborilmadi. Bot sozlamalarini tekshiring.');
+                throw new Error('Xabar qabul qilindi, ammo Telegram guruhiga yuborilmadi. Bot tokeni va guruh ID sini tekshiring.');
             }
 
             form.reset();
@@ -485,7 +485,7 @@ document.addEventListener('submit', async function (event) {
                 form.elements.name.value = currentUser.displayName || '';
                 form.elements.email.value = currentUser.email || '';
             }
-            setFormStatus(status, 'Xabaringiz Telegramga yuborildi.', 'is-success');
+            setFormStatus(status, 'Xabaringiz Telegram guruhiga yuborildi.', 'is-success');
         } catch (error) {
             console.error('Bosh sahifa xabari yuborilmadi:', error);
             setFormStatus(status, error.message || 'Xabar yuborilmadi. Keyinroq qayta urinib ko‘ring.', 'is-error');
