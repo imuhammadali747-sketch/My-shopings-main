@@ -170,7 +170,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 name: formData.get('name'),
                 email,
                 phone,
-                message: formData.get('message')
+                message: formData.get('message'),
+                source: 'contact'
             };
             const endpoint = getContactEndpoint();
             const response = await fetch(endpoint, {

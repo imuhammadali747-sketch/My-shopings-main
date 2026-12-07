@@ -79,7 +79,7 @@ exports.handler = async (event, context) => {
     }
 
     try {
-        const { name, email, phone, message } = JSON.parse(event.body || '{}');
+        const { name, email, phone, message, source } = JSON.parse(event.body || '{}');
 
         if (![name, email, message].every(value => typeof value === 'string' && value.trim()) ||
             !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
@@ -94,6 +94,10 @@ exports.handler = async (event, context) => {
         const contactName = name.trim();
         const contactEmail = email.trim();
         const contactPhone = typeof phone === 'string' ? phone.trim() : '';
+        const telegramDestination = source === 'homepage' ? 'homepage' : 'contact';
+        const telegramGroupId = telegramDestination === 'homepage'
+            ? process.env.TELEGRAM_GROUP_ID
+            : process.env.TELEGRAM_GROUP_ID_TWO;
         const fullMessage = `Adminga yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
 
         console.log('Yangi xabar qabul qilindi:');
@@ -119,7 +123,7 @@ exports.handler = async (event, context) => {
 
         let telegramSent = false;
         const telegramTargets = [
-            { destination: 'group', value: telegramGroupId }
+            { destination: telegramDestination, value: telegramGroupId }
         ].map(({ destination, value }) => {
             if (typeof value !== 'string') {
                 return null;

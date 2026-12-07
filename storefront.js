@@ -460,7 +460,8 @@ document.addEventListener('submit', async function (event) {
                 body: JSON.stringify({
                     name: formData.get('name'),
                     email: formData.get('email'),
-                    message: formData.get('message')
+                    message: formData.get('message'),
+                    source: 'homepage'
                 })
             });
             const responseText = await response.text();
@@ -474,7 +475,7 @@ document.addEventListener('submit', async function (event) {
                 throw new Error(result.message || 'Xabar yuborilmadi.');
             }
             const deliveredToHomepageChat = result.telegramResults?.some(function (entry) {
-                return entry.destination === 'group' && entry.sent;
+                return entry.destination === 'homepage' && entry.sent;
             });
             if (!deliveredToHomepageChat) {
                 throw new Error('Xabar qabul qilindi, ammo Telegram guruhiga yuborilmadi. Bot tokeni va guruh ID sini tekshiring.');

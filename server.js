@@ -114,7 +114,7 @@ async function sendEskizSms(phone, message) {
 
 // Contact form handler
 app.post('/contact', async (req, res) => {
-    const { name, email, phone, message } = req.body;
+    const { name, email, phone, message, source } = req.body;
 
     try {
         if (![name, email, message].every(value => typeof value === 'string' && value.trim()) ||
@@ -126,6 +126,10 @@ app.post('/contact', async (req, res) => {
         const contactName = name.trim();
         const contactEmail = email.trim();
         const contactPhone = typeof phone === 'string' ? phone.trim() : '';
+        const telegramDestination = source === 'homepage' ? 'homepage' : 'contact';
+        const telegramGroupId = telegramDestination === 'homepage'
+            ? process.env.TELEGRAM_GROUP_ID
+            : process.env.TELEGRAM_GROUP_ID_TWO;
         const fullMessage = `Adminga yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
 
         console.log('Yangi xabar qabul qilindi:');
@@ -151,7 +155,7 @@ app.post('/contact', async (req, res) => {
 
         let telegramSent = false;
         const telegramTargets = [
-            { destination: 'group', value: process.env.TELEGRAM_GROUP_ID }
+            { destination: telegramDestination, value: telegramGroupId }
         ].map(({ destination, value }) => {
             if (typeof value !== 'string') {
                 return null;
