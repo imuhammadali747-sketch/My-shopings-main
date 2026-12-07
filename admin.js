@@ -1,6 +1,5 @@
-import { auth, db, functions } from './firebase-client.js';
+import { auth, db } from './firebase-client.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import { httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js';
 import {
     collection,
     doc,
@@ -265,16 +264,30 @@ function createOrderScheduleControls(order) {
         scheduledInput.setCustomValidity('');
         saveButton.disabled = true;
         try {
-            const setOrderSchedule = httpsCallable(functions, 'setOrderSchedule');
-            await setOrderSchedule({
-                orderId: order.id,
-                status: statusSelect.value,
-                scheduledAt: scheduledInput.value
+            const user = auth.currentUser;
+            if (!user) throw new Error('Admin hisobiga дахин нэвтэрнэ үү.');
+            const token = await user.getIdToken();
+            const response = await fetch('/.netlify/functions/set-order-schedule', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    orderId: order.id,
+                    status: statusSelect.value,
+                    scheduledAt: new Date(scheduledInput.value).toISOString()
+                })
             });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || `Sana-vaqt saqlanmadi (HTTP ${response.status}).`);
+            }
             saveButton.textContent = 'Saqlandi';
         } catch (error) {
             console.error('Zakaz muddati saqlanmadi:', error);
             saveButton.textContent = 'Xatolik';
+            saveButton.title = error.message || 'Sana-vaqt saqlanmadi.';
         } finally {
             window.setTimeout(function () {
                 saveButton.textContent = 'Saqlash';

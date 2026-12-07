@@ -519,7 +519,7 @@ document.addEventListener('submit', async function (event) {
                 throw new Error(result.message || 'Xabar yuborilmadi.');
             }
             const deliveredToHomepageChat = result.telegramResults?.some(function (entry) {
-                return entry.destination === 'homepage' && entry.sent;
+                return (entry.destination === 'homepage' || entry.destination === 'group') && entry.sent;
             });
             if (!deliveredToHomepageChat) {
                 throw new Error('Xabar qabul qilindi, ammo Telegram guruhiga yuborilmadi. Bot tokeni va guruh ID sini tekshiring.');
@@ -573,28 +573,38 @@ cartUI.form.addEventListener('submit', async function (event) {
                 };
             })
         };
-        const client = await getFirebaseClient();
-        const submitOrder = client.httpsCallable(client.functions, 'submitOrder');
-        await submitOrder(orderData);
+        const response = await fetch('/.netlify/functions/submit-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(orderData)
+        });
+        const responseText = await response.text();
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            throw new Error(`Serverdan to‘g‘ri javob kelmadi (HTTP ${response.status}).`);
+        }
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Buyurtma so‘rovi yuborilmadi.');
+        }
         const cartCleared = saveCart([]);
         renderCart();
         setFormStatus(
             cartUI.status,
             cartCleared
-                ? 'Buyurtma so‘rovingiz yuborildi. Admin siz bilan bog‘lanadi.'
+                ? (result.telegramSent
+                    ? 'Buyurtma so‘rovingiz yuborildi. Admin siz bilan bog‘lanadi.'
+                    : 'Buyurtma saqlandi, ammo Telegram xabari yuborilmadi. Admin bilan bog‘laning.')
                 : 'Buyurtma yuborildi, ammo savatni tozalab bo‘lmadi. Sahifani yangilab savatni tekshiring.',
             cartCleared ? 'is-success' : 'is-error'
         );
         cartUI.form.reset();
     } catch (error) {
         console.error('Buyurtma so‘rovi yuborilmadi:', error);
-        const messages = {
-            'functions/internal': 'Serverda ichki xatolik yuz berdi. Birozdan so‘ng qayta urinib ko‘ring.',
-            'functions/unavailable': 'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'
-        };
         setFormStatus(
             cartUI.status,
-            messages[error.code] || error.message || 'Buyurtma yuborilmadi. Keyinroq qayta urinib ko‘ring.',
+            error.message || 'Buyurtma yuborilmadi. Keyinroq qayta urinib ko‘ring.',
             'is-error'
         );
     } finally {
