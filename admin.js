@@ -1,5 +1,6 @@
-import { auth, db } from './firebase-client.js';
+import { auth, db, functions } from './firebase-client.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import { httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js';
 import {
     collection,
     doc,
@@ -214,6 +215,82 @@ function createTableCell(value, className) {
     return cell;
 }
 
+function formatDeadline(order) {
+    if (!order.deadlineRequired) return 'Kerak emas';
+    return order.deadlineDate || 'Belgilangan';
+}
+
+function toDatetimeLocalValue(timestamp) {
+    if (!timestamp?.toDate) return '';
+    const date = timestamp.toDate();
+    const offset = date.getTimezoneOffset();
+    return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+}
+
+function createOrderScheduleControls(order) {
+    const cell = document.createElement('td');
+    const scheduledInput = document.createElement('input');
+    scheduledInput.type = 'datetime-local';
+    scheduledInput.className = 'order-schedule-input';
+    scheduledInput.value = toDatetimeLocalValue(order.scheduledAt);
+
+    const statusSelect = document.createElement('select');
+    statusSelect.className = 'order-status-select';
+    [
+        ['new', 'Yangi'],
+        ['contacted', 'Bog‘lanildi'],
+        ['scheduled', 'Vaqt belgilandi'],
+        ['completed', 'Bajarildi'],
+        ['cancelled', 'Bekor qilindi']
+    ].forEach(function ([value, label]) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        if ((order.status || 'new') === value) option.selected = true;
+        statusSelect.appendChild(option);
+    });
+
+    const statusCell = document.createElement('td');
+    statusCell.appendChild(statusSelect);
+    const saveButton = document.createElement('button');
+    saveButton.type = 'button';
+    saveButton.className = 'order-schedule-save';
+    saveButton.textContent = 'Saqlash';
+    saveButton.addEventListener('click', async function () {
+        if (!scheduledInput.value) {
+            scheduledInput.setCustomValidity('Aniq sana-vaqtni tanlang.');
+            scheduledInput.reportValidity();
+            return;
+        }
+        scheduledInput.setCustomValidity('');
+        saveButton.disabled = true;
+        try {
+            const setOrderSchedule = httpsCallable(functions, 'setOrderSchedule');
+            await setOrderSchedule({
+                orderId: order.id,
+                status: statusSelect.value,
+                scheduledAt: scheduledInput.value
+            });
+            saveButton.textContent = 'Saqlandi';
+        } catch (error) {
+            console.error('Zakaz muddati saqlanmadi:', error);
+            saveButton.textContent = 'Xatolik';
+        } finally {
+            window.setTimeout(function () {
+                saveButton.textContent = 'Saqlash';
+                saveButton.disabled = false;
+            }, 1800);
+        }
+    });
+    cell.appendChild(scheduledInput);
+
+    return { statusCell, scheduleCell: cell, saveCell: (() => {
+        const saveCell = document.createElement('td');
+        saveCell.appendChild(saveButton);
+        return saveCell;
+    })() };
+}
+
 function renderOrderRows(orders, target, emptyColspan) {
     target.replaceChildren();
     if (orders.length === 0) {
@@ -231,15 +308,29 @@ function renderOrderRows(orders, target, emptyColspan) {
             ? order.items.map(item => `${item.name} × ${item.quantity}`).join(', ')
             : '—';
         const total = `${new Intl.NumberFormat('uz-UZ').format(order.totalEstimate || 0)} so‘m`;
-        row.append(
-            createTableCell(order.id.slice(0, 8)),
-            createTableCell(order.name || '—'),
-            createTableCell(order.phone || '—'),
-            createTableCell(itemNames),
-            createTableCell(total),
-            createTableCell(order.status === 'new' ? 'Yangi' : order.status || '—'),
-            createTableCell(formatTimestamp(order.createdAt))
-        );
+        if (target.id === 'admin-orders-list') {
+            const scheduleControls = createOrderScheduleControls(order);
+            row.append(
+                createTableCell(order.id.slice(0, 8)),
+                createTableCell(order.name || '—'),
+                createTableCell(order.phone || '—'),
+                createTableCell(itemNames),
+                createTableCell(total),
+                createTableCell(formatDeadline(order)),
+                scheduleControls.statusCell,
+                scheduleControls.scheduleCell,
+                scheduleControls.saveCell
+            );
+        } else {
+            row.append(
+                createTableCell(order.id.slice(0, 8)),
+                createTableCell(order.name || '—'),
+                createTableCell(itemNames),
+                createTableCell(total),
+                createTableCell(order.status === 'new' ? 'Yangi' : order.status || '—'),
+                createTableCell(formatTimestamp(order.createdAt))
+            );
+        }
         target.appendChild(row);
     });
 }
@@ -284,7 +375,7 @@ function startAdminRecords() {
             });
             document.querySelector('#admin-order-count').textContent = String(adminOrders.length);
             renderOrderRows(adminOrders.slice(0, 5), document.querySelector('#admin-recent-orders'), 6);
-            renderOrderRows(adminOrders, document.querySelector('#admin-orders-list'), 7);
+            renderOrderRows(adminOrders, document.querySelector('#admin-orders-list'), 9);
             renderAdminUsers();
 
             const now = new Date();

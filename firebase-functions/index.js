@@ -18,6 +18,7 @@ admin.initializeApp();
 const db = admin.firestore();
 const telegramBotToken = defineSecret('TELEGRAM_BOT_TOKEN');
 const telegramGroupId = defineSecret('TELEGRAM_GROUP_ID');
+const telegramOrderGroupId = defineSecret('TELEGRAM_ORDER_GROUP_ID');
 const derivePasswordHash = promisify(scrypt);
 const blockedWordStems = ['fuck', 'shit', 'bitch', 'asshole', 'бля', 'сука', 'хуй', 'пизд', 'ебл', 'ебат', 'siktir'];
 const defaultNotificationSettings = {
@@ -137,14 +138,16 @@ async function sendTelegramNotification(snapshot) {
     const settings = await getNotificationSettings();
     if (!settings.telegramEnabled) return;
 
+    const notification = snapshot.data();
     const token = telegramBotToken.value();
-    const chatId = telegramGroupId.value();
+    const chatId = notification.type === 'newOrder'
+        ? telegramOrderGroupId.value()
+        : telegramGroupId.value();
     if (!token || !chatId) {
         logger.warn('Telegram bildirishnomasi yuborilmadi: Functions secret sozlanmagan.');
         return;
     }
 
-    const notification = snapshot.data();
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -453,6 +456,11 @@ exports.submitOrder = onCall(async request => {
     const email = getOptionalEmail(request, data.email);
     const phone = requireText(data.phone, 'Telefon', 40);
     const items = data.items;
+    const deadlineRequired = data.deadlineRequired === true;
+    const deadlineDate = typeof data.deadlineDate === 'string' ? data.deadlineDate.trim() : '';
+    if (deadlineRequired && !/^\d{4}-\d{2}-\d{2}$/.test(deadlineDate)) {
+        throw new HttpsError('invalid-argument', 'Kerakli sanani tanlang.');
+    }
 
     if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
         throw new HttpsError('invalid-argument', 'Savatda 1–30 ta mahsulot bo‘lishi kerak.');
@@ -484,11 +492,44 @@ exports.submitOrder = onCall(async request => {
         phone,
         items: normalizedItems,
         totalEstimate,
+        deadlineRequired,
+        deadlineDate: deadlineRequired ? deadlineDate : '',
         status: 'new',
         createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     return { success: true, id: orderRef.id };
+});
+
+exports.setOrderSchedule = onCall(async request => {
+    if (request.auth?.token?.email?.toLowerCase() !== 'imuhammadali747@gmail.com') {
+        throw new HttpsError('permission-denied', 'Faqat administrator buyurtma muddatini o‘zgartirishi mumkin.');
+    }
+
+    const data = request.data || {};
+    const orderId = requireText(data.orderId, 'Zakaz raqami', 120);
+    const status = typeof data.status === 'string' ? data.status : 'new';
+    const allowedStatuses = ['new', 'contacted', 'scheduled', 'completed', 'cancelled'];
+    if (!allowedStatuses.includes(status)) {
+        throw new HttpsError('invalid-argument', 'Zakaz holati noto‘g‘ri.');
+    }
+
+    const scheduledAtValue = typeof data.scheduledAt === 'string' ? data.scheduledAt.trim() : '';
+    if (!scheduledAtValue) {
+        throw new HttpsError('invalid-argument', 'Aniq sana-vaqtni tanlang.');
+    }
+    const scheduledAt = new Date(scheduledAtValue);
+    if (Number.isNaN(scheduledAt.getTime())) {
+        throw new HttpsError('invalid-argument', 'Sana-vaqt noto‘g‘ri.');
+    }
+
+    await db.collection('orders').doc(orderId).set({
+        status,
+        scheduledAt: admin.firestore.Timestamp.fromDate(scheduledAt),
+        scheduledAtUpdatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    return { success: true };
 });
 
 exports.onNewUser = functionsV1.auth.user().onCreate(async user => {
@@ -527,10 +568,13 @@ exports.onPhoneAccountRegistered = onDocumentCreated({
 exports.onNewOrder = onDocumentCreated({ document: 'orders/{orderId}', retry: true }, async event => {
     const order = event.data.data();
     const itemNames = order.items.map(item => `${item.name} × ${item.quantity}`).join(', ');
+    const deadline = order.deadlineRequired
+        ? ` · Kerakli sana: ${order.deadlineDate}`
+        : ' · Muddat kerak emas';
     await createNotification(
         'newOrder',
         'Yangi zakaz so‘rovi',
-        `${order.name} · ${order.phone} · ${itemNames} · Taxminiy summa: ${new Intl.NumberFormat('uz-UZ').format(order.totalEstimate)} so‘m`,
+        `${order.name} · ${order.phone} · ${itemNames}${deadline} · Taxminiy summa: ${new Intl.NumberFormat('uz-UZ').format(order.totalEstimate)} so‘m`,
         event.params.orderId
     );
 });
@@ -576,7 +620,7 @@ exports.onProductStockChanged = onDocumentUpdated({ document: 'products/{product
 exports.onNotificationCreated = onDocumentCreated({
     document: 'notifications/{notificationId}',
     retry: true,
-    secrets: [telegramBotToken, telegramGroupId]
+    secrets: [telegramBotToken, telegramGroupId, telegramOrderGroupId]
 }, async event => {
     await sendTelegramNotification(event.data);
 });

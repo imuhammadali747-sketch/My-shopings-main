@@ -22,10 +22,29 @@ function getFirebaseClient() {
 }
 
 let currentUser = null;
+let cartToast;
+let cartToastTimer;
 
 function setFormStatus(element, message, kind) {
     element.textContent = message;
     element.className = kind ? `${element.dataset.baseClass || element.className.split(' ')[0]} ${kind}` : element.dataset.baseClass || '';
+}
+
+function showCartToast(message) {
+    if (!cartToast) {
+        cartToast = document.createElement('div');
+        cartToast.className = 'cart-toast';
+        cartToast.setAttribute('role', 'status');
+        cartToast.setAttribute('aria-live', 'polite');
+        document.body.appendChild(cartToast);
+    }
+
+    window.clearTimeout(cartToastTimer);
+    cartToast.textContent = message;
+    cartToast.classList.add('is-visible');
+    cartToastTimer = window.setTimeout(function () {
+        cartToast.classList.remove('is-visible');
+    }, 3200);
 }
 
 function readCart() {
@@ -127,6 +146,30 @@ function buildCartDialog() {
         label.appendChild(input);
         form.appendChild(label);
     });
+    const deadlineToggleLabel = document.createElement('label');
+    deadlineToggleLabel.className = 'order-deadline-toggle';
+    const deadlineToggle = document.createElement('input');
+    deadlineToggle.type = 'checkbox';
+    deadlineToggle.name = 'deadlineRequired';
+    deadlineToggleLabel.append(deadlineToggle, document.createTextNode(' Muddat kerak'));
+    form.appendChild(deadlineToggleLabel);
+
+    const deadlineLabel = document.createElement('label');
+    deadlineLabel.className = 'order-deadline-field';
+    deadlineLabel.textContent = 'Kerakli sana';
+    const deadlineInput = document.createElement('input');
+    deadlineInput.name = 'deadlineDate';
+    deadlineInput.type = 'date';
+    deadlineInput.hidden = true;
+    deadlineLabel.appendChild(deadlineInput);
+    form.appendChild(deadlineLabel);
+
+    deadlineToggle.addEventListener('change', function () {
+        deadlineInput.hidden = !deadlineToggle.checked;
+        deadlineInput.required = deadlineToggle.checked;
+        if (!deadlineToggle.checked) deadlineInput.value = '';
+    });
+
     const submit = document.createElement('button');
     submit.className = 'btn-orange';
     submit.type = 'submit';
@@ -239,6 +282,7 @@ function addToCart(card) {
     if (saveCart(cart)) {
         cartUI.status.textContent = `${productName} savatga qo‘shildi.`;
         cartUI.status.className = 'cart-status is-success';
+        showCartToast(`${productName} savatga qo‘shildi.`);
         renderCart();
     } else {
         setFormStatus(cartUI.status, 'Savat saqlanmadi. Brauzer xotirasi sozlamalarini tekshiring.', 'is-error');
@@ -515,6 +559,10 @@ cartUI.form.addEventListener('submit', async function (event) {
             name: formData.get('name'),
             phone: formData.get('phone'),
             email: formData.get('email'),
+            deadlineRequired: formData.get('deadlineRequired') === 'on',
+            deadlineDate: formData.get('deadlineRequired') === 'on'
+                ? formData.get('deadlineDate')
+                : '',
             items: cart.map(function (item) {
                 return {
                     productId: item.id || item.productId,
