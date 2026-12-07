@@ -19,20 +19,21 @@ function jsonResponse(statusCode, body) {
 exports.handler = async function (event) {
     if (event.httpMethod === 'OPTIONS') return jsonResponse(204, {});
     if (event.httpMethod !== 'POST') {
-        return jsonResponse(405, { success: false, message: 'Зөвхөн POST хүсэлт зөвшөөрнө.' });
+        return jsonResponse(405, { success: false, message: 'Faqat POST so‘rovi qabul qilinadi.' });
     }
 
     try {
-        const authorization = event.headers.authorization || event.headers.Authorization || '';
+        const headers = event.headers || {};
+        const authorization = headers.authorization || headers.Authorization || '';
         const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
         if (!tokenMatch) {
-            return jsonResponse(401, { success: false, message: 'Нэвтрэх шаардлагатай.' });
+            return jsonResponse(401, { success: false, message: 'Admin hisobiga kiring.' });
         }
 
         const firebase = getFirebaseAdmin();
         const decodedToken = await firebase.auth().verifyIdToken(tokenMatch[1], true);
         if (decodedToken.email?.toLowerCase() !== ADMIN_EMAIL) {
-            return jsonResponse(403, { success: false, message: 'Зөвхөн админ өөрчилж болно.' });
+            return jsonResponse(403, { success: false, message: 'Faqat admin o‘zgartira oladi.' });
         }
 
         const data = JSON.parse(event.body || '{}');
@@ -41,13 +42,13 @@ exports.handler = async function (event) {
         const scheduledAt = typeof data.scheduledAt === 'string' ? new Date(data.scheduledAt) : null;
         if (!orderId || orderId.length > 120 || !ALLOWED_STATUSES.has(status) ||
             !scheduledAt || Number.isNaN(scheduledAt.getTime())) {
-            return jsonResponse(400, { success: false, message: 'Захиалгын дугаар, төлөв эсвэл огноо буруу байна.' });
+            return jsonResponse(400, { success: false, message: 'Buyurtma raqami, holati yoki sanasi noto‘g‘ri.' });
         }
 
         const orderRef = firebase.firestore().collection('orders').doc(orderId);
         const orderSnapshot = await orderRef.get();
         if (!orderSnapshot.exists) {
-            return jsonResponse(404, { success: false, message: 'Захиалга олдсонгүй.' });
+            return jsonResponse(404, { success: false, message: 'Buyurtma topilmadi.' });
         }
 
         await orderRef.update({
@@ -58,10 +59,10 @@ exports.handler = async function (event) {
 
         return jsonResponse(200, { success: true });
     } catch (error) {
-        console.error('Захиалгын хуваарь хадгалагдсангүй:', error);
+        console.error('Buyurtma vaqti saqlanmadi:', error);
         return jsonResponse(500, {
             success: false,
-            message: 'Хуваарь хадгалагдсангүй. Firebase service account тохиргоог шалгана уу.'
+            message: 'Sana-vaqt saqlanmadi. Firebase service account sozlamasini tekshiring.'
         });
     }
 };

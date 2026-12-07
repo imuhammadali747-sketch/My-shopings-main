@@ -265,7 +265,7 @@ function createOrderScheduleControls(order) {
         saveButton.disabled = true;
         try {
             const user = auth.currentUser;
-            if (!user) throw new Error('Admin hisobiga дахин нэвтэрнэ үү.');
+            if (!user) throw new Error('Admin hisobiga qayta kiring.');
             const token = await user.getIdToken();
             const response = await fetch('/.netlify/functions/set-order-schedule', {
                 method: 'POST',
