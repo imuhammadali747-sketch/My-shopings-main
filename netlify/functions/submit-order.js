@@ -49,7 +49,9 @@ async function applyRateLimit(firebase, db, senderKey) {
 
 async function sendOrderTelegram(order, orderId) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_ORDER_GROUP_ID;
+    const chatId = process.env.TELEGRAM_ORDER_GROUP_ID ||
+        process.env.TELEGRAM_CHAT_ID ||
+        process.env.TELEGRAM_GROUP_ID;
     if (!token || !chatId) {
         return { sent: false, message: 'Telegram bot token yoki buyurtma guruhi Netlify’da sozlanmagan.' };
     }
@@ -131,13 +133,10 @@ exports.handler = async function (event) {
             };
         });
 
-        const firebase = getFirebaseAdmin();
-        const db = firebase.firestore();
         const headers = event.headers || {};
         const clientIp = headers['x-nf-client-connection-ip'] ||
             headers['x-forwarded-for']?.split(',')[0]?.trim() ||
             'unknown';
-        await applyRateLimit(firebase, db, email ? `email:${email}` : `ip:${clientIp}`);
 
         const order = {
             name,
@@ -149,25 +148,44 @@ exports.handler = async function (event) {
             deadlineDate: deadlineRequired ? deadlineDate : '',
             status: 'new',
             source: 'netlify',
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: null
         };
-        const orderRef = await db.collection('orders').add(order);
+        let orderId = `LOCAL-${Date.now().toString(36).toUpper().slice(-8)}`;
+        let savedToFirebase = false;
+
+        try {
+            const firebase = getFirebaseAdmin();
+            const db = firebase.firestore();
+            await applyRateLimit(firebase, db, email ? `email:${email}` : `ip:${clientIp}`);
+            order.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+            const orderRef = await db.collection('orders').add(order);
+            orderId = orderRef.id;
+            savedToFirebase = true;
+        } catch (firebaseError) {
+            if (firebaseError.statusCode === 429) throw firebaseError;
+            console.error('Zakaz Firestorega saqlanmadi; Telegramga yuboriladi:', firebaseError.message);
+        }
 
         let telegramResult;
         try {
-            telegramResult = await sendOrderTelegram(order, orderRef.id);
+            telegramResult = await sendOrderTelegram(order, orderId);
         } catch (error) {
             console.error('Buyurtma Telegram xabari yuborilmadi:', error.message);
             telegramResult = { sent: false, message: 'Buyurtma saqlandi, ammo Telegram xabari yuborilmadi.' };
         }
 
         return jsonResponse(200, {
-            success: true,
-            id: orderRef.id,
+            success: telegramResult.sent || savedToFirebase,
+            id: orderId,
+            savedToFirebase,
             telegramSent: telegramResult.sent,
             message: telegramResult.sent
-                ? 'Buyurtma saqlandi va Telegram xabari yuborildi.'
-                : telegramResult.message
+                ? (savedToFirebase
+                    ? 'Buyurtma saqlandi va Telegram xabari yuborildi.'
+                    : 'Buyurtma Telegramga yuborildi.')
+                : (savedToFirebase
+                    ? 'Buyurtma saqlandi, ammo Telegram xabari yuborilmadi.'
+                    : 'Buyurtma Firebase bazasiga va Telegramga yuborilmadi.')
         });
     } catch (error) {
         console.error('Buyurtma saqlanmadi:', error);

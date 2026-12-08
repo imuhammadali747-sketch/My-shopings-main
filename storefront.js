@@ -481,6 +481,20 @@ function getContactEndpoint() {
     return '/.netlify/functions/contact';
 }
 
+function getOrderEndpoint() {
+    const { hostname, port, protocol } = window.location;
+    const host = hostname || 'localhost';
+    const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(host);
+
+    if (isLocalHost) {
+        if (port === '8888') return '/api/submit-order';
+        if (port === '3000') return '/api/submit-order';
+        return `${protocol}//${host}:3000/api/submit-order`;
+    }
+
+    return '/.netlify/functions/submit-order';
+}
+
 document.addEventListener('click', function (event) {
     if (event.target.closest('.header-cart')) {
         renderCart();
@@ -573,7 +587,7 @@ cartUI.form.addEventListener('submit', async function (event) {
                 };
             })
         };
-        const response = await fetch('/.netlify/functions/submit-order', {
+        const response = await fetch(getOrderEndpoint(), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(orderData)

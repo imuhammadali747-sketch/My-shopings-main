@@ -5,6 +5,7 @@ const nodemailer = require('nodemailer');
 const TelegramBot = require('node-telegram-bot-api');
 const axios = require('axios');
 const generateProductBack = require('./netlify/functions/_shared/generate-product-back');
+const submitOrderFunction = require('./netlify/functions/submit-order');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -67,6 +68,29 @@ app.post('/api/generate-product-back', async (req, res) => {
         });
     }
 });
+
+async function handleSubmitOrder(req, res) {
+    const result = await submitOrderFunction.handler({
+        httpMethod: req.method,
+        headers: req.headers,
+        body: JSON.stringify(req.body || {})
+    });
+
+    Object.entries(result.headers || {}).forEach(([name, value]) => {
+        res.setHeader(name, value);
+    });
+    res.status(result.statusCode).send(result.body);
+}
+
+app.options('/.netlify/functions/submit-order', (req, res) => {
+    res.status(204).set({
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type'
+    }).send();
+});
+
+app.post(['/.netlify/functions/submit-order', '/api/submit-order'], handleSubmitOrder);
 
 // Nodemailer transporter
 const transporter = nodemailer.createTransport({
