@@ -98,7 +98,7 @@ exports.handler = async (event, context) => {
         const telegramGroupId = telegramDestination === 'homepage'
             ? process.env.TELEGRAM_GROUP_ID
             : process.env.TELEGRAM_GROUP_ID_TWO;
-        const fullMessage = `Adminga yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
+        const fullMessage = `Mijozingizdan yangi xabar:\nIsm: ${contactName}\nEmail: ${contactEmail}${contactPhone ? `\nTelefon: ${contactPhone}` : ''}\nXabar: ${message.trim()}`;
 
         console.log('Yangi xabar qabul qilindi:');
         console.log(fullMessage);
