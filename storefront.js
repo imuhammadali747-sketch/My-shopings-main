@@ -6,12 +6,15 @@ function getFirebaseClient() {
         firebaseClientPromise = Promise.all([
             import('./firebase-client.js'),
             import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js')
-        ]).then(function ([client, authModule, functionsModule]) {
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js')
+        ]).then(function ([client, authModule, functionsModule, firestoreModule]) {
             return {
                 ...client,
                 onAuthStateChanged: authModule.onAuthStateChanged,
-                httpsCallable: functionsModule.httpsCallable
+                httpsCallable: functionsModule.httpsCallable,
+                doc: firestoreModule.doc,
+                onSnapshot: firestoreModule.onSnapshot
             };
         }).catch(function (error) {
             firebaseClientPromise = undefined;
@@ -80,6 +83,124 @@ function saveCart(cart) {
 function formatPrice(value) {
     return `${new Intl.NumberFormat('uz-UZ').format(value)} so‘m`;
 }
+
+const defaultProPlans = [
+    { id: 'free', name: 'FREE', price: 0, discount: 0, period: 'oyiga', badge: 'BEPUL', benefits: 'Har qanday xariddan oldin foydalanish\nMahsulot narxi 0% chegirma' },
+    { id: 'bronze', name: 'BRONZE', price: 19000, discount: 1, period: 'oyiga', badge: 'BRONZE', benefits: '1% mahsulot chegirmasi\nBronze mijozlar uchun maxsus narxlar' },
+    { id: 'silver', name: 'SILVER', price: 29000, discount: 2, period: 'oyiga', badge: 'SILVER', benefits: '2% mahsulot chegirmasi\nOraliq mijozlar uchun maxsus narxlar' },
+    { id: 'vip', name: 'VIP', price: 49000, discount: 3, period: 'oyiga', badge: 'VIP', benefits: '3% mahsulot chegirmasi\nVIP buyurtmalar uchun ustuvor xizmat' },
+    { id: 'gold', name: 'GOLD', price: 59000, discount: 4, period: 'oyiga', badge: 'TOP', featured: true, benefits: '4% mahsulot chegirmasi\nEng ko‘p tanlanadigan tarif\nShaxsiy menejer va ustuvor yetkazish' }
+];
+const proPlansCacheKey = 'yaxshi-niyat-pro-plans';
+
+function readCachedProPlans() {
+    try {
+        return JSON.parse(localStorage.getItem(proPlansCacheKey) || 'null');
+    } catch (error) {
+        console.warn('Pro tarif keshini o‘qib bo‘lmadi:', error);
+        return null;
+    }
+}
+
+function saveCachedProPlans(settings) {
+    try {
+        localStorage.setItem(proPlansCacheKey, JSON.stringify(settings));
+    } catch (error) {
+        console.warn('Pro tarif keshini saqlab bo‘lmadi:', error);
+    }
+}
+
+function renderProPlans(settings) {
+    const grid = document.querySelector('#pro-plans-grid');
+    const title = document.querySelector('#pro-plans-title');
+    const description = document.querySelector('#pro-plans-description');
+    if (!grid) return;
+
+    title.textContent = settings?.title || 'YAXSHI NIYAT PRO';
+    description.textContent = settings?.description || 'O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.';
+    grid.replaceChildren();
+
+    const suppliedPlans = Array.isArray(settings?.plans) ? settings.plans : [];
+    const plans = suppliedPlans.length >= 5
+        ? defaultProPlans.map(function (fallback) {
+            const saved = suppliedPlans.find(function (plan) {
+                return plan.id === fallback.id;
+            });
+            if (!saved) return fallback;
+            const badge = fallback.id === 'gold' && ['ASOSIY · POPULAR', 'POPULAR'].includes(saved.badge)
+                ? fallback.badge
+                : saved.badge;
+            return { ...fallback, ...saved, badge, featured: fallback.id === 'gold' };
+        })
+        : defaultProPlans;
+    plans.forEach(function (plan) {
+        const card = document.createElement('article');
+        card.className = `pro-plan-card${plan.featured || plan.id === 'gold' ? ' pro-plan-featured' : ''}${plan.id === 'silver' ? ' pro-plan-silver' : ''}`;
+        if (plan.featured || plan.id === 'gold') card.classList.add('pro-plan-gold');
+        if (plan.id === 'vip') card.classList.add('pro-plan-vip');
+        if (plan.id === 'bronze') card.classList.add('pro-plan-bronze');
+
+        const heading = document.createElement('div');
+        heading.className = 'pro-plan-card-heading';
+        const name = document.createElement('h3');
+        name.textContent = plan.name || 'Tarif';
+        const badge = document.createElement('span');
+        badge.className = 'pro-plan-badge';
+        badge.textContent = plan.badge || '';
+        heading.append(name, badge);
+
+        const price = document.createElement('p');
+        price.className = 'pro-plan-price';
+        const amount = document.createElement('strong');
+        amount.textContent = `${formatPrice(plan.price || 0).replace(' so‘m', '')} so‘m`;
+        const period = document.createElement('span');
+        period.textContent = ` / ${plan.period || 'oyiga'}`;
+        price.append(amount, period);
+
+        const discount = document.createElement('p');
+        discount.className = 'pro-plan-discount';
+        discount.textContent = `${Number(plan.discount) || 0}% chegirma`;
+
+        const benefits = document.createElement('ul');
+        benefits.className = 'pro-plan-benefits';
+        String(plan.benefits || '').split('\n').filter(Boolean).forEach(function (benefit) {
+            const item = document.createElement('li');
+            item.textContent = benefit.trim();
+            benefits.appendChild(item);
+        });
+
+        card.append(heading, price, discount);
+        card.appendChild(benefits);
+
+        const button = document.createElement('a');
+        button.className = 'pro-plan-button';
+        button.href = './Bog\'lanish/bog\'lanish.html';
+        button.innerHTML = 'Tarifni sotib olish <span aria-hidden="true">›</span>';
+        card.appendChild(button);
+
+        grid.appendChild(card);
+    });
+}
+
+renderProPlans(readCachedProPlans());
+
+getFirebaseClient().then(function (client) {
+    client.onSnapshot(
+        client.doc(client.db, 'siteSettings', 'proPlans'),
+        function (snapshot) {
+            const settings = snapshot.exists() ? snapshot.data() : null;
+            saveCachedProPlans(settings);
+            renderProPlans(settings);
+        },
+        function (error) {
+            console.error('Pro tariflar yuklanmadi:', error);
+            renderProPlans(null);
+        }
+    );
+}).catch(function (error) {
+    console.error('Pro tariflar Firebase orqali yuklanmadi:', error);
+    renderProPlans(null);
+});
 
 function getProfileValue(field) {
     if (!currentUser) return '';

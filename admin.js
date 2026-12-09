@@ -1,5 +1,5 @@
 import { auth, db } from './firebase-client.js';
-import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
     collection,
     doc,
@@ -517,6 +517,224 @@ notificationFilter.addEventListener('change', renderNotifications);
 document.querySelector('#save-notification-settings').addEventListener('click', saveNotificationSettings);
 document.querySelector('#mark-all-notifications-read').addEventListener('click', markAllNotificationsRead);
 
+const defaultProPlans = [
+    { id: 'free', name: 'FREE', price: 0, discount: 0, period: 'oyiga', badge: 'BEPUL', featured: false, benefits: 'Har qanday xariddan oldin foydalanish\nMahsulot narxi 0% chegirma' },
+    { id: 'bronze', name: 'BRONZE', price: 19000, discount: 1, period: 'oyiga', badge: 'BRONZE', featured: false, benefits: '1% mahsulot chegirmasi\nBronze mijozlar uchun maxsus narxlar' },
+    { id: 'silver', name: 'SILVER', price: 29000, discount: 2, period: 'oyiga', badge: 'SILVER', featured: false, benefits: '2% mahsulot chegirmasi\nOraliq mijozlar uchun maxsus narxlar' },
+    { id: 'vip', name: 'VIP', price: 49000, discount: 3, period: 'oyiga', badge: 'VIP', featured: false, benefits: '3% mahsulot chegirmasi\nVIP buyurtmalar uchun ustuvor xizmat' },
+    { id: 'gold', name: 'GOLD', price: 59000, discount: 4, period: 'oyiga', badge: 'TOP', featured: true, benefits: '4% mahsulot chegirmasi\nEng ko‘p tanlanadigan tarif\nShaxsiy menejer va ustuvor yetkazish' }
+];
+let currentProPlans = defaultProPlans.map(function (plan) { return { ...plan }; });
+
+function normalizeProPlans(plans) {
+    const supplied = Array.isArray(plans) ? plans : [];
+    if (supplied.length < 5) return defaultProPlans.map(function (plan) {
+        return { ...plan };
+    });
+    return defaultProPlans.map(function (fallback) {
+        const saved = supplied.find(function (plan) { return plan.id === fallback.id; });
+        if (!saved) return fallback;
+        const badge = fallback.id === 'gold' && ['ASOSIY · POPULAR', 'POPULAR'].includes(saved.badge)
+            ? fallback.badge
+            : saved.badge;
+        return { ...fallback, ...saved, badge, featured: fallback.id === 'gold' };
+    });
+}
+
+function renderProPlanEditors(plans) {
+    const container = document.querySelector('#pro-plan-editors');
+    container.replaceChildren();
+
+    plans.forEach(function (plan, index) {
+        const editor = document.createElement('article');
+        editor.className = 'pro-plan-editor';
+        editor.dataset.planId = plan.id;
+
+        const edit = document.createElement('div');
+        edit.className = 'pro-plan-edit-fields';
+        const fields = [
+            ['name', 'Tarif nomi', plan.name, 'text'],
+            ['price', 'Narxi (so‘m / oy)', plan.price, 'number'],
+            ['discount', 'Chegirma (%)', plan.discount, 'number'],
+            ['period', 'Davr yozuvi', plan.period, 'text'],
+            ['badge', 'Yorliq', plan.badge, 'text']
+        ];
+
+        fields.forEach(function ([key, labelText, value, type]) {
+            const label = document.createElement('label');
+            label.textContent = labelText;
+            const input = document.createElement('input');
+            input.type = type;
+            input.dataset.planField = key;
+            input.value = String(value ?? '');
+            if (type === 'number') {
+                input.min = '0';
+                input.step = key === 'discount' ? '1' : '1000';
+            }
+            label.appendChild(input);
+            edit.appendChild(label);
+        });
+
+        const benefitsLabel = document.createElement('div');
+        benefitsLabel.className = 'pro-benefits-field';
+        const benefitsTitle = document.createElement('strong');
+        benefitsTitle.textContent = 'Tarif foydalari';
+        const benefitRows = document.createElement('div');
+        benefitRows.className = 'pro-benefit-rows';
+        const addBenefitButton = document.createElement('button');
+        addBenefitButton.type = 'button';
+        addBenefitButton.className = 'pro-benefit-add';
+        addBenefitButton.textContent = '+ Foyda qo‘shish';
+        benefitsLabel.append(benefitsTitle, benefitRows, addBenefitButton);
+
+        function getBenefitValues() {
+            return Array.from(benefitRows.querySelectorAll('[data-plan-benefit]'))
+                .map(function (input) { return input.value.trim(); });
+        }
+
+        function addBenefitRow(value) {
+            const row = document.createElement('div');
+            row.className = 'pro-benefit-row';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.maxLength = 120;
+            input.dataset.planBenefit = 'true';
+            input.value = value || '';
+            input.placeholder = 'Tarif foydasini kiriting';
+            input.addEventListener('input', updateActionVisibility);
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'pro-benefit-remove';
+            removeButton.setAttribute('aria-label', 'Foydani olib tashlash');
+            removeButton.textContent = '×';
+            removeButton.addEventListener('click', function () {
+                row.remove();
+                updateActionVisibility();
+            });
+            row.append(input, removeButton);
+            benefitRows.appendChild(row);
+        }
+
+        function renderBenefitRows(values) {
+            benefitRows.replaceChildren();
+            values.forEach(addBenefitRow);
+        }
+
+        const initialBenefits = String(plan.benefits || '').split('\n').filter(Boolean);
+        renderBenefitRows(initialBenefits);
+        addBenefitButton.addEventListener('click', function () {
+            addBenefitRow('');
+            updateActionVisibility();
+        });
+        edit.appendChild(benefitsLabel);
+
+        const actions = document.createElement('div');
+        actions.className = 'pro-plan-card-actions';
+        const cancelButton = document.createElement('button');
+        cancelButton.type = 'button';
+        cancelButton.className = 'pro-plan-cancel-button';
+        cancelButton.textContent = 'Bekor qilish';
+        cancelButton.hidden = true;
+        const saveButton = document.createElement('button');
+        saveButton.type = 'button';
+        saveButton.className = 'pro-plan-save-button';
+        saveButton.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Saqlash';
+        saveButton.hidden = true;
+
+        const inputs = Array.from(edit.querySelectorAll('[data-plan-field]'));
+        const originalValues = new Map(inputs.map(function (input) {
+            return [input.dataset.planField, input.value];
+        }));
+        let originalBenefits = getBenefitValues();
+        function updateActionVisibility() {
+            const hasChanges = inputs.some(function (input) {
+                return input.value !== originalValues.get(input.dataset.planField);
+            }) || JSON.stringify(getBenefitValues()) !== JSON.stringify(originalBenefits);
+            saveButton.hidden = !hasChanges;
+            cancelButton.hidden = !hasChanges;
+        }
+        inputs.forEach(function (input) {
+            input.addEventListener('input', updateActionVisibility);
+            input.addEventListener('change', updateActionVisibility);
+        });
+        cancelButton.addEventListener('click', function () {
+            inputs.forEach(function (input) {
+                input.value = originalValues.get(input.dataset.planField);
+            });
+            renderBenefitRows(originalBenefits);
+            updateActionVisibility();
+        });
+        saveButton.addEventListener('click', async function () {
+            const status = document.querySelector('#pro-settings-status');
+            const getValue = function (field) {
+                return editor.querySelector(`[data-plan-field="${field}"]`).value.trim();
+            };
+            const updatedPlan = {
+                id: plan.id,
+                name: getValue('name') || plan.name,
+                price: Math.max(0, Number(getValue('price')) || 0),
+                discount: Math.max(0, Number(getValue('discount')) || 0),
+                period: getValue('period') || 'oyiga',
+                badge: getValue('badge'),
+                featured: plan.id === 'gold',
+                benefits: getBenefitValues().filter(Boolean).join('\n')
+            };
+
+            saveButton.disabled = true;
+            cancelButton.disabled = true;
+            status.textContent = `${updatedPlan.name} tarifi saqlanmoqda...`;
+            status.classList.remove('is-error');
+            try {
+                const updatedPlans = currentProPlans.map(function (item) {
+                    return item.id === updatedPlan.id ? updatedPlan : item;
+                });
+                await setDoc(doc(db, 'siteSettings', 'proPlans'), {
+                    plans: updatedPlans
+                }, { merge: true });
+                currentProPlans = updatedPlans;
+                status.textContent = `${updatedPlan.name} tarifi saqlandi.`;
+                originalValues.clear();
+                inputs.forEach(function (input) {
+                    originalValues.set(input.dataset.planField, input.value);
+                });
+                originalBenefits = getBenefitValues();
+                updateActionVisibility();
+                saveButton.disabled = false;
+                cancelButton.disabled = false;
+            } catch (error) {
+                console.error('Tarif saqlanmadi:', error);
+                status.textContent = 'Tarifni saqlab bo‘lmadi.';
+                status.classList.add('is-error');
+                saveButton.disabled = false;
+                cancelButton.disabled = false;
+            }
+        });
+        actions.append(saveButton, cancelButton);
+
+        editor.append(edit, actions);
+        container.appendChild(editor);
+    });
+}
+
+async function loadProSettings() {
+    const status = document.querySelector('#pro-settings-status');
+    status.textContent = 'Tarif sozlamalari yuklanmoqda...';
+    try {
+        const snapshot = await getDoc(doc(db, 'siteSettings', 'proPlans'));
+        const data = snapshot.exists() ? snapshot.data() : {};
+        currentProPlans = normalizeProPlans(data.plans);
+        renderProPlanEditors(currentProPlans);
+        status.textContent = '';
+    } catch (error) {
+        console.error('Pro tarif sozlamalari yuklanmadi:', error);
+        currentProPlans = defaultProPlans.map(function (plan) { return { ...plan }; });
+        renderProPlanEditors(currentProPlans);
+        status.textContent = 'Sozlamalarni yuklab bo‘lmadi. Standart tariflar ko‘rsatildi.';
+        status.classList.add('is-error');
+    }
+}
+
 onAuthStateChanged(auth, function (user) {
     if (user?.email?.toLowerCase() === adminEmail) {
         adminUserName.textContent = user.displayName || user.email.split('@')[0];
@@ -526,6 +744,7 @@ onAuthStateChanged(auth, function (user) {
         startAdminNotifications();
         startAdminRecords();
         startAdminRatings();
+        loadProSettings();
         return;
     }
 
@@ -547,7 +766,6 @@ onAuthStateChanged(auth, function (user) {
     `;
 });
 
-document.querySelector('#admin-logout').addEventListener('click', async function () {
-    await signOut(auth);
-    window.location.href = './index.html';
+document.querySelector('#admin-logout').addEventListener('click', function () {
+    window.location.assign('./index.html');
 });

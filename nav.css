@@ -152,6 +152,12 @@ nav .nav-menu li a:hover {
     color: #ffb366;
 }
 
+nav .nav-menu li a i,
+nav ul li a i {
+    margin-right: 7px;
+    font-size: 0.9em;
+}
+
 nav .boglanishlar {
     border-radius: 8px;
     border: none;
@@ -397,6 +403,7 @@ nav .nav-menu li:nth-child(2) a::before {
 }
 
 nav .nav-menu li:nth-child(3) a::before {
+    display: none;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.7 6.3 3 3M4 20l8.4-8.4M15 5a5 5 0 0 0 6 6l-4 4-6-6 4-4Z'/%3E%3Cpath d='m3 17 4 4 2-2-4-4-2 2Z'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.7 6.3 3 3M4 20l8.4-8.4M15 5a5 5 0 0 0 6 6l-4 4-6-6 4-4Z'/%3E%3Cpath d='m3 17 4 4 2-2-4-4-2 2Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -1091,6 +1098,16 @@ html.dark-mode .account-menu-item-chevron {
     height: 27px;
 }
 
+.header-notifications:hover {
+    color: #ffb366;
+}
+
+.header-notifications:focus-visible {
+    outline: 2px solid #ff9a3d;
+    outline-offset: 3px;
+    border-radius: 8px;
+}
+
 .cart-count {
     position: absolute;
     top: 0;
@@ -1675,6 +1692,16 @@ html.dark-mode .account-menu-item-chevron {
     display: none;
 }
 
+@media (max-width: 2000px) {
+    nav.has-admin-account .brand-group h1 {
+        display: none;
+    }
+
+    nav.has-admin-account .brand-group {
+        gap: 0;
+    }
+}
+
 @media (max-width: 1100px) {
     nav {
         height: 72px;
@@ -1761,6 +1788,13 @@ html.dark-mode .account-menu-item-chevron {
         height: 40px;
     }
 
+    .header-notifications {
+        order: 2;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+    }
+
     .header-search-form {
         display: none;
         position: absolute;
@@ -1805,6 +1839,7 @@ html.dark-mode .account-menu-item-chevron {
     }
 
     .user-account {
+        order: 3;
         width: 54px;
         height: 40px;
     }
@@ -1912,6 +1947,11 @@ html.dark-mode .account-menu-item-chevron {
         flex: 0 0 36px;
         width: 36px;
         height: 36px;
+    }
+
+    .header-notifications {
+        flex-basis: 32px;
+        width: 32px;
     }
 
     .user-account {

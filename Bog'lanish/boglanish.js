@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const status = document.getElementById('form-status');
     const submitButton = form.querySelector('button[type="submit"]');
     const draftKey = 'contact-form-draft';
+    const nameField = form.elements.name;
     const emailField = form.elements.email;
     const emailFieldContainer = document.getElementById('contact-email-field');
     const profilePhoneDisplay = document.getElementById('contact-profile-phone');
@@ -44,20 +45,38 @@ document.addEventListener('DOMContentLoaded', function () {
     const draftFields = ['name', 'email', 'phone', 'message'];
     let accountEmail = '';
     let signedInUser = null;
+    let appliedProfileName = '';
 
     function getContactProfileId(user) {
         return user ? user.uid || user.email : 'guest';
     }
 
-    function getContactProfilePhone(user) {
-        let profile = null;
+    function getContactProfile(user) {
         try {
-            profile = JSON.parse(localStorage.getItem(`site-profile-${getContactProfileId(user)}`) || 'null');
+            return JSON.parse(localStorage.getItem(`site-profile-${getContactProfileId(user)}`) || 'null');
         } catch (error) {
-            console.warn('Profil telefon raqamini o‘qib bo‘lmadi:', error);
+            console.warn('Profil ma’lumotini o‘qib bo‘lmadi:', error);
+            return null;
         }
+    }
 
-        return typeof profile?.phone === 'string' ? profile.phone.trim() : '';
+    function getContactProfileName(user) {
+        const profileName = getContactProfile(user)?.name;
+        if (typeof profileName === 'string' && profileName.trim()) return profileName.trim();
+        return typeof user?.displayName === 'string' ? user.displayName.trim() : '';
+    }
+
+    function getContactProfilePhone(user) {
+        const profilePhone = getContactProfile(user)?.phone;
+        return typeof profilePhone === 'string' ? profilePhone.trim() : '';
+    }
+
+    function updateContactName() {
+        const profileName = getContactProfileName(signedInUser);
+        if (!nameField.value.trim() || nameField.value === appliedProfileName) {
+            nameField.value = profileName;
+        }
+        appliedProfileName = profileName;
     }
 
     function updatePhoneControls() {
@@ -78,6 +97,8 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('site-profile-updated', function (event) {
         if (event.detail?.profileId === getContactProfileId(signedInUser)) {
             updatePhoneControls();
+            updateContactName();
+            saveDraft();
         }
     });
 
@@ -114,7 +135,9 @@ document.addEventListener('DOMContentLoaded', function () {
     getSignedInUser().then(function (user) {
         signedInUser = user;
         accountEmail = user?.email?.trim() || '';
+        updateContactName();
         updatePhoneControls();
+        saveDraft();
         if (emailField && accountEmail) {
             emailField.value = accountEmail;
             emailField.required = false;
@@ -126,7 +149,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }).catch(function (error) {
         console.warn('Hisob emaili olinmadi; emailni qo‘lda kiritishingiz mumkin:', error);
+        updateContactName();
         updatePhoneControls();
+        saveDraft();
     });
 
     function getContactEndpoint() {

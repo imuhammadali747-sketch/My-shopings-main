@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin panel | Yaxshi Niyat</title>
+    <link rel="icon" type="image/png" href="./kerakli dokument/logo.png">
+    <link rel="shortcut icon" type="image/png" href="./kerakli dokument/logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="./admin.css">
 </head>
@@ -19,6 +21,7 @@
                 <button type="button" data-admin-section="ratings" data-admin-icon="fa-star"> <i class="fa-solid fa-star" aria-hidden="true"></i>Reyting statistikasi</button>
                 <button type="button" data-admin-section="orders" data-admin-icon="fa-box"> <i class="fa-solid fa-box" aria-hidden="true"></i>Zakazlar ro‘yxati</button>
                 <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
+                <button type="button" data-admin-section="pro" data-admin-icon="fa-crown"> <i class="fa-solid fa-crown" aria-hidden="true"></i>Pro sahifa sozlamasi</button>
                 <button type="button" data-admin-section="system" data-admin-icon="fa-gear"> <i class="fa-solid fa-gear" aria-hidden="true"></i>Tizim boshqaruvi</button>
             </nav>
             <section class="admin-user-panel" aria-label="Admin foydalanuvchisi">
@@ -31,7 +34,7 @@
                 </div>
                 <button class="admin-logout" id="admin-logout" type="button">
                     <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-                    Chiqish
+                    Bosh sahifaga chiqish
                 </button>
             </section>
         </aside>
@@ -134,6 +137,17 @@
                                 <tbody id="admin-users-list"><tr><td class="table-empty" colspan="4">Hozircha foydalanuvchilar yo‘q.</td></tr></tbody>
                             </table>
                         </div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="pro" aria-labelledby="pro-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="pro-title"><i class="fa-solid fa-crown" aria-hidden="true"></i> Pro sahifa sozlamasi</h2>
+                        <p>Tarif nomlari, narxi, chegirmasi va foydalarini boshqaring</p>
+                    </div>
+                    <section class="admin-panel pro-settings-panel">
+                        <div class="pro-plan-editors" id="pro-plan-editors"></div>
+                        <p class="notification-status" id="pro-settings-status" role="status" aria-live="polite"></p>
                     </section>
                 </section>
 

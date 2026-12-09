@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yaxshi Niyat Stroy House</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="./nav.css">
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./storefront.css">
@@ -17,7 +18,7 @@
 </head>
 
 
-<body>
+<body id="top">
     <header>
         <nav>
             <div class="brand-group">
@@ -27,7 +28,7 @@
             <ul class="nav-menu" id="navMenu">
                 <li><a href="./index.html">Bosh sahifa</a></li>
                 <li><a href="./Mahsulotlar/mahsulotlar.html">Mahsulotlar</a></li>
-                <li><a href="./Xizmatlar/xizmatlar.html">Xizmatlar</a></li>
+                <li><a href="./Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Xizmatlar</a></li>
                 <li><a href="./Biz haqimizda/bizhaqimizda.html">Biz haqimizda</a></li>
                 <li class="boglanishlar"><a href="./Bog'lanish/bog'lanish.html">Bog'lanish</a></li>
             </ul>
@@ -49,6 +50,9 @@
                 <button class="header-icon header-cart" type="button" aria-label="Savat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
                     <span class="cart-count" hidden>0</span>
+                </button>
+                <button class="header-icon header-notifications" type="button" aria-label="Bildirishnomalar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
                 </button>
                 <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
                     <svg class="user-account-avatar" viewBox="0 0 40 40" aria-hidden="true">
@@ -149,6 +153,53 @@
             <p class="global-message-status" id="global-message-status" role="status" aria-live="polite"></p>
         </form>
     </section>
+
+    <section class="pro-plans-section" aria-labelledby="pro-plans-title">
+        <div class="pro-plans-heading">
+            <h2 id="pro-plans-title">YAXSHI NIYAT PRO</h2>
+            <p id="pro-plans-description">O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.</p>
+        </div>
+        <div class="pro-plans-grid" id="pro-plans-grid"></div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="site-footer-main">
+            <section class="site-footer-brand" aria-label="Yaxshi Niyat haqida">
+                <a class="site-footer-logo" href="./index.html">
+                    <img src="./kerakli dokument/logo.png" alt="">
+                    <span>Yaxshi Niyat<small>Stroy House</small></span>
+                </a>
+                <p>Qurilish va ta’mirlash uchun sifatli materiallar, foydali maslahat va ishonchli xizmat.</p>
+            </section>
+
+            <nav class="site-footer-links" aria-label="Footer sahifa havolalari">
+                <h2>Sahifalar</h2>
+                <a href="./Mahsulotlar/mahsulotlar.html"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Mahsulotlar</a>
+                <a href="./Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Xizmatlar</a>
+                <a href="./Biz haqimizda/bizhaqimizda.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Biz haqimizda</a>
+                <a href="./Bog'lanish/bog'lanish.html"><i class="fa-solid fa-address-book" aria-hidden="true"></i> Bog‘lanish</a>
+            </nav>
+
+            <section class="site-footer-contact" aria-label="Aloqa ma’lumotlari">
+                <h2>Biz bilan bog‘laning</h2>
+                <a href="tel:+998911847777"><i class="fa-solid fa-phone" aria-hidden="true"></i> +998 91 184 77 77</a>
+                <a href="mailto:info@qurilish.uz"><i class="fa-solid fa-envelope" aria-hidden="true"></i> info@qurilish.uz</a>
+                <a href="./Bog'lanish/bog'lanish.html#branches"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan shahri · 5 ta filial</a>
+            </section>
+
+            <section class="site-footer-social" aria-label="Ijtimoiy tarmoqlar">
+                <h2>Bizni kuzating</h2>
+                <a href="https://t.me/yaxshi_niyat_stroy_house" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Telegram</a>
+                <a href="https://instagram.com/qurilish.uz" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram" aria-hidden="true"></i> Instagram</a>
+                <a href="https://www.youtube.com/@yaxshiniyatstroyhouse2017" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-youtube" aria-hidden="true"></i> YouTube</a>
+                <a class="site-footer-contact-button" href="./Bog'lanish/bog'lanish.html"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Savol yuborish</a>
+            </section>
+        </div>
+        <div class="site-footer-bottom">
+            <p>© 2026 Yaxshi Niyat Stroy House. Barcha huquqlar himoyalangan.</p>
+            <a href="#top">Yuqoriga qaytish <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
+        </div>
+    </footer>
 
     <script src="./scroll-reveal.js" defer></script>
     <script type="module" src="./storefront.js"></script>

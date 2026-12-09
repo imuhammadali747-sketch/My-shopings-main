@@ -510,6 +510,154 @@ th {
     color: #8994a8;
 }
 
+.pro-settings-panel {
+    display: grid;
+    gap: 16px;
+}
+
+.pro-plan-editor label {
+    display: grid;
+    gap: 7px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pro-plan-editor input,
+.pro-plan-editor textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.pro-plan-editor textarea {
+    resize: vertical;
+}
+
+.pro-plan-editors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.pro-plan-editor {
+    display: grid;
+    align-content: start;
+    grid-template-rows: 1fr auto;
+    gap: 12px;
+    min-height: 440px;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid #e6ebf2;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(20, 34, 66, 0.05);
+}
+
+.pro-plan-edit-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.pro-plan-edit-fields .pro-benefits-field {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 8px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pro-benefit-rows {
+    display: grid;
+    gap: 7px;
+}
+
+.pro-benefit-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pro-benefit-row input {
+    min-width: 0;
+}
+
+.pro-benefit-remove,
+.pro-benefit-add {
+    min-height: 34px;
+    border-radius: 7px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pro-benefit-remove {
+    flex: 0 0 34px;
+    width: 34px;
+    padding: 0;
+    border: 1px solid #f0c5c0;
+    color: #b42318;
+    background: #fff8f7;
+    font-size: 20px;
+}
+
+.pro-benefit-add {
+    justify-self: start;
+    padding: 0 10px;
+    border: 1px dashed #cbd5e1;
+    color: #46536a;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pro-benefit-add:hover {
+    border-color: #e85d04;
+    color: #e85d04;
+}
+
+.pro-plan-edit-fields .pro-benefits-field > strong {
+    font-size: 12px;
+}
+
+.pro-plan-card-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.pro-plan-cancel-button,
+.pro-plan-save-button {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.pro-plan-cancel-button {
+    border: 1px solid #d6deea;
+    color: #46536a;
+    background: #fff;
+}
+
+.pro-plan-save-button {
+    border: 1px solid #16a34a;
+    color: #fff;
+    background: #16a34a;
+}
+
+.pro-plan-cancel-button[hidden],
+.pro-plan-save-button[hidden] {
+    display: none;
+}
+
 .notification-save,
 .notification-mark-all,
 .notification-item button {
@@ -649,6 +797,10 @@ th {
     .system-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .pro-plan-editors {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 720px) {
@@ -707,11 +859,19 @@ th {
         align-items: flex-start;
         flex-direction: column;
     }
+
+    .pro-plan-editors {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 480px) {
     .metric-grid,
     .system-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pro-plan-editor {
         grid-template-columns: 1fr;
     }
 

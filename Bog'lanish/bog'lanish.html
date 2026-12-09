@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yaxshi Niyat Stroy House</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="../nav.css">
     <link rel="stylesheet" href="./bog'lanish.css">
     <link rel="stylesheet" href="../scroll-reveal.css">
@@ -36,7 +37,7 @@
                 </li>
 
                 <li>
-                    <a href="../Xizmatlar/xizmatlar.html">Xizmatlar</a>
+                    <a href="../Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Xizmatlar</a>
                 </li>
 
                 <li>
@@ -67,6 +68,9 @@
                 <button class="header-icon header-cart" type="button" aria-label="Savat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
                     <span class="cart-count" hidden>0</span>
+                </button>
+                <button class="header-icon header-notifications" type="button" aria-label="Bildirishnomalar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
                 </button>
                 <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
                     <svg class="user-account-avatar" viewBox="0 0 40 40" aria-hidden="true">
@@ -138,7 +142,7 @@
                 <div id="contact-email-field">
                     <label for="contact-email">Email manzilingiz</label>
                     <input id="contact-email" type="email" name="email" autocomplete="email" placeholder="email@example.com" required>
-                    <small class="optional-note">Hisobga kirsangiz, emailingiz avtomatik to‘ldiriladi. Mehmon bo‘lsangiz, email manzilingizni kiriting.</small>
+                    <small class="optional-note">Hisobga kirsangiz, profilingizdagi ism va emailingiz avtomatik to‘ldiriladi. Mehmon bo‘lsangiz, ismingiz va emailingizni kiriting.</small>
                 </div>
 
                 <div class="profile-phone-display" aria-live="polite">
@@ -166,7 +170,7 @@
 
     </div>
 
-    <div class="container" style="margin-top: 60px;">
+    <div class="container" id="branches" style="margin-top: 60px; scroll-margin-top: 20px;">
         <div class="left" style="width: 100%; display: flex; gap: 20px; flex-wrap: wrap;">
             <div class="card" style="flex: 1; min-width: 200px;">
                 <h3>1-Fiali</h3>

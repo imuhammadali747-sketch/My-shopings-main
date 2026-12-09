@@ -727,6 +727,7 @@ document.addEventListener('DOMContentLoaded', function () {
         function updateAccountUI(user) {
             currentUser = user;
             const isAdmin = Boolean(user && user.email?.toLowerCase() === 'imuhammadali747@gmail.com');
+            button.closest('nav')?.classList.toggle('has-admin-account', isAdmin);
             adminButton.hidden = !isAdmin;
             adminMenuItem.hidden = !isAdmin;
             const profile = getStoredProfile(user);
@@ -780,6 +781,15 @@ document.addEventListener('DOMContentLoaded', function () {
             authDialog.querySelector('.auth-tab' + (mode === 'register' ? ':last-child' : ':first-child')).click();
             authDialog.showModal();
         }
+
+        const notificationButton = headerActions?.querySelector('.header-notifications');
+        notificationButton?.addEventListener('click', function () {
+            if (!currentUser) {
+                openAuthDialog('login');
+                return;
+            }
+            showAccountToast('Yangi bildirishnomalar yo‘q.');
+        });
 
         menu.querySelector('.account-menu-close').addEventListener('click', closeMenu);
         authDialog.addEventListener('close', function () {
