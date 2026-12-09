@@ -112,17 +112,23 @@ body {
     color: #1a3a52;
 }
 
-.profile-phone-toggle {
+#contact-form .profile-phone-toggle {
     display: flex;
     align-items: center;
     gap: 9px;
+    cursor: pointer;
 }
 
-.profile-phone-toggle input {
+#contact-form .profile-phone-toggle input {
     position: absolute;
     width: 1px;
     height: 1px;
     padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
     opacity: 0;
 }
 
