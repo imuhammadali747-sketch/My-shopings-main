@@ -56,6 +56,23 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /proPayments/{paymentId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == resource.data.uid);
+      allow write: if false;
+    }
+
+    match /proPaymentLocks/{userId} {
+      allow read, write: if false;
+    }
+
+    match /clickTransactions/{transactionId} {
+      allow read, write: if false;
+    }
+
+    match /proPaymentCounters/{counterId} {
+      allow read, write: if false;
+    }
+
     match /phoneCredentials/{phoneHash} {
       allow read, write: if false;
     }
@@ -68,6 +85,11 @@ service cloud.firestore {
     match /globalMessages/{messageId} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    match /homePromotions/{promotionId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /moderationBlocks/{senderId} {

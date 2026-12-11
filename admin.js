@@ -1,7 +1,9 @@
 import { auth, db } from './firebase-client.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
+    addDoc,
     collection,
+    deleteDoc,
     doc,
     getDoc,
     getDocs,
@@ -526,6 +528,216 @@ const defaultProPlans = [
 ];
 let currentProPlans = defaultProPlans.map(function (plan) { return { ...plan }; });
 
+let promotionEditingId = null;
+let adminPromotions = [];
+let promotionInitialSnapshotHandled = false;
+
+function setPromotionStatus(message, isError) {
+    const status = document.querySelector('#promotion-editor-status');
+    status.textContent = message;
+    status.classList.toggle('is-error', Boolean(isError));
+}
+
+function resetPromotionEditor() {
+    const form = document.querySelector('#promotion-editor-form');
+    form.reset();
+    form.elements.order.value = '0';
+    form.elements.active.checked = true;
+    promotionEditingId = null;
+    document.querySelector('#promotion-editor-title').textContent = 'Yangi reklama qo‘shish';
+    document.querySelector('#promotion-save-button').textContent = 'Qo‘shish';
+    document.querySelector('#promotion-cancel-button').hidden = true;
+}
+
+function fillPromotionEditor(promotion) {
+    const form = document.querySelector('#promotion-editor-form');
+    promotionEditingId = promotion.id;
+    form.elements.title.value = promotion.title || '';
+    form.elements.label.value = promotion.label || '';
+    form.elements.image.value = promotion.image || '';
+    form.elements.imageAlt.value = promotion.imageAlt || '';
+    form.elements.description.value = promotion.description || '';
+    form.elements.buttonText.value = promotion.buttonText || '';
+    form.elements.href.value = promotion.href || '';
+    form.elements.order.value = String(promotion.order ?? 0);
+    form.elements.active.checked = promotion.active !== false;
+    document.querySelector('#promotion-editor-title').textContent = 'Reklamani tahrirlash';
+    document.querySelector('#promotion-save-button').textContent = 'Saqlash';
+    document.querySelector('#promotion-cancel-button').hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function createPromotionCard(promotion) {
+    const card = document.createElement('article');
+    card.className = 'promotion-card';
+
+    const preview = document.createElement('div');
+    preview.className = 'promotion-card-preview';
+    const image = document.createElement('img');
+    image.src = promotion.image;
+    image.alt = promotion.imageAlt || promotion.title;
+    preview.appendChild(image);
+
+    const details = document.createElement('div');
+    details.className = 'promotion-card-details';
+    const heading = document.createElement('div');
+    heading.className = 'promotion-card-heading';
+    const title = document.createElement('h4');
+    title.textContent = promotion.title;
+    const state = document.createElement('span');
+    state.className = `promotion-state${promotion.active === false ? ' is-inactive' : ''}`;
+    state.textContent = promotion.active === false ? 'Yashirilgan' : 'Faol';
+    heading.append(title, state);
+
+    const label = document.createElement('p');
+    label.className = 'promotion-card-label';
+    label.textContent = promotion.label;
+    const description = document.createElement('p');
+    description.textContent = promotion.description;
+    const meta = document.createElement('p');
+    meta.className = 'promotion-card-meta';
+    meta.textContent = `Tartib: ${promotion.order ?? 0} · Havola: ${promotion.href}`;
+    details.append(heading, label, description, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'promotion-card-actions';
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'promotion-edit-button';
+    editButton.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i> Tahrirlash';
+    editButton.addEventListener('click', function () {
+        fillPromotionEditor(promotion);
+    });
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'promotion-delete-button';
+    deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i> O‘chirish';
+    deleteButton.addEventListener('click', async function () {
+        if (!window.confirm(`"${promotion.title}" reklamasini o‘chirmoqchimisiz?`)) return;
+        deleteButton.disabled = true;
+        setPromotionStatus('Reklama o‘chirilmoqda...', false);
+        try {
+            await deleteDoc(doc(db, 'homePromotions', promotion.id));
+            setPromotionStatus('Reklama o‘chirildi.', false);
+            if (promotionEditingId === promotion.id) resetPromotionEditor();
+        } catch (error) {
+            console.error('Reklama o‘chirilmadi:', error);
+            setPromotionStatus('Reklamani o‘chirib bo‘lmadi.', true);
+            deleteButton.disabled = false;
+        }
+    });
+    actions.append(editButton, deleteButton);
+    card.append(preview, details, actions);
+    return card;
+}
+
+function renderPromotionList() {
+    const list = document.querySelector('#promotion-list');
+    const status = document.querySelector('#promotion-list-status');
+    list.replaceChildren();
+    status.textContent = `${adminPromotions.length} ta reklama`;
+    if (adminPromotions.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'promotion-empty';
+        empty.textContent = 'Hozircha reklamalar yo‘q.';
+        list.appendChild(empty);
+        return;
+    }
+    adminPromotions.forEach(function (promotion) {
+        list.appendChild(createPromotionCard(promotion));
+    });
+}
+
+function startAdminPromotions() {
+    unsubscribeAdminRecords.push(onSnapshot(
+        query(collection(db, 'homePromotions'), orderBy('order', 'asc')),
+        async function (snapshot) {
+            if (!promotionInitialSnapshotHandled) {
+                promotionInitialSnapshotHandled = true;
+                if (snapshot.empty) {
+                    setPromotionStatus('Dastlabki reklama qo‘shilmoqda...', false);
+                    try {
+                        await addDoc(collection(db, 'homePromotions'), {
+                            title: 'Yasin Sement',
+                            label: 'Hamkor brend · Tavsiya',
+                            image: './kerakli dokument/yasin-sement-old.png',
+                            imageAlt: 'Yasin Sement 50 kg qopi',
+                            description: 'Mustahkam qurilish uchun sifatli sement. Yasin Sement mahsulotlarini ko‘rib chiqing.',
+                            buttonText: 'Mahsulotlarni ko‘rish',
+                            href: './Mahsulotlar/mahsulotlar.html',
+                            order: 0,
+                            active: true,
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp()
+                        });
+                        setPromotionStatus('Dastlabki reklama qo‘shildi.', false);
+                        return;
+                    } catch (error) {
+                        console.error('Dastlabki reklama qo‘shilmadi:', error);
+                        setPromotionStatus('Dastlabki reklamani qo‘shib bo‘lmadi.', true);
+                    }
+                }
+            }
+            adminPromotions = snapshot.docs.map(function (item) {
+                return { id: item.id, ...item.data() };
+            });
+            renderPromotionList();
+        },
+        function (error) {
+            console.error('Reklamalar yuklanmadi:', error);
+            document.querySelector('#promotion-list-status').textContent = 'Reklamalarni yuklab bo‘lmadi.';
+            setPromotionStatus('Reklamalarni yuklab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
+        }
+    ));
+}
+
+document.querySelector('#promotion-editor-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const saveButton = document.querySelector('#promotion-save-button');
+    const cancelButton = document.querySelector('#promotion-cancel-button');
+    const formData = new FormData(form);
+    const promotion = {
+        title: String(formData.get('title') || '').trim(),
+        label: String(formData.get('label') || '').trim(),
+        image: String(formData.get('image') || '').trim(),
+        imageAlt: String(formData.get('imageAlt') || '').trim(),
+        description: String(formData.get('description') || '').trim(),
+        buttonText: String(formData.get('buttonText') || '').trim(),
+        href: String(formData.get('href') || '').trim(),
+        order: Math.max(0, Number(formData.get('order')) || 0),
+        active: form.elements.active.checked,
+        updatedAt: serverTimestamp()
+    };
+
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    setPromotionStatus(promotionEditingId ? 'Reklama saqlanmoqda...' : 'Reklama qo‘shilmoqda...', false);
+    try {
+        if (promotionEditingId) {
+            await updateDoc(doc(db, 'homePromotions', promotionEditingId), promotion);
+        } else {
+            await addDoc(collection(db, 'homePromotions'), {
+                ...promotion,
+                createdAt: serverTimestamp()
+            });
+        }
+        setPromotionStatus(promotionEditingId ? 'Reklama saqlandi.' : 'Reklama qo‘shildi.', false);
+        resetPromotionEditor();
+    } catch (error) {
+        console.error('Reklama saqlanmadi:', error);
+        setPromotionStatus('Reklamani saqlab bo‘lmadi.', true);
+    } finally {
+        saveButton.disabled = false;
+        cancelButton.disabled = false;
+    }
+});
+
+document.querySelector('#promotion-cancel-button').addEventListener('click', function () {
+    resetPromotionEditor();
+    setPromotionStatus('', false);
+});
+
 function normalizeProPlans(plans) {
     const supplied = Array.isArray(plans) ? plans : [];
     if (supplied.length < 5) return defaultProPlans.map(function (plan) {
@@ -745,6 +957,7 @@ onAuthStateChanged(auth, function (user) {
         startAdminRecords();
         startAdminRatings();
         loadProSettings();
+        startAdminPromotions();
         return;
     }
 

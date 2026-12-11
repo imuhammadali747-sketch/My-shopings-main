@@ -22,6 +22,7 @@
                 <button type="button" data-admin-section="orders" data-admin-icon="fa-box"> <i class="fa-solid fa-box" aria-hidden="true"></i>Zakazlar ro‘yxati</button>
                 <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
                 <button type="button" data-admin-section="pro" data-admin-icon="fa-crown"> <i class="fa-solid fa-crown" aria-hidden="true"></i>Pro sahifa sozlamasi</button>
+                <button type="button" data-admin-section="promotions" data-admin-icon="fa-bullhorn"> <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Reklama</button>
                 <button type="button" data-admin-section="system" data-admin-icon="fa-gear"> <i class="fa-solid fa-gear" aria-hidden="true"></i>Tizim boshqaruvi</button>
             </nav>
             <section class="admin-user-panel" aria-label="Admin foydalanuvchisi">
@@ -148,6 +149,71 @@
                     <section class="admin-panel pro-settings-panel">
                         <div class="pro-plan-editors" id="pro-plan-editors"></div>
                         <p class="notification-status" id="pro-settings-status" role="status" aria-live="polite"></p>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="promotions" aria-labelledby="promotions-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="promotions-title"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Reklama</h2>
+                        <p>Bosh sahifadagi reklama bloklarini qo‘shing, tahrirlang yoki o‘chiring</p>
+                    </div>
+                    <section class="admin-panel promotion-settings-panel">
+                        <form id="promotion-editor-form" class="promotion-editor-form">
+                            <div class="promotion-editor-heading">
+                                <h3 id="promotion-editor-title">Yangi reklama qo‘shish</h3>
+                                <p>Rasm manzili uchun lokal fayl yo‘li yoki to‘liq URL kiriting.</p>
+                            </div>
+                            <div class="promotion-editor-grid">
+                                <label>
+                                    Reklama nomi
+                                    <input type="text" name="title" maxlength="120" required>
+                                </label>
+                                <label>
+                                    Yorliq
+                                    <input type="text" name="label" maxlength="120" required>
+                                </label>
+                                <label>
+                                    Rasm manzili
+                                    <input type="text" name="image" maxlength="500" required placeholder="./kerakli dokument/rasm.png">
+                                </label>
+                                <label>
+                                    Rasm tavsifi
+                                    <input type="text" name="imageAlt" maxlength="160" required>
+                                </label>
+                                <label class="promotion-field-wide">
+                                    Tavsif
+                                    <textarea name="description" rows="4" maxlength="500" required></textarea>
+                                </label>
+                                <label>
+                                    Tugma matni
+                                    <input type="text" name="buttonText" maxlength="80" required>
+                                </label>
+                                <label>
+                                    Havola
+                                    <input type="text" name="href" maxlength="500" required placeholder="./Mahsulotlar/mahsulotlar.html">
+                                </label>
+                                <label>
+                                    Tartib raqami
+                                    <input type="number" name="order" min="0" step="1" value="0" required>
+                                </label>
+                                <label class="promotion-active-field">
+                                    <input type="checkbox" name="active" checked>
+                                    Bosh sahifada ko‘rsatish
+                                </label>
+                            </div>
+                            <div class="promotion-editor-actions">
+                                <button type="submit" id="promotion-save-button" class="promotion-save-button">Qo‘shish</button>
+                                <button type="button" id="promotion-cancel-button" class="promotion-cancel-button" hidden>Bekor qilish</button>
+                            </div>
+                            <p class="notification-status" id="promotion-editor-status" role="status" aria-live="polite"></p>
+                        </form>
+                    </section>
+                    <section class="admin-panel">
+                        <div class="promotion-list-heading">
+                            <h3><i class="fa-solid fa-list" aria-hidden="true"></i> Reklama ro‘yxati</h3>
+                            <p id="promotion-list-status">Reklamalar yuklanmoqda...</p>
+                        </div>
+                        <div class="promotion-list" id="promotion-list"></div>
                     </section>
                 </section>
 

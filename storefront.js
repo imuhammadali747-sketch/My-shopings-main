@@ -13,8 +13,11 @@ function getFirebaseClient() {
                 ...client,
                 onAuthStateChanged: authModule.onAuthStateChanged,
                 httpsCallable: functionsModule.httpsCallable,
+                collection: firestoreModule.collection,
                 doc: firestoreModule.doc,
-                onSnapshot: firestoreModule.onSnapshot
+                onSnapshot: firestoreModule.onSnapshot,
+                orderBy: firestoreModule.orderBy,
+                query: firestoreModule.query
             };
         }).catch(function (error) {
             firebaseClientPromise = undefined;
@@ -110,6 +113,57 @@ function saveCachedProPlans(settings) {
     }
 }
 
+function getProPaymentApiUrl() {
+    const localPreviewPorts = new Set(['5500', '5501']);
+    if (window.location.protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+        localPreviewPorts.has(window.location.port)) {
+        return `http://${window.location.hostname}:3000/api/click-pro-start`;
+    }
+    return '/api/click-pro-start';
+}
+
+async function beginProPurchase(planId, button, status) {
+    if (!currentUser) {
+        status.textContent = 'Tarif sotib olish uchun avval hisobingizga kiring.';
+        window.dispatchEvent(new CustomEvent('site:open-auth'));
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'To‘lov tayyorlanmoqda...';
+    status.textContent = '';
+    try {
+        const token = await currentUser.getIdToken();
+        const response = await fetch(getProPaymentApiUrl(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ planId })
+        });
+        const responseText = await response.text();
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch (error) {
+            throw new Error(`Serverdan to‘g‘ri javob kelmadi (HTTP ${response.status}).`);
+        }
+        if (!response.ok || !result.success || typeof result.paymentUrl !== 'string') {
+            throw new Error(result.message || 'CLICK to‘lovini boshlash imkoni bo‘lmadi.');
+        }
+
+        window.location.assign(result.paymentUrl);
+    } catch (error) {
+        console.error('PRO xaridi uchun CLICK to‘lovi boshlanmadi:', error);
+        status.textContent = error.message || 'CLICK to‘lovini boshlash imkoni bo‘lmadi.';
+        button.textContent = 'Tarifni sotib olish';
+    } finally {
+        button.disabled = false;
+    }
+}
+
 function renderProPlans(settings) {
     const grid = document.querySelector('#pro-plans-grid');
     const title = document.querySelector('#pro-plans-title');
@@ -172,11 +226,23 @@ function renderProPlans(settings) {
         card.append(heading, price, discount);
         card.appendChild(benefits);
 
-        const button = document.createElement('a');
+        const button = document.createElement('button');
         button.className = 'pro-plan-button';
-        button.href = './Bog\'lanish/bog\'lanish.html';
-        button.innerHTML = 'Tarifni sotib olish <span aria-hidden="true">›</span>';
-        card.appendChild(button);
+        button.type = 'button';
+        button.textContent = Number(plan.price) > 0 ? 'Tarifni sotib olish' : 'Bepul tarif';
+        if (Number(plan.price) > 0) {
+            button.addEventListener('click', function () {
+                beginProPurchase(plan.id, button, status);
+            });
+        } else {
+            button.disabled = true;
+        }
+
+        const status = document.createElement('p');
+        status.className = 'pro-plan-payment-status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        card.append(button, status);
 
         grid.appendChild(card);
     });
@@ -200,6 +266,79 @@ getFirebaseClient().then(function (client) {
 }).catch(function (error) {
     console.error('Pro tariflar Firebase orqali yuklanmadi:', error);
     renderProPlans(null);
+});
+
+const homePromotionsContainer = document.querySelector('#home-promotions');
+const homePromotionsFallback = homePromotionsContainer?.innerHTML || '';
+
+function renderHomePromotions(promotions) {
+    if (!homePromotionsContainer) return;
+    homePromotionsContainer.replaceChildren();
+
+    promotions.filter(function (promotion) {
+        return promotion.active !== false;
+    }).forEach(function (promotion, index) {
+        const section = document.createElement('section');
+        section.className = 'brand-promo-section';
+        const titleId = `home-promotion-title-${index}`;
+        section.setAttribute('aria-labelledby', titleId);
+
+        const imageWrapper = document.createElement('div');
+        imageWrapper.className = 'brand-promo-image';
+        const image = document.createElement('img');
+        image.src = promotion.image || '';
+        image.alt = promotion.imageAlt || promotion.title || 'Reklama rasmi';
+        image.loading = 'lazy';
+        imageWrapper.appendChild(image);
+
+        const copy = document.createElement('div');
+        copy.className = 'brand-promo-copy';
+        const label = document.createElement('p');
+        label.className = 'brand-promo-label';
+        label.textContent = promotion.label || '';
+        const title = document.createElement('h2');
+        title.id = titleId;
+        title.textContent = promotion.title || '';
+        const description = document.createElement('p');
+        description.textContent = promotion.description || '';
+        const link = document.createElement('a');
+        link.className = 'brand-promo-link';
+        link.href = promotion.href || './Mahsulotlar/mahsulotlar.html';
+        link.textContent = promotion.buttonText || 'Mahsulotlarni ko‘rish';
+        const arrow = document.createElement('span');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = ' →';
+        link.appendChild(arrow);
+
+        copy.append(label, title, description, link);
+        section.append(imageWrapper, copy);
+        homePromotionsContainer.appendChild(section);
+    });
+}
+
+getFirebaseClient().then(function (client) {
+    client.onSnapshot(
+        client.query(
+            client.collection(client.db, 'homePromotions'),
+            client.orderBy('order', 'asc')
+        ),
+        function (snapshot) {
+            renderHomePromotions(snapshot.docs.map(function (item) {
+                return { id: item.id, ...item.data() };
+            }));
+        },
+        function (error) {
+            console.error('Bosh sahifa reklamalarini yuklab bo‘lmadi:', error);
+            if (homePromotionsContainer) {
+                homePromotionsContainer.innerHTML = homePromotionsFallback;
+            }
+        }
+    );
+}).catch(function (error) {
+    console.error('Bosh sahifa reklamalarini Firebase orqali yuklab bo‘lmadi:', error);
+    if (homePromotionsContainer) {
+        homePromotionsContainer.innerHTML = homePromotionsFallback;
+    }
 });
 
 function getProfileValue(field) {

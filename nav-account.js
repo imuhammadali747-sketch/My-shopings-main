@@ -782,6 +782,10 @@ document.addEventListener('DOMContentLoaded', function () {
             authDialog.showModal();
         }
 
+        window.addEventListener('site:open-auth', function () {
+            openAuthDialog('login');
+        });
+
         const notificationButton = headerActions?.querySelector('.header-notifications');
         notificationButton?.addEventListener('click', function () {
             if (!currentUser) {

@@ -6,6 +6,8 @@ const TelegramBot = require('node-telegram-bot-api');
 const axios = require('axios');
 const generateProductBack = require('./netlify/functions/_shared/generate-product-back');
 const submitOrderFunction = require('./netlify/functions/submit-order');
+const clickProStartFunction = require('./netlify/functions/click-pro-start');
+const clickMerchantCallbackFunction = require('./netlify/functions/click-merchant-callback');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -53,6 +55,23 @@ app.use((req, res, next) => {
 
     next();
 });
+
+async function forwardNetlifyFunction(handler, req, res) {
+    const result = await handler({
+        httpMethod: req.method,
+        headers: req.headers,
+        body: JSON.stringify(req.body || {})
+    });
+    Object.entries(result.headers || {}).forEach(([name, value]) => {
+        res.setHeader(name, value);
+    });
+    res.status(result.statusCode).send(result.body);
+}
+
+app.post('/api/click-pro-start', (req, res) => forwardNetlifyFunction(clickProStartFunction.handler, req, res));
+app.post('/.netlify/functions/click-merchant-callback', (req, res) =>
+    forwardNetlifyFunction(clickMerchantCallbackFunction.handler, req, res)
+);
 
 app.post('/api/generate-product-back', async (req, res) => {
     try {
