@@ -905,22 +905,30 @@ th {
 
 .notification-list {
     display: grid;
-    gap: 10px;
+    gap: 12px;
 }
 
 .notification-item {
     display: grid;
-    gap: 8px;
-    padding: 13px 14px;
-    border: 1px solid #e6ebf2;
-    border-left: 3px solid #cbd5e1;
-    border-radius: 8px;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid #e8edf5;
+    border-left: 4px solid #cbd5e1;
+    border-radius: 14px;
     background: #fff;
+    box-shadow: 0 8px 24px rgba(23, 32, 51, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.notification-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(23, 32, 51, 0.12);
 }
 
 .notification-item.is-unread {
     border-left-color: #e85d04;
-    background: #fffaf5;
+    background: linear-gradient(135deg, #fffaf5 0%, #fff 78%);
+    box-shadow: 0 8px 24px rgba(232, 93, 4, 0.12);
 }
 
 .notification-item-header {
@@ -933,7 +941,8 @@ th {
 .notification-item h5 {
     margin: 0;
     color: #172033;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .notification-item time,
@@ -945,7 +954,7 @@ th {
 .notification-item p {
     margin: 0;
     overflow-wrap: anywhere;
-    line-height: 1.5;
+    line-height: 1.6;
 }
 
 .notification-item button {

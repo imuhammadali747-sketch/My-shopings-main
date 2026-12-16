@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs/promises');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const nodemailer = require('nodemailer');
@@ -54,6 +55,162 @@ app.use((req, res, next) => {
     }
 
     next();
+});
+
+const databaseFile = path.join(__dirname, 'db.json');
+
+async function readDatabase() {
+    const contents = await fs.readFile(databaseFile, 'utf8');
+    const database = JSON.parse(contents);
+    if (!database || typeof database !== 'object' || Array.isArray(database)) {
+        throw new Error('db.json noto‘g‘ri formatda.');
+    }
+    if (!Array.isArray(database.products)) database.products = [];
+    return database;
+}
+
+async function writeDatabase(database) {
+    const temporaryFile = `${databaseFile}.tmp`;
+    await fs.writeFile(temporaryFile, `${JSON.stringify(database, null, 2)}\n`, 'utf8');
+    await fs.rename(temporaryFile, databaseFile);
+}
+
+function isLocalRequest(req) {
+    return new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']).has(req.socket.remoteAddress);
+}
+
+function validateProduct(product, id) {
+    if (!product || typeof product !== 'object' || Array.isArray(product)) return null;
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(id)) return null;
+    if (typeof product.name !== 'string' || !product.name.trim() || product.name.length > 150) return null;
+    if (typeof product.category !== 'string' || !product.category.trim() || product.category.length > 100) return null;
+    if (typeof product.price !== 'number' || !Number.isFinite(product.price) || product.price <= 0) return null;
+    if (typeof product.unit !== 'string' || !product.unit.trim() || product.unit.length > 30) return null;
+    if (typeof product.imageUrl !== 'string' || !product.imageUrl.trim() || product.imageUrl.length > 2048) return null;
+
+    const optionalStringFields = ['badge', 'visualFrontUrl', 'visualBackUrl'];
+    if (optionalStringFields.some(field =>
+        product[field] !== undefined && (typeof product[field] !== 'string' || product[field].length > 2048)
+    )) return null;
+    if (product.order !== undefined && (!Number.isInteger(product.order) || product.order < 0)) return null;
+    if (product.active !== undefined && typeof product.active !== 'boolean') return null;
+
+    return {
+        id,
+        name: product.name.trim(),
+        category: product.category.trim(),
+        price: product.price,
+        unit: product.unit.trim(),
+        imageUrl: product.imageUrl.trim(),
+        ...(product.badge ? { badge: product.badge.trim() } : {}),
+        ...(product.visualFrontUrl ? { visualFrontUrl: product.visualFrontUrl } : {}),
+        ...(product.visualBackUrl ? { visualBackUrl: product.visualBackUrl } : {}),
+        ...(product.order !== undefined ? { order: product.order } : {}),
+        ...(product.active !== undefined ? { active: product.active } : {})
+    };
+}
+
+app.get('/api/products', async (req, res) => {
+    try {
+        const database = await readDatabase();
+        res.json({
+            products: database.products.filter(product => product && product.active !== false)
+        });
+    } catch (error) {
+        console.error('Mahsulotlar backenddan o‘qilmadi:', error);
+        res.status(500).json({ success: false, message: 'Mahsulotlar backenddan o‘qilmadi.' });
+    }
+});
+
+app.put('/api/products/:productId', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Mahsulotlarni faqat lokal serverda saqlash mumkin.' });
+    }
+
+    const product = validateProduct(req.body, req.params.productId);
+    if (!product) {
+        return res.status(400).json({ success: false, message: 'Mahsulot ma’lumotlari noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const productIndex = database.products.findIndex(item => item && item.id === product.id);
+        const existingProduct = productIndex === -1 ? null : database.products[productIndex];
+        const savedProduct = {
+            ...existingProduct,
+            ...product,
+            createdAt: existingProduct?.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+
+        if (productIndex === -1) {
+            database.products.push(savedProduct);
+        } else {
+            database.products[productIndex] = savedProduct;
+        }
+
+        await writeDatabase(database);
+        res.json({ success: true, product: savedProduct });
+    } catch (error) {
+        console.error('Mahsulot backendga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Mahsulot backendga saqlanmadi.' });
+    }
+});
+
+app.get('/api/products/:productId/likes', async (req, res) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+        return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const record = (database.productLikes || []).find(item => item.productId === req.params.productId);
+        const userId = typeof req.query.userId === 'string' ? req.query.userId : '';
+        const userIds = Array.isArray(record?.userIds) ? record.userIds : [];
+        res.json({
+            count: userIds.length,
+            liked: Boolean(userId && userIds.includes(userId))
+        });
+    } catch (error) {
+        console.error('Mahsulot yoqtirishlari backenddan o‘qilmadi:', error);
+        res.status(500).json({ success: false, message: 'Yoqtirishlar backenddan o‘qilmadi.' });
+    }
+});
+
+app.post('/api/products/:productId/likes', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Yoqtirishlarni faqat lokal serverda saqlash mumkin.' });
+    }
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId) ||
+        typeof req.body?.userId !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,128}$/.test(req.body.userId)) {
+        return res.status(400).json({ success: false, message: 'Mahsulot yoki foydalanuvchi identifikatori noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        if (!Array.isArray(database.productLikes)) database.productLikes = [];
+        let record = database.productLikes.find(item => item.productId === req.params.productId);
+        if (!record) {
+            record = { productId: req.params.productId, userIds: [] };
+            database.productLikes.push(record);
+        }
+        if (!Array.isArray(record.userIds)) record.userIds = [];
+
+        const userIndex = record.userIds.indexOf(req.body.userId);
+        const liked = userIndex === -1;
+        if (liked) {
+            record.userIds.push(req.body.userId);
+        } else {
+            record.userIds.splice(userIndex, 1);
+        }
+
+        await writeDatabase(database);
+        res.json({ count: record.userIds.length, liked });
+    } catch (error) {
+        console.error('Mahsulot yoqtirishi backendga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Yoqtirish backendga saqlanmadi.' });
+    }
 });
 
 async function forwardNetlifyFunction(handler, req, res) {

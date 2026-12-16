@@ -1,29 +1,20 @@
-const products = [
-    {
-        name: 'Sement M-400',
-        category: 'Qurilish materiallar',
-        price: "45,000 so'm /qop",
-        image: 'https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c'
-    },
-    {
-        name: "G'isht",
-        category: 'Devor materiallari',
-        price: "850 so'm /dona",
-        image: 'https://avatars.mds.yandex.net/get-altay/402558/2a00000185e7581ed184885525b75e43e89c/orig'
-    },
-    {
-        name: 'Tunka',
-        category: 'Tom yopish',
-        price: "35,000 so'm /metr",
-        image: 'https://imgp24.ru/i/u_items/thumbs/16504481445321224_384.jpg'
-    },
-    {
-        name: "Bo'yoq Mahsulotlar",
-        category: 'Pardozlash',
-        price: "85,000 so'm /dona",
-        image: 'https://frankfurt.apollo.olxcdn.com/v1/files/6humw1p7mvdv2-UZ/image'
-    }
-];
+let products = [];
+const refreshSuggestions = [];
+fetch('/api/products')
+    .then(function (response) {
+        if (!response.ok) throw new Error(`Mahsulotlar yuklanmadi: ${response.status}`);
+        return response.json();
+    })
+    .then(function (result) {
+        if (!Array.isArray(result.products)) throw new Error('Backend mahsulotlar ro‘yxatini yubormadi.');
+        products = result.products.filter(function (product) {
+            return product.active !== false;
+        });
+        refreshSuggestions.forEach(function (refresh) { refresh(); });
+    })
+    .catch(function (error) {
+        console.error('Mahsulotlarni qidiruvga yuklab bo‘lmadi:', error);
+    });
 
 function normalizeSearchText(value) {
     return value
@@ -81,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     link.href = `${productPage.pathname}?q=${encodeURIComponent(product.name)}`;
 
                     const image = document.createElement('img');
-                    image.src = product.image;
+                    image.src = product.imageUrl || product.image || '';
                     image.alt = '';
                     image.loading = 'lazy';
 
@@ -94,7 +85,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     const meta = document.createElement('span');
                     meta.className = 'search-suggestion-meta';
-                    meta.textContent = `${product.category} · ${product.price}`;
+                    const price = new Intl.NumberFormat('uz-UZ').format(Number(product.price) || 0);
+                    meta.textContent = `${product.category || ''} · ${price} so‘m/${product.unit || 'dona'}`;
 
                     copy.append(name, meta);
                     link.append(image, copy);
@@ -105,6 +97,10 @@ document.addEventListener('DOMContentLoaded', function () {
             suggestions.hidden = false;
             input.setAttribute('aria-expanded', 'true');
         }
+
+        refreshSuggestions.push(function () {
+            if (input.value.trim()) showSuggestions(input.value.trim());
+        });
 
         input.addEventListener('input', function () {
             showSuggestions(input.value.trim());

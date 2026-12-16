@@ -34,7 +34,6 @@ const notificationFilter = document.querySelector('#notification-filter');
 const notificationSettings = {
     newOrder: true,
     newUser: true,
-    outOfStock: true,
     newRating: true,
     newMessage: true,
     telegramEnabled: true

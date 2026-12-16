@@ -579,10 +579,11 @@ async function loadProductLikeSummary(card) {
     if (!button) return;
 
     try {
-        const client = await getFirebaseClient();
-        const getSummary = client.httpsCallable(client.functions, 'getProductLikeSummary');
-        const response = await getSummary({ productId: card.dataset.productId });
-        setProductLikeButton(button, response.data.count, response.data.liked);
+        const userQuery = currentUser ? `?userId=${encodeURIComponent(currentUser.uid)}` : '';
+        const response = await fetch(`/api/products/${encodeURIComponent(card.dataset.productId)}/likes${userQuery}`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || `Backend javobi: ${response.status}`);
+        setProductLikeButton(button, result.count, result.liked);
     } catch (error) {
         console.error(`${card.dataset.productId} yoqtirishlari yuklanmadi:`, error);
         setProductLikeButton(button, '—', false);
@@ -597,11 +598,15 @@ async function toggleProductLike(card, button) {
 
     button.disabled = true;
     try {
-        const client = await getFirebaseClient();
-        const toggleLike = client.httpsCallable(client.functions, 'toggleProductLike');
-        const response = await toggleLike({ productId: card.dataset.productId });
-        setProductLikeButton(button, response.data.count, response.data.liked);
-        showProductActionMessage(card, response.data.liked ? 'Mahsulot yoqtirildi.' : 'Yoqtirish olib tashlandi.');
+        const response = await fetch(`/api/products/${encodeURIComponent(card.dataset.productId)}/likes`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: currentUser.uid })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || `Backend javobi: ${response.status}`);
+        setProductLikeButton(button, result.count, result.liked);
+        showProductActionMessage(card, result.liked ? 'Mahsulot yoqtirildi.' : 'Yoqtirish olib tashlandi.');
     } catch (error) {
         console.error(`${card.dataset.productId} mahsuloti yoqtirilmadi:`, error);
         showProductActionMessage(card, error.message || 'Yoqtirishda xatolik yuz berdi.', true);

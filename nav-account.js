@@ -61,13 +61,15 @@ function getFirebaseAuth() {
     if (!firebaseAuthPromise) {
         firebaseAuthPromise = Promise.all([
             import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js')
-        ]).then(function ([firebaseApp, firebaseAuth]) {
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js')
+        ]).then(function ([firebaseApp, firebaseAuth, firebaseFirestore]) {
             const app = firebaseApp.getApps().length
                 ? firebaseApp.getApp()
                 : firebaseApp.initializeApp(firebaseConfig);
             const auth = firebaseAuth.getAuth(app);
-            return { app, auth, ...firebaseAuth };
+            const db = firebaseFirestore.getFirestore(app);
+            return { app, auth, db, ...firebaseAuth, ...firebaseFirestore };
         }).catch(function (error) {
             firebaseAuthPromise = undefined;
             throw error;
@@ -723,6 +725,33 @@ document.addEventListener('DOMContentLoaded', function () {
         headerAvatar.alt = '';
         headerAvatar.hidden = true;
         button.prepend(headerAvatar);
+        const accountStatus = document.createElement('span');
+        accountStatus.className = 'user-account-status';
+        accountStatus.textContent = 'Standart';
+        button.appendChild(accountStatus);
+
+        function updateAccountStatus(user) {
+            accountStatus.textContent = 'Standart';
+            accountStatus.classList.remove('is-pro');
+            button.setAttribute('aria-label', 'Foydalanuvchi menyusini ochish — Standart');
+            if (!user) return;
+
+            getFirebaseAuth().then(function ({ db, doc, getDoc }) {
+                return getDoc(doc(db, 'users', user.uid));
+            }).then(function (snapshot) {
+                if (currentUser !== user) return;
+                const pro = snapshot.data()?.pro;
+                const expiresAt = pro?.expiresAt?.toMillis?.();
+                const isPro = pro?.active === true &&
+                    typeof expiresAt === 'number' &&
+                    expiresAt > Date.now();
+                accountStatus.textContent = isPro ? 'PRO' : 'Standart';
+                accountStatus.classList.toggle('is-pro', isPro);
+                button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${isPro ? 'PRO' : 'Standart'}`);
+            }).catch(function (error) {
+                console.error('Foydalanuvchi statusi yuklanmadi:', error.code || error.message);
+            });
+        }
 
         function updateAccountUI(user) {
             currentUser = user;
@@ -759,6 +788,7 @@ document.addEventListener('DOMContentLoaded', function () {
             logoutText.textContent = user ? 'Chiqish' : 'Kirish';
             logoutItem.classList.toggle('is-logout', Boolean(user));
             logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
+            updateAccountStatus(user);
         }
 
         getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {

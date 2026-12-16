@@ -26,6 +26,15 @@
     position: relative;
 }
 
+.catalog-backend-controls {
+    margin: -20px auto 28px;
+}
+
+.catalog-backend-controls p {
+    margin-top: 8px;
+    color: #475569;
+}
+
 .search-icon {
     position: absolute;
     left: 18px;

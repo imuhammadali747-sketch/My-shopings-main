@@ -43,6 +43,7 @@ nav h1 {
 }
 
 .user-account {
+    position: relative;
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
@@ -58,6 +59,36 @@ nav h1 {
     box-shadow: 0 0 8px #ff8a00, inset 0 0 8px rgba(255, 138, 0, 0.3);
     cursor: pointer;
     transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.user-account-status {
+    position: absolute;
+    top: -8px;
+    right: -7px;
+    display: inline-flex;
+    min-width: 48px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    border: 1px solid #6c7588;
+    border-radius: 999px;
+    color: #eef1f6;
+    background: #2b3240;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.user-account-status.is-pro {
+    border-color: #ffd36a;
+    color: #3b2400;
+    background: linear-gradient(135deg, #ffe99b, #ffad19);
+    box-shadow: 0 3px 10px rgba(255, 173, 25, 0.45);
 }
 
 .user-account:hover {
