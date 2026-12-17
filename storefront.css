@@ -540,6 +540,25 @@
     padding: 0 12px 14px;
 }
 
+.product-detail-link {
+    grid-column: 1 / -1;
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e85d04;
+    border-radius: 8px;
+    color: #c94f03;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.product-detail-link:hover {
+    color: #fff;
+    background: #e85d04;
+}
+
 .add-to-cart-button,
 .product-3d-button,
 .product-share-button,
@@ -675,6 +694,18 @@
     padding: 12px;
     border: 1px solid #e6ebf2;
     border-radius: 10px;
+}
+
+.favorite-item {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+
+.favorite-item-image {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #f1f5f9;
 }
 
 .cart-item-name {

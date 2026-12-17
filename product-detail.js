@@ -1,0 +1,416 @@
+const productDetailStatus = document.querySelector('#product-detail-status');
+const productDetailContent = document.querySelector('#product-detail-content');
+const actionGrid = document.querySelector('#product-detail-grid');
+const quantityOutput = document.querySelector('#product-quantity');
+const addToCartButton = document.querySelector('#product-add-to-cart');
+const removeFavoriteButton = document.querySelector('#product-remove-favorite');
+const actionStatus = document.querySelector('#product-action-status');
+const reviewForm = document.querySelector('#product-review-form');
+const reviewSubmitButton = reviewForm.querySelector('button[type="submit"]');
+const reviewStatus = document.querySelector('#product-review-status');
+let activeProduct;
+let quantity = 1;
+let reviewClient;
+let reviewFunctions;
+let reviewUser = null;
+
+function getProductApiUrl(productId) {
+    const { hostname, port, protocol } = window.location;
+    const isLocalPreview = protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(hostname) &&
+        ['5500', '5501', '5502'].includes(port);
+    const path = `/api/products/${encodeURIComponent(productId)}`;
+    return isLocalPreview ? `http://${hostname}:3000${path}` : path;
+}
+
+function displayProductId(product) {
+    const ids = { 'sement-m400': 1, gisht: 2, tunka: 3, boyoq: 4 };
+    return Number.isInteger(product.displayId) && product.displayId > 0
+        ? product.displayId
+        : ids[product.id] || product.id;
+}
+
+function formatPrice(value) {
+    return `${new Intl.NumberFormat('uz-UZ').format(value)} so‘m`;
+}
+
+function getProductImages(product) {
+    const candidates = [
+        product.imageUrl || product.image,
+        ...(Array.isArray(product.images) ? product.images : []),
+        product.visualFrontUrl,
+        product.visualBackUrl
+    ];
+    return [...new Set(candidates.filter(image => typeof image === 'string' && image.trim()))];
+}
+
+function renderGallery(product) {
+    const mainImage = document.querySelector('#product-main-image');
+    const thumbnails = document.querySelector('#product-thumbnails');
+    const images = getProductImages(product);
+    if (images.length === 0) throw new Error('Mahsulot rasmi topilmadi.');
+
+    mainImage.src = images[0];
+    mainImage.alt = product.name || 'Mahsulot rasmi';
+    thumbnails.replaceChildren();
+
+    images.forEach(function (src, index) {
+        const thumbnail = document.createElement('button');
+        thumbnail.className = 'product-detail-thumbnail';
+        thumbnail.type = 'button';
+        thumbnail.setAttribute('aria-label', `Mahsulot rasmi ${index + 1}`);
+        thumbnail.setAttribute('aria-pressed', String(index === 0));
+        const image = document.createElement('img');
+        image.src = src;
+        image.alt = '';
+        image.loading = 'lazy';
+        thumbnail.appendChild(image);
+        thumbnail.addEventListener('click', function () {
+            mainImage.src = src;
+            thumbnails.querySelectorAll('button').forEach(button => {
+                button.setAttribute('aria-pressed', String(button === thumbnail));
+            });
+        });
+        thumbnails.appendChild(thumbnail);
+    });
+    thumbnails.hidden = images.length < 2;
+}
+
+function renderSpecifications(product) {
+    const specifications = document.querySelector('#product-specifications');
+    const entries = Array.isArray(product.features) && product.features.length
+        ? product.features
+        : [
+            { label: 'Mahsulot ID', value: `#${displayProductId(product)}` },
+            { label: 'Kategoriya', value: product.category || 'Ko‘rsatilmagan' },
+            { label: 'O‘lchov birligi', value: product.unit || 'dona' },
+            { label: 'Markasi', value: product.name || 'Ko‘rsatilmagan' }
+        ];
+
+    specifications.replaceChildren();
+    entries.forEach(function (entry) {
+        if (!entry || typeof entry.label !== 'string' || typeof entry.value !== 'string') return;
+        const row = document.createElement('div');
+        row.className = 'product-specification-row';
+        const label = document.createElement('dt');
+        label.textContent = entry.label;
+        const value = document.createElement('dd');
+        value.textContent = entry.value;
+        row.append(label, value);
+        specifications.appendChild(row);
+    });
+}
+
+function createActionSourceCard(product) {
+    const card = document.createElement('article');
+    card.className = 'product-card';
+    card.dataset.productId = product.id;
+    card.dataset.productDisplayId = String(displayProductId(product));
+    card.dataset.productPrice = String(product.price);
+    card.dataset.productUnit = product.unit || 'dona';
+
+    const image = document.createElement('img');
+    image.src = product.imageUrl || product.image || '';
+    image.alt = product.name || 'Mahsulot';
+    const info = document.createElement('div');
+    info.className = 'p-info';
+    const name = document.createElement('h3');
+    name.textContent = product.name || 'Mahsulot';
+    const price = document.createElement('div');
+    price.className = 'price';
+    price.textContent = String(product.price);
+    info.append(name, price);
+    card.append(image, info);
+    return card;
+}
+
+function renderProduct(product) {
+    activeProduct = product;
+    document.title = `${product.name} | Yaxshi Niyat Stroy House`;
+    document.querySelector('#product-detail-id').textContent = `Mahsulot ID: #${displayProductId(product)}`;
+    document.querySelector('#product-name').textContent = product.name || 'Mahsulot';
+
+    const description = typeof product.description === 'string' && product.description.trim()
+        ? product.description.trim()
+        : `${product.name || 'Mahsulot'} — ${product.category || 'qurilish materiali'}. Mahsulot haqida qo‘shimcha ma’lumot olish uchun filialimizga murojaat qiling.`;
+    document.querySelector('#product-description').textContent = description;
+
+    const currentPrice = Number(product.discountPrice) > 0
+        ? Number(product.discountPrice)
+        : Number(product.price);
+    if (!Number.isFinite(currentPrice) || currentPrice <= 0) {
+        throw new Error('Mahsulot narxi noto‘g‘ri.');
+    }
+    document.querySelector('#product-price').textContent = formatPrice(currentPrice);
+
+    const originalPrice = document.querySelector('#product-original-price');
+    if (Number(product.originalPrice) > currentPrice) {
+        originalPrice.textContent = formatPrice(Number(product.originalPrice));
+        originalPrice.hidden = false;
+    } else {
+        originalPrice.hidden = true;
+    }
+
+    const discountBadge = document.querySelector('.product-discount-badge');
+    discountBadge.textContent = Number(product.discountPercent) > 0
+        ? `${Number(product.discountPercent)}% chegirma`
+        : 'Chegirma ma’lumotini so‘rang';
+    document.querySelector('#product-unit').textContent = product.unit || 'dona';
+    renderGallery(product);
+    renderSpecifications(product);
+    actionGrid.replaceChildren(createActionSourceCard({
+        ...product,
+        price: currentPrice
+    }));
+    productDetailStatus.textContent = '';
+    productDetailContent.hidden = false;
+    document.querySelector('#product-reviews').hidden = false;
+}
+
+async function loadReviews() {
+    const summary = document.querySelector('#product-rating-summary');
+    const reviewSummary = document.querySelector('#product-review-summary');
+    const list = document.querySelector('#product-review-list');
+    list.replaceChildren();
+
+    try {
+        const ratings = await reviewClient.getDocs(
+            reviewClient.query(
+                reviewClient.collection(reviewClient.db, 'ratings'),
+                reviewClient.where('productId', '==', activeProduct.id),
+                reviewClient.limit(50)
+            )
+        );
+        const reviews = ratings.docs
+            .map(snapshot => snapshot.data())
+            .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)))
+            .sort((left, right) => (right.createdAt?.toMillis?.() || 0) - (left.createdAt?.toMillis?.() || 0));
+        const scores = reviews
+            .map(rating => Number(rating.score))
+            .filter(score => Number.isInteger(score) && score >= 1 && score <= 5);
+        const average = scores.length
+            ? (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(1)
+            : '—';
+        summary.textContent = scores.length
+            ? `★ ${average} · ${reviews.length === 50 ? '50 ta so‘nggi' : scores.length} ta sharh`
+            : 'Hozircha baho berilmagan';
+        reviewSummary.textContent = scores.length
+            ? `O‘rtacha baho ${average} / 5 · ${reviews.length === 50 ? '50 ta so‘nggi izoh ko‘rsatilmoqda' : `${scores.length} ta sharh`}`
+            : 'Birinchi bo‘lib mahsulotga baho bering va izoh qoldiring.';
+
+        if (reviews.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'product-review-empty';
+            empty.textContent = 'Hozircha mijozlar izohi yo‘q.';
+            list.appendChild(empty);
+            return;
+        }
+
+        reviews.forEach(function (rating) {
+            const article = document.createElement('article');
+            article.className = 'product-review-item';
+            const heading = document.createElement('h3');
+            heading.textContent = `${rating.authorName || 'Mijoz'} · ${rating.score || '—'}/5 ★`;
+            const comment = document.createElement('p');
+            comment.textContent = rating.comment || 'Izoh yozilmagan.';
+            article.append(heading, comment);
+            list.appendChild(article);
+        });
+    } catch (error) {
+        console.error('Mahsulot izohlari yuklanmadi:', error);
+        summary.textContent = 'Reytingni yuklab bo‘lmadi.';
+        reviewSummary.textContent = 'Izohlarni hozircha yuklab bo‘lmadi.';
+        const errorMessage = document.createElement('p');
+        errorMessage.className = 'product-review-empty is-error';
+        errorMessage.textContent = 'Izohlarni yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.';
+        list.appendChild(errorMessage);
+    }
+}
+
+async function setupReviewFeatures() {
+    try {
+        const [client, authModule, firestore] = await Promise.all([
+            import('./firebase-client.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js')
+        ]);
+        reviewClient = {
+            ...client,
+            collection: firestore.collection,
+            doc: firestore.doc,
+            getDoc: firestore.getDoc,
+            getDocs: firestore.getDocs,
+            limit: firestore.limit,
+            query: firestore.query,
+            serverTimestamp: firestore.serverTimestamp,
+            setDoc: firestore.setDoc,
+            where: firestore.where
+        };
+        reviewFunctions = { onAuthStateChanged: authModule.onAuthStateChanged };
+        reviewFunctions.onAuthStateChanged(reviewClient.auth, function (user) {
+            reviewUser = user;
+            if (!user) reviewStatus.textContent = 'Izoh yozish uchun hisobingizga kiring.';
+            else if (reviewStatus.textContent === 'Izoh yozish uchun hisobingizga kiring.') reviewStatus.textContent = '';
+        }, function (error) {
+            console.error('Izohlar uchun hisob holati aniqlanmadi:', error);
+            reviewStatus.textContent = 'Hisob holatini tekshirib bo‘lmadi. Sahifani yangilang.';
+        });
+        await loadReviews();
+    } catch (error) {
+        console.error('Izohlar xizmati ishga tushmadi:', error);
+        document.querySelector('#product-rating-summary').textContent = 'Reytinglar mavjud emas.';
+        reviewStatus.textContent = 'Izohlar xizmati hozircha ishlamayapti.';
+    }
+}
+
+function updateQuantity(nextQuantity) {
+    quantity = Math.min(99, Math.max(1, nextQuantity));
+    quantityOutput.textContent = String(quantity);
+}
+
+function setActionResult(button, message, isError) {
+    actionStatus.textContent = message;
+    actionStatus.classList.toggle('is-error', isError);
+    button.disabled = false;
+}
+
+document.querySelector('#quantity-decrease').addEventListener('click', function () {
+    updateQuantity(quantity - 1);
+});
+document.querySelector('#quantity-increase').addEventListener('click', function () {
+    updateQuantity(quantity + 1);
+});
+
+addToCartButton.addEventListener('click', function () {
+    if (!activeProduct) return;
+    addToCartButton.disabled = true;
+    actionStatus.textContent = 'Savatga qo‘shilmoqda...';
+    window.dispatchEvent(new CustomEvent('site:add-product-to-cart', {
+        detail: {
+            productId: activeProduct.id,
+            quantity,
+            complete: function (success, message) {
+                setActionResult(addToCartButton, message, !success);
+            }
+        }
+    }));
+});
+
+removeFavoriteButton.addEventListener('click', function () {
+    if (!activeProduct) return;
+    removeFavoriteButton.disabled = true;
+    actionStatus.textContent = 'Sevimlilar tekshirilmoqda...';
+    window.dispatchEvent(new CustomEvent('site:remove-product-favorite', {
+        detail: {
+            productId: activeProduct.id,
+            complete: function (success, message) {
+                setActionResult(removeFavoriteButton, message, !success);
+            }
+        }
+    }));
+});
+
+document.querySelector('#product-share').addEventListener('click', async function () {
+    if (!activeProduct) return;
+    const shareData = { title: activeProduct.name, url: window.location.href };
+    try {
+        if (navigator.share) await navigator.share(shareData);
+        else {
+            await navigator.clipboard.writeText(shareData.url);
+            actionStatus.textContent = 'Mahsulot havolasi nusxalandi.';
+        }
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            console.error('Mahsulot havolasi ulashilmadi:', error);
+            actionStatus.textContent = 'Havolani ulashib bo‘lmadi.';
+            actionStatus.classList.add('is-error');
+        }
+    }
+});
+
+document.querySelector('#product-image-expand').addEventListener('click', async function () {
+    const image = document.querySelector('#product-main-image');
+    try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await image.requestFullscreen();
+    } catch (error) {
+        console.error('Mahsulot rasmi kattalashtirilmadi:', error);
+        productDetailStatus.textContent = 'Rasmni kattalashtirib bo‘lmadi.';
+    }
+});
+
+reviewForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!reviewClient || !reviewFunctions || !activeProduct) {
+        reviewStatus.textContent = 'Izohlar xizmati hozircha ishlamayapti.';
+        return;
+    }
+    if (!reviewUser) {
+        reviewStatus.textContent = 'Izoh yuborish uchun avval hisobingizga kiring.';
+        window.dispatchEvent(new CustomEvent('site:open-auth'));
+        return;
+    }
+
+    const comment = reviewForm.elements.comment.value.trim();
+    const score = Number(reviewForm.elements.score.value);
+    if (!comment || !Number.isInteger(score) || score < 1 || score > 5) {
+        reviewStatus.textContent = 'Baho tanlang va izohingizni yozing.';
+        return;
+    }
+
+    reviewSubmitButton.disabled = true;
+    reviewStatus.textContent = 'Izoh yuborilmoqda...';
+    try {
+        const ratingId = `${activeProduct.id}_${reviewUser.uid}`;
+        const ratingReference = reviewClient.doc(reviewClient.db, 'ratings', ratingId);
+        const existingRating = await reviewClient.getDoc(ratingReference);
+        if (existingRating.exists()) {
+            throw new Error('Bu mahsulotga avval baho va izoh yuborgansiz.');
+        }
+        await reviewClient.setDoc(ratingReference, {
+            productId: activeProduct.id,
+            productName: activeProduct.name,
+            score,
+            comment,
+            authorId: reviewUser.uid,
+            authorName: reviewUser.displayName || reviewUser.phoneNumber || 'Mijoz',
+            createdAt: reviewClient.serverTimestamp()
+        });
+        reviewForm.reset();
+        reviewStatus.textContent = 'Izohingiz yuborildi. Rahmat!';
+        await loadReviews();
+    } catch (error) {
+        console.error('Mahsulot izohi yuborilmadi:', error);
+        reviewStatus.textContent = error.code === 'functions/not-found'
+            ? 'Izoh yuborish xizmati hozircha yoqilmagan. Keyinroq urinib ko‘ring.'
+            : error.message || 'Izoh yuborilmadi. Keyinroq qayta urinib ko‘ring.';
+    } finally {
+        reviewSubmitButton.disabled = false;
+    }
+});
+
+async function loadProductDetails() {
+    const productId = new URLSearchParams(window.location.search).get('productId') ||
+        decodeURIComponent(window.location.pathname.split('/').filter(Boolean).pop() || '');
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(productId)) {
+        productDetailStatus.textContent = 'Mahsulot manzili noto‘g‘ri.';
+        return;
+    }
+
+    try {
+        const response = await fetch(getProductApiUrl(productId));
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || `Server javobi: ${response.status}`);
+        if (!result.product ||
+            (result.product.id !== productId && String(displayProductId(result.product)) !== productId)) {
+            throw new Error('Mahsulot topilmadi.');
+        }
+        renderProduct(result.product);
+        await setupReviewFeatures();
+    } catch (error) {
+        console.error('Mahsulot tafsilotlari yuklanmadi:', error);
+        productDetailStatus.textContent = error.message || 'Mahsulot tafsilotlarini yuklab bo‘lmadi.';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadProductDetails);

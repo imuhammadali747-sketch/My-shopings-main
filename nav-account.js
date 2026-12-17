@@ -200,6 +200,47 @@ function saveStoredProfile(user, profile) {
     }
 }
 
+function getProfileDocument(profile, serverTimestamp) {
+    return {
+        name: typeof profile.name === 'string' ? profile.name.slice(0, 100) : '',
+        phone: typeof profile.phone === 'string' ? profile.phone.slice(0, 24) : '',
+        address: typeof profile.address === 'string' ? profile.address.slice(0, 200) : '',
+        photo: typeof profile.photo === 'string' ? profile.photo.slice(0, 980000) : '',
+        updatedAt: serverTimestamp()
+    };
+}
+
+async function syncAccountProfile(user, client) {
+    const profileRef = client.doc(client.db, 'userProfiles', user.uid);
+    const localProfile = getStoredProfile(user);
+    try {
+        const snapshot = await client.getDoc(profileRef);
+        if (snapshot.exists()) {
+            const cloudProfile = snapshot.data();
+            const profile = {
+                ...localProfile,
+                name: cloudProfile.name,
+                phone: cloudProfile.phone,
+                address: cloudProfile.address,
+                photo: cloudProfile.photo
+            };
+            if (!saveStoredProfile(user, profile)) {
+                showAccountToast('Profil bulutdan olindi, ammo qurilmaga keshlab bo‘lmadi.');
+                return;
+            }
+            updateAccountUI(user);
+            window.dispatchEvent(new CustomEvent('site-profile-updated', {
+                detail: { profileId: user.uid, profile: profile, previousProfile: localProfile }
+            }));
+        } else if (localProfile) {
+            await client.setDoc(profileRef, getProfileDocument(localProfile, client.serverTimestamp));
+        }
+    } catch (error) {
+        console.error('Profil Firebase bilan sinxronlanmadi:', error.code || error.message);
+        showAccountToast('Profil Firebase bilan sinxronlanmadi. Internet va ruxsatlarni tekshiring.');
+    }
+}
+
 function createProfileDialog() {
     const dialog = document.createElement('dialog');
     dialog.className = 'profile-dialog';
@@ -637,8 +678,20 @@ function createAuthDialog() {
             if (!saveStoredProfile(user, profile)) {
                 console.warn('Google account profile cache could not be saved to local storage.');
             }
+            let profileSavedToCloud = true;
+            try {
+                await firebaseAuthClient.setDoc(
+                    firebaseAuthClient.doc(firebaseAuthClient.db, 'userProfiles', user.uid),
+                    getProfileDocument(profile, firebaseAuthClient.serverTimestamp)
+                );
+            } catch (error) {
+                console.error('Google profili Firebase’ga saqlanmadi:', error.code || error.message);
+                profileSavedToCloud = false;
+            }
             dialog.close();
-            showAccountToast('Google hisobingizga muvaffaqiyatli ulandingiz.');
+            showAccountToast(profileSavedToCloud
+                ? 'Google hisobingizga muvaffaqiyatli ulandingiz.'
+                : 'Google hisobiga kirdingiz, ammo profil Firebase’ga saqlanmadi.');
         } catch (error) {
             console.error('Google sign-in failed:', error.code || error.message);
             status.textContent = getGoogleAuthErrorMessage(error);
@@ -656,27 +709,87 @@ function createAuthDialog() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    function updateCartBadge() {
-        let itemCount = 0;
-        try {
-            const cart = JSON.parse(localStorage.getItem('yaxshi-niyat-cart') || '[]');
-            if (Array.isArray(cart)) {
-                itemCount = cart.reduce(function (total, item) {
-                    return total + (Number(item.quantity) > 0 ? Number(item.quantity) : 0);
-                }, 0);
-            }
-        } catch {
-            itemCount = 0;
+    let cartBadgeUser = null;
+    let cartBadgeAuthReady = false;
+    let cartBadgeRequest = 0;
+    const guestCartStorageKey = 'yaxshi-niyat-cart';
+
+    function openAccountSection(section) {
+        const dialogSelector = section === 'cart' ? '.cart-dialog' : '.favorites-dialog';
+        const eventName = section === 'cart' ? 'site:open-cart' : 'site:open-favorites';
+        closeMenu();
+        if (document.querySelector(dialogSelector)) {
+            window.dispatchEvent(new CustomEvent(eventName));
+            return;
         }
 
+        const pathParts = window.location.pathname.split('/').filter(Boolean);
+        const isRootPage = pathParts.length === 0 ||
+            pathParts[pathParts.length - 1].toLowerCase() === 'index.html';
+        const productPage = new URL(
+            isRootPage ? './Mahsulotlar/mahsulotlar.html' : '../Mahsulotlar/mahsulotlar.html',
+            window.location.href
+        );
+        productPage.searchParams.set('accountView', section);
+        window.location.assign(productPage.href);
+    }
+
+    function renderCartBadge(items) {
+        const itemCount = Array.isArray(items) ? items.reduce(function (total, item) {
+            return total + (Number(item?.quantity) > 0 ? Number(item.quantity) : 0);
+        }, 0) : 0;
         document.querySelectorAll('.cart-count').forEach(function (badge) {
             badge.textContent = String(itemCount);
             badge.hidden = itemCount === 0;
         });
     }
 
-    updateCartBadge();
-    window.addEventListener('storage', updateCartBadge);
+    function readLocalCart(storageKey) {
+        try {
+            const cart = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            return Array.isArray(cart) ? cart : [];
+        } catch (error) {
+            console.error('Savat keshi o‘qilmadi:', error);
+            return [];
+        }
+    }
+
+    function updateCartBadge(user = cartBadgeUser, authReady = cartBadgeAuthReady) {
+        cartBadgeUser = user;
+        cartBadgeAuthReady = authReady;
+        const requestId = ++cartBadgeRequest;
+        if (!authReady) {
+            renderCartBadge([]);
+            return;
+        }
+
+        const storageKey = user ? `${guestCartStorageKey}:${user.uid}` : guestCartStorageKey;
+        renderCartBadge(readLocalCart(storageKey));
+        if (!user) return;
+
+        getFirebaseAuth().then(function (client) {
+            return client.getDoc(client.doc(client.db, 'userCarts', user.uid));
+        }).then(function (snapshot) {
+            if (requestId !== cartBadgeRequest || cartBadgeUser?.uid !== user.uid || !snapshot.exists()) return;
+            const items = snapshot.data().items;
+            renderCartBadge(items);
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(items));
+            } catch (error) {
+                console.error('Savat keshini saqlab bo‘lmadi:', error);
+            }
+        }).catch(function (error) {
+            if (requestId === cartBadgeRequest && cartBadgeUser?.uid === user.uid) {
+                console.error('Akkaunt savati badge uchun yuklanmadi:', error.code || error.message);
+            }
+        });
+    }
+
+    updateCartBadge(null, false);
+    window.addEventListener('storage', function (event) {
+        const accountCartKey = cartBadgeUser ? `${guestCartStorageKey}:${cartBadgeUser.uid}` : null;
+        if (event.key === guestCartStorageKey || event.key === accountCartKey) updateCartBadge();
+    });
 
     document.querySelectorAll('.user-account').forEach(function (button, index) {
         const menu = createAccountMenu();
@@ -755,6 +868,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function updateAccountUI(user) {
             currentUser = user;
+            updateCartBadge(user, true);
             const isAdmin = Boolean(user && user.email?.toLowerCase() === 'imuhammadali747@gmail.com');
             button.closest('nav')?.classList.toggle('has-admin-account', isAdmin);
             adminButton.hidden = !isAdmin;
@@ -791,9 +905,12 @@ document.addEventListener('DOMContentLoaded', function () {
             updateAccountStatus(user);
         }
 
-        getFirebaseAuth().then(function ({ auth, onAuthStateChanged }) {
+        getFirebaseAuth().then(function ({ auth, onAuthStateChanged, db, doc, getDoc, setDoc, serverTimestamp }) {
             onAuthStateChanged(auth, function (user) {
                 updateAccountUI(user);
+                if (user) {
+                    syncAccountProfile(user, { db, doc, getDoc, setDoc, serverTimestamp });
+                }
             }, function (error) {
                 console.error('Firebase auth state listener failed:', error.code || error.message);
             });
@@ -880,6 +997,20 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
+                if (label === 'Savatcham') {
+                    openAccountSection('cart');
+                    return;
+                }
+
+                if (label === 'Sevimlilar') {
+                    if (!currentUser) {
+                        openAuthDialog('login');
+                        return;
+                    }
+                    openAccountSection('favorites');
+                    return;
+                }
+
                 if (currentUser) {
                     closeMenu();
 
@@ -951,10 +1082,11 @@ document.addEventListener('DOMContentLoaded', function () {
             profileDialog.querySelector('.profile-remove-photo').hidden = true;
         });
 
-        profileDialog.querySelector('.profile-save').addEventListener('click', function () {
+        profileDialog.querySelector('.profile-save').addEventListener('click', async function () {
             const name = profileDialog.querySelector('#profile-name-input').value.trim();
             const phone = profileDialog.querySelector('#profile-phone-input').value.trim();
             const address = profileDialog.querySelector('#profile-address-input').value.trim();
+            const profileUser = currentUser;
             const previous = getStoredProfile(currentUser) || {};
             const profile = {
                 name,
@@ -971,10 +1103,23 @@ document.addEventListener('DOMContentLoaded', function () {
             profileDialog.querySelector('.profile-display-name').textContent = name || 'Foydalanuvchi';
             updateAccountUI(currentUser);
             window.dispatchEvent(new CustomEvent('site-profile-updated', {
-                detail: { profileId: getAccountProfileId(currentUser), profile: profile }
+                detail: { profileId: getAccountProfileId(currentUser), profile: profile, previousProfile: previous }
             }));
+            if (profileUser) {
+                try {
+                    const client = await getFirebaseAuth();
+                    await client.setDoc(
+                        client.doc(client.db, 'userProfiles', profileUser.uid),
+                        getProfileDocument(profile, client.serverTimestamp)
+                    );
+                } catch (error) {
+                    console.error('Profil Firebase’ga saqlanmadi:', error.code || error.message);
+                    showAccountToast('Profil qurilmaga saqlandi, ammo Firebase’ga saqlanmadi. Qayta urinib ko‘ring.');
+                    return;
+                }
+            }
             profileDialog.close();
-            showAccountToast('Profil ma’lumotlari saqlandi.');
+            showAccountToast(profileUser ? 'Profil akkauntingizga saqlandi.' : 'Profil ushbu qurilmaga saqlandi.');
         });
 
         settingsDialog.querySelector('#notification-toggle').addEventListener('change', function (event) {

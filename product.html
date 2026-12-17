@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahsulot | Yaxshi Niyat Stroy House</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="/nav.css">
+    <link rel="stylesheet" href="/Mahsulotlar/mahsulotlar.css">
+    <link rel="stylesheet" href="/storefront.css">
+    <link rel="stylesheet" href="/product-detail.css">
+    <link rel="shortcut icon" href="/kerakli dokument/logo.png" type="image/x-icon">
+    <script src="/nav-account.js" defer></script>
+    <script src="/dark-mode.js" defer></script>
+</head>
+
+<body class="product-detail-body">
+    <header>
+        <nav>
+            <a class="brand-group product-detail-brand" href="/index.html">
+                <img src="/kerakli dokument/logo.png" alt="">
+                <h1>Yaxshi Niyat</h1>
+            </a>
+            <div class="header-actions">
+                <button class="header-icon theme-toggle" type="button" aria-label="Qorong‘i rejimni yoqish" aria-pressed="false" title="Qorong‘i rejimni yoqish">
+                    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z" /></svg>
+                    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+                </button>
+                <button class="header-icon header-cart" type="button" aria-label="Savat">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
+                    <span class="cart-count" hidden>0</span>
+                </button>
+                <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
+                    <svg class="user-account-avatar" viewBox="0 0 40 40" aria-hidden="true">
+                        <circle cx="20" cy="20" r="18" />
+                        <circle class="avatar-head" cx="20" cy="15" r="6" />
+                        <path class="avatar-body" d="M9 32c1.7-6.1 5.5-9 11-9s9.3 2.9 11 9" />
+                    </svg>
+                    <svg class="user-account-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" /></svg>
+                </button>
+                <a class="product-detail-back" href="/Mahsulotlar/mahsulotlar.html">Barcha mahsulotlar</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="product-detail-page">
+        <p class="product-detail-status" id="product-detail-status" role="status" aria-live="polite">Mahsulot yuklanmoqda...</p>
+        <div class="product-detail-layout" id="product-detail-content" hidden>
+            <section class="product-detail-gallery" aria-label="Mahsulot rasmlari">
+                <div class="product-detail-main-image">
+                    <img id="product-main-image" src="" alt="">
+                    <button class="product-image-expand" id="product-image-expand" type="button" aria-label="Rasmni kattalashtirish">
+                        <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="product-detail-thumbnails" id="product-thumbnails" aria-label="Qo‘shimcha rasmlar"></div>
+                <div class="product-detail-services">
+                    <div><i class="fa-solid fa-truck-fast" aria-hidden="true"></i><span>Yetkazib berish<br><small>Buyurtma hajmiga qarab</small></span></div>
+                    <div><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Sifat kafolati<br><small>Sertifikat va kafolat</small></span></div>
+                    <div><i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Qulay to‘lov<br><small>Naqd, terminal, Click</small></span></div>
+                </div>
+            </section>
+
+            <section class="product-detail-info" aria-labelledby="product-name">
+                <div class="product-detail-meta">
+                    <span class="product-detail-id" id="product-detail-id"></span>
+                    <span class="product-discount-badge">Chegirma ma’lumotini so‘rang</span>
+                </div>
+                <h1 id="product-name"></h1>
+                <div class="product-rating-summary" id="product-rating-summary" aria-live="polite">Reytinglar yuklanmoqda...</div>
+                <p class="product-description" id="product-description"></p>
+
+                <div class="product-price-panel">
+                    <div class="product-price-copy">
+                        <span>Narxi</span>
+                        <strong id="product-price"></strong>
+                        <del id="product-original-price" hidden></del>
+                    </div>
+                    <div class="product-quantity-control" aria-label="Mahsulot miqdori">
+                        <button id="quantity-decrease" type="button" aria-label="Miqdorni kamaytirish">−</button>
+                        <output id="product-quantity" aria-live="polite">1</output>
+                        <button id="quantity-increase" type="button" aria-label="Miqdorni oshirish">+</button>
+                        <span id="product-unit"></span>
+                    </div>
+                    <div class="product-detail-actions">
+                        <button class="product-detail-add" id="product-add-to-cart" type="button">
+                            <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Savatga qo‘shish
+                        </button>
+                        <button class="product-detail-favorite" id="product-remove-favorite" type="button">
+                            <i class="fa-solid fa-heart" aria-hidden="true"></i> Sevimlilardan chiqarish
+                        </button>
+                        <button class="product-detail-share" id="product-share" type="button" aria-label="Mahsulotni ulashish">
+                            <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <p class="product-detail-action-status" id="product-action-status" role="status" aria-live="polite"></p>
+
+                <section class="product-detail-panel" aria-labelledby="product-specifications-title">
+                    <h2 id="product-specifications-title"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Mahsulot ma’lumotlari</h2>
+                    <dl class="product-specifications" id="product-specifications"></dl>
+                </section>
+
+                <section class="product-detail-panel product-branch-panel" aria-labelledby="product-branches-title">
+                    <div>
+                        <h2 id="product-branches-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Filiallar va yetkazib berish</h2>
+                        <p>Namangan shahri · 5 ta filial</p>
+                        <small>Yetkazib berish pullik; narxi buyurtma hajmiga qarab belgilanadi.</small>
+                    </div>
+                    <a href="/Bog'lanish/bog'lanish.html">Filiallar haqida <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                </section>
+            </section>
+        </div>
+
+        <section class="product-reviews" id="product-reviews" aria-labelledby="product-reviews-title" hidden>
+            <div class="product-reviews-heading">
+                <div>
+                    <h2 id="product-reviews-title">Mijozlar izohlari</h2>
+                    <p id="product-review-summary">Mahsulot haqida fikringizni qoldiring.</p>
+                </div>
+            </div>
+            <div class="product-review-layout">
+                <form class="product-review-form" id="product-review-form">
+                    <label for="product-review-score">Baho</label>
+                    <select id="product-review-score" name="score" required>
+                        <option value="5">5 — A’lo</option>
+                        <option value="4">4 — Yaxshi</option>
+                        <option value="3">3 — O‘rtacha</option>
+                        <option value="2">2 — Yomon</option>
+                        <option value="1">1 — Juda yomon</option>
+                    </select>
+                    <label for="product-review-comment">Izohingiz</label>
+                    <textarea id="product-review-comment" name="comment" maxlength="800" rows="4" placeholder="Mahsulot haqidagi fikringizni yozing..." required></textarea>
+                    <button class="product-review-submit" type="submit">Izoh yuborish</button>
+                    <p class="product-review-status" id="product-review-status" role="status" aria-live="polite"></p>
+                </form>
+                <div class="product-review-list" id="product-review-list" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <div class="product-grid product-detail-action-source" id="product-detail-grid" hidden></div>
+    </main>
+
+    <script type="module" src="/product-detail.js"></script>
+    <script type="module" src="/storefront.js"></script>
+</body>
+
+</html>

@@ -15,9 +15,14 @@ function getFirebaseClient() {
                 httpsCallable: functionsModule.httpsCallable,
                 collection: firestoreModule.collection,
                 doc: firestoreModule.doc,
+                getDoc: firestoreModule.getDoc,
+                getDocs: firestoreModule.getDocs,
+                setDoc: firestoreModule.setDoc,
+                deleteDoc: firestoreModule.deleteDoc,
                 onSnapshot: firestoreModule.onSnapshot,
                 orderBy: firestoreModule.orderBy,
-                query: firestoreModule.query
+                query: firestoreModule.query,
+                serverTimestamp: firestoreModule.serverTimestamp
             };
         }).catch(function (error) {
             firebaseClientPromise = undefined;
@@ -28,8 +33,14 @@ function getFirebaseClient() {
 }
 
 let currentUser = null;
+let authStateReady = false;
 let cartToast;
 let cartToastTimer;
+let activeCart = [];
+let cartReady = false;
+let cartSyncUnsubscribe;
+let cartLoadVersion = 0;
+let cartOwnerUid;
 
 function setFormStatus(element, message, kind) {
     element.textContent = message;
@@ -53,10 +64,32 @@ function showCartToast(message) {
     }, 3200);
 }
 
-function readCart() {
+function normalizeCart(cart) {
+    if (!Array.isArray(cart)) return [];
+    return cart.filter(function (item) {
+        return item && typeof item.id === 'string' && item.id &&
+            typeof item.name === 'string' && item.name &&
+            Number.isFinite(Number(item.price)) && Number(item.price) > 0 &&
+            Number.isInteger(Number(item.quantity)) && Number(item.quantity) > 0;
+    }).map(function (item) {
+        return {
+            id: item.id,
+            name: item.name,
+            price: Number(item.price),
+            unit: typeof item.unit === 'string' ? item.unit : '',
+            quantity: Math.min(99, Number(item.quantity))
+        };
+    });
+}
+
+function getCartStorageKey(user = currentUser) {
+    return user ? `${cartStorageKey}:${user.uid}` : cartStorageKey;
+}
+
+function readStoredCart(storageKey) {
     let storedCart;
     try {
-        storedCart = localStorage.getItem(cartStorageKey);
+        storedCart = localStorage.getItem(storageKey);
     } catch (error) {
         console.error('Savat xotirasiga kirib bo‘lmadi:', error);
         return [];
@@ -65,7 +98,7 @@ function readCart() {
 
     try {
         const cart = JSON.parse(storedCart);
-        if (Array.isArray(cart)) return cart;
+        if (Array.isArray(cart)) return normalizeCart(cart);
         throw new Error('Savat ma’lumoti noto‘g‘ri formatda.');
     } catch (error) {
         console.error('Savat ma’lumotini o‘qib bo‘lmadi:', error);
@@ -73,12 +106,48 @@ function readCart() {
     }
 }
 
-function saveCart(cart) {
+function readCart() {
+    return activeCart;
+}
+
+function mergeCarts(firstCart, secondCart) {
+    const merged = new Map();
+    normalizeCart(firstCart).concat(normalizeCart(secondCart)).forEach(function (item) {
+        const existing = merged.get(item.id);
+        merged.set(item.id, existing
+            ? { ...item, quantity: Math.min(99, existing.quantity + item.quantity) }
+            : item);
+    });
+    return Array.from(merged.values());
+}
+
+function cacheCart(cart, user = currentUser) {
     try {
-        localStorage.setItem(cartStorageKey, JSON.stringify(cart));
+        localStorage.setItem(getCartStorageKey(user), JSON.stringify(cart));
         return true;
     } catch (error) {
-        console.error('Savatni saqlab bo‘lmadi:', error);
+        console.error('Savat keshini saqlab bo‘lmadi:', error);
+        return false;
+    }
+}
+
+async function saveCart(cart) {
+    const normalizedCart = normalizeCart(cart);
+    const user = currentUser;
+    activeCart = normalizedCart;
+    const cached = cacheCart(normalizedCart, user);
+
+    if (!user) return cached;
+
+    try {
+        const client = await getFirebaseClient();
+        await client.setDoc(
+            client.doc(client.db, 'userCarts', user.uid),
+            { items: normalizedCart, updatedAt: client.serverTimestamp() }
+        );
+        return true;
+    } catch (error) {
+        console.error('Savat akkauntga sinxronlanmadi:', error);
         return false;
     }
 }
@@ -113,14 +182,30 @@ function saveCachedProPlans(settings) {
     }
 }
 
-function getProPaymentApiUrl() {
-    const localPreviewPorts = new Set(['5500', '5501']);
-    if (window.location.protocol === 'http:' &&
-        ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
-        localPreviewPorts.has(window.location.port)) {
-        return `http://${window.location.hostname}:3000/api/click-pro-start`;
+function getLocalBackendUrl(path) {
+    const localPreviewPorts = new Set(['5500', '5501', '5502']);
+    const { hostname, port, protocol } = window.location;
+    if (protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(hostname) &&
+        localPreviewPorts.has(port)) {
+        return `http://${hostname}:3000${path}`;
     }
-    return '/api/click-pro-start';
+    return path;
+}
+
+function getProductDetailUrl(productId) {
+    const productPath = `/product/${encodeURIComponent(productId)}`;
+    const { hostname, port, protocol } = window.location;
+    const isLocalPreview = protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(hostname) &&
+        ['5500', '5501', '5502'].includes(port);
+    return isLocalPreview
+        ? `${window.location.origin}/product.html?productId=${encodeURIComponent(productId)}`
+        : productPath;
+}
+
+function getProPaymentApiUrl() {
+    return getLocalBackendUrl('/api/click-pro-start');
 }
 
 async function beginProPurchase(planId, button, status) {
@@ -445,7 +530,133 @@ function buildCartDialog() {
 
 const cartUI = buildCartDialog();
 
+function buildFavoritesDialog() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'cart-dialog favorites-dialog';
+    dialog.setAttribute('aria-labelledby', 'favorites-dialog-title');
+
+    const inner = document.createElement('div');
+    inner.className = 'cart-dialog-inner';
+    const header = document.createElement('header');
+    header.className = 'cart-dialog-header';
+    const title = document.createElement('h2');
+    title.id = 'favorites-dialog-title';
+    title.textContent = 'Sevimlilar';
+    const closeButton = document.createElement('button');
+    closeButton.className = 'cart-close';
+    closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Sevimlilar oynasini yopish');
+    closeButton.textContent = '×';
+    closeButton.addEventListener('click', function () { dialog.close(); });
+    header.append(title, closeButton);
+
+    const items = document.createElement('div');
+    items.className = 'cart-items';
+    inner.append(header, items);
+    dialog.appendChild(inner);
+    document.body.appendChild(dialog);
+    return { dialog, items };
+}
+
+const favoritesUI = buildFavoritesDialog();
+
+async function loadCartForUser(user) {
+    const uid = user?.uid || null;
+    if (cartOwnerUid === uid && cartReady) return;
+
+    cartOwnerUid = uid;
+    const version = ++cartLoadVersion;
+    cartSyncUnsubscribe?.();
+    cartSyncUnsubscribe = undefined;
+    cartReady = false;
+    activeCart = [];
+    renderCart();
+
+    if (!user) {
+        activeCart = readStoredCart(cartStorageKey);
+        cartReady = true;
+        renderCart();
+        return;
+    }
+
+    const guestCart = readStoredCart(cartStorageKey);
+    const accountCacheKey = getCartStorageKey(user);
+    const cachedAccountCart = readStoredCart(accountCacheKey);
+
+    try {
+        const client = await getFirebaseClient();
+        if (version !== cartLoadVersion) return;
+
+        const cartRef = client.doc(client.db, 'userCarts', user.uid);
+        const snapshot = await client.getDoc(cartRef);
+        if (version !== cartLoadVersion) return;
+
+        const cloudCart = snapshot.exists()
+            ? normalizeCart(snapshot.data().items)
+            : cachedAccountCart;
+        const mergedCart = mergeCarts(cloudCart, guestCart);
+        const needsCloudWrite = !snapshot.exists() || guestCart.length > 0;
+
+        if (needsCloudWrite) {
+            await client.setDoc(cartRef, {
+                items: mergedCart,
+                updatedAt: client.serverTimestamp()
+            });
+        }
+        if (version !== cartLoadVersion) return;
+
+        if (guestCart.length > 0) {
+            try {
+                localStorage.removeItem(cartStorageKey);
+            } catch (error) {
+                console.error('Mehmon savati ko‘chirilgach tozalanmadi:', error);
+            }
+        }
+        cacheCart(mergedCart, user);
+        activeCart = mergedCart;
+        cartReady = true;
+        renderCart();
+
+        cartSyncUnsubscribe = client.onSnapshot(cartRef, function (cartSnapshot) {
+            if (version !== cartLoadVersion) return;
+            activeCart = cartSnapshot.exists()
+                ? normalizeCart(cartSnapshot.data().items)
+                : [];
+            cacheCart(activeCart, user);
+            renderCart();
+        }, function (error) {
+            console.error('Savat sinxronizatsiyasi to‘xtadi:', error);
+            setFormStatus(cartUI.status, 'Savat yangilanishi to‘xtadi. Sahifani yangilang.', 'is-error');
+        });
+    } catch (error) {
+        if (version !== cartLoadVersion) return;
+        console.error('Akkaunt savati bulutdan yuklanmadi:', error);
+        activeCart = mergeCarts(cachedAccountCart, guestCart);
+        cartReady = true;
+        renderCart();
+        setFormStatus(
+            cartUI.status,
+            'Akkaunt savatini bulutdan yuklab bo‘lmadi. Internet va Firebase ruxsatlarini tekshiring.',
+            'is-error'
+        );
+    }
+}
+
 function renderCart() {
+    if (!cartReady) {
+        document.querySelectorAll('.cart-count').forEach(function (count) {
+            count.textContent = '0';
+            count.hidden = true;
+        });
+        const loading = document.createElement('p');
+        loading.className = 'cart-empty';
+        loading.textContent = 'Savat yuklanmoqda...';
+        cartUI.items.replaceChildren(loading);
+        cartUI.totalValue.textContent = formatPrice(0);
+        cartUI.form.hidden = true;
+        return;
+    }
+
     const cart = readCart();
     const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
     document.querySelectorAll('.cart-count').forEach(function (count) {
@@ -508,44 +719,77 @@ function renderCart() {
     cartUI.totalValue.textContent = formatPrice(total);
 }
 
-function changeQuantity(productId, delta) {
+async function changeQuantity(productId, delta) {
+    if (!cartReady) return;
     const cart = readCart();
     const item = cart.find(function (entry) { return entry.id === productId; });
     if (!item) return;
     item.quantity = Math.max(1, Math.min(99, item.quantity + delta));
-    if (saveCart(cart)) renderCart();
+    const saved = await saveCart(cart);
+    renderCart();
+    if (!saved) setFormStatus(cartUI.status, 'Savat akkauntga saqlanmadi. Internet va Firebase ruxsatlarini tekshiring.', 'is-error');
 }
 
-function removeFromCart(productId) {
+async function removeFromCart(productId) {
+    if (!cartReady) return;
     const cart = readCart().filter(function (item) { return item.id !== productId; });
-    if (saveCart(cart)) renderCart();
+    const saved = await saveCart(cart);
+    renderCart();
+    if (!saved) setFormStatus(cartUI.status, 'Savat akkauntga saqlanmadi. Internet va Firebase ruxsatlarini tekshiring.', 'is-error');
 }
 
-function addToCart(card) {
+async function addToCart(card) {
+    if (!authStateReady) {
+        showProductActionMessage(card, 'Hisob holati tekshirilmoqda. Biroz kutib qayta urinib ko‘ring.', true);
+        return false;
+    }
+    if (!currentUser) {
+        const message = 'Savatga qo‘shish uchun avval hisobingizga kiring.';
+        showProductActionMessage(card, message, true);
+        showCartToast(message);
+        window.dispatchEvent(new CustomEvent('site:open-auth'));
+        return false;
+    }
+    if (!cartReady) {
+        setFormStatus(cartUI.status, 'Savat hali yuklanmoqda. Biroz kutib qayta urinib ko‘ring.', 'is-error');
+        return false;
+    }
+
     const productId = card.dataset.productId;
     const productName = card.querySelector('.p-info h3')?.textContent.trim();
     const price = Number(card.dataset.productPrice);
     const unit = card.dataset.productUnit || '';
+    const quantity = Math.min(99, Math.max(1, Number(card.dataset.cartQuantity) || 1));
     if (!productId || !productName || !Number.isFinite(price) || price <= 0) {
         console.error('Mahsulot savatga qo‘shilmadi: mahsulot ma’lumoti noto‘g‘ri.');
-        return;
+        return false;
     }
 
     const cart = readCart();
     const existing = cart.find(function (item) { return item.id === productId; });
     if (existing) {
-        existing.quantity = Math.min(99, existing.quantity + 1);
+        existing.quantity = Math.min(99, existing.quantity + quantity);
     } else {
-        cart.push({ id: productId, name: productName, price, unit, quantity: 1 });
+        cart.push({ id: productId, name: productName, price, unit, quantity });
     }
+    delete card.dataset.cartQuantity;
 
-    if (saveCart(cart)) {
+    if (await saveCart(cart)) {
         cartUI.status.textContent = `${productName} savatga qo‘shildi.`;
         cartUI.status.className = 'cart-status is-success';
-        showCartToast(`${productName} savatga qo‘shildi.`);
+        showCartToast(`${productName} (${quantity} ta) savatga qo‘shildi.`);
         renderCart();
+        return true;
     } else {
-        setFormStatus(cartUI.status, 'Savat saqlanmadi. Brauzer xotirasi sozlamalarini tekshiring.', 'is-error');
+        renderCart();
+        setFormStatus(
+            cartUI.status,
+            currentUser
+                ? 'Savat qurilmada vaqtincha saqlandi, lekin akkauntga sinxronlanmadi. Internet va Firebase ruxsatlarini tekshiring.'
+                : 'Savat saqlanmadi. Brauzer xotirasi sozlamalarini tekshiring.',
+            'is-error'
+        );
+        return false;
     }
 }
 
@@ -578,40 +822,246 @@ async function loadProductLikeSummary(card) {
     const button = card.querySelector('.product-like-button');
     if (!button) return;
 
+    const user = currentUser;
+    let count = '—';
     try {
-        const userQuery = currentUser ? `?userId=${encodeURIComponent(currentUser.uid)}` : '';
-        const response = await fetch(`/api/products/${encodeURIComponent(card.dataset.productId)}/likes${userQuery}`);
+        const response = await fetch(getLocalBackendUrl(
+            `/api/products/${encodeURIComponent(card.dataset.productId)}/likes`
+        ));
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || `Backend javobi: ${response.status}`);
-        setProductLikeButton(button, result.count, result.liked);
+        count = result.count;
     } catch (error) {
         console.error(`${card.dataset.productId} yoqtirishlari yuklanmadi:`, error);
+    }
+
+    if (currentUser?.uid !== user?.uid) return;
+    if (!user) {
+        setProductLikeButton(button, count, false);
+        return;
+    }
+
+    try {
+        const client = await getFirebaseClient();
+        const favorite = await client.getDoc(
+            client.doc(client.db, 'userFavorites', user.uid, 'items', card.dataset.productId)
+        );
+        if (currentUser?.uid !== user.uid) return;
+        setProductLikeButton(button, count, favorite.exists());
+    } catch (error) {
+        if (currentUser?.uid !== user.uid) return;
+        console.error(`${card.dataset.productId} sevimlilik holati yuklanmadi:`, error);
         setProductLikeButton(button, '—', false);
     }
 }
 
-async function toggleProductLike(card, button) {
+function getFavoriteProductData(card) {
+    return {
+        name: card.querySelector('.p-info h3')?.textContent.trim() || '',
+        price: Number(card.dataset.productPrice),
+        unit: card.dataset.productUnit || '',
+        imageUrl: card.querySelector('img')?.src || ''
+    };
+}
+
+async function setFavoriteForUser(productId, product, liked, user = currentUser) {
+    if (!user) throw new Error('Sevimlilarni saqlash uchun hisobingizga kiring.');
+    const client = await getFirebaseClient();
+    const favoriteRef = client.doc(client.db, 'userFavorites', user.uid, 'items', productId);
+    if (liked) {
+        await client.setDoc(favoriteRef, {
+            productId,
+            ...product,
+            savedAt: client.serverTimestamp()
+        });
+    } else {
+        await client.deleteDoc(favoriteRef);
+    }
+}
+
+async function setLocalLikeState(productId, liked, user = currentUser) {
+    if (!user) throw new Error('Yoqtirish uchun hisobingizga kiring.');
+    const response = await fetch(getLocalBackendUrl(
+        `/api/products/${encodeURIComponent(productId)}/likes`
+    ), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.uid, liked })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || `Backend javobi: ${response.status}`);
+    return result;
+}
+
+async function toggleProductLike(card, button, desiredLiked) {
     if (!currentUser) {
-        showProductActionMessage(card, 'Yoqtirish uchun hisobingizga kiring.');
+        const message = desiredLiked === false
+            ? 'Sevimlilardan chiqarish uchun avval hisobingizga kiring.'
+            : 'Sevimlilarga qo‘shish uchun avval hisobingizga kiring.';
+        showProductActionMessage(card, message, true);
+        showCartToast('Sevimlilarni saqlash uchun hisobingizga kiring.');
+        window.dispatchEvent(new CustomEvent('site:open-auth'));
+        return false;
+    }
+
+    const user = currentUser;
+    button.disabled = true;
+    try {
+        const client = await getFirebaseClient();
+        const favoriteRef = client.doc(
+            client.db,
+            'userFavorites',
+            user.uid,
+            'items',
+            card.dataset.productId
+        );
+        const favoriteSnapshot = await client.getDoc(favoriteRef);
+        const currentlyLiked = favoriteSnapshot.exists();
+        const liked = typeof desiredLiked === 'boolean' ? desiredLiked : !currentlyLiked;
+        if (currentlyLiked === liked) {
+            showProductActionMessage(card, liked
+                ? 'Mahsulot sevimlilaringizda allaqachon bor.'
+                : 'Mahsulot sevimlilaringiz ro‘yxatida yo‘q.', !liked);
+            return false;
+        }
+        const product = getFavoriteProductData(card);
+        await setFavoriteForUser(card.dataset.productId, product, liked, user);
+
+        let count = '—';
+        let countError;
+        try {
+            count = (await setLocalLikeState(card.dataset.productId, liked, user)).count;
+        } catch (error) {
+            countError = error;
+            console.error(`${card.dataset.productId} yoqtirish sanog‘i yangilanmadi:`, error);
+        }
+
+        setProductLikeButton(button, count, liked);
+        showProductActionMessage(
+            card,
+            countError
+                ? (liked
+                    ? 'Sevimliga saqlandi, ammo like sanog‘i yangilanmadi.'
+                    : 'Sevimlilardan olindi, ammo like sanog‘i yangilanmadi.')
+                : (liked ? 'Sevimlilarga saqlandi.' : 'Sevimlilardan olib tashlandi.'),
+            Boolean(countError)
+        );
+        window.dispatchEvent(new CustomEvent('site:favorites-changed'));
+        if (countError) {
+            showCartToast('Sevimli holati saqlandi, ammo like sanog‘i yangilanmadi.');
+        }
+        return true;
+    } catch (error) {
+        console.error(`${card.dataset.productId} sevimlilarga saqlanmadi:`, error);
+        showProductActionMessage(card, error.message || 'Sevimlilarga saqlashda xatolik yuz berdi.', true);
+        return false;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function showFavoritesMessage(message, isError = false) {
+    const status = document.createElement('p');
+    status.className = 'cart-empty';
+    status.textContent = message;
+    if (isError) status.classList.add('is-error');
+    favoritesUI.items.replaceChildren(status);
+}
+
+function renderFavorites(favorites) {
+    favoritesUI.items.replaceChildren();
+    if (favorites.length === 0) {
+        showFavoritesMessage('Hozircha sevimlilarga qo‘shilgan mahsulot yo‘q.');
         return;
     }
 
+    favorites.forEach(function (favorite) {
+        const row = document.createElement('article');
+        row.className = 'cart-item favorite-item';
+        if (favorite.imageUrl) {
+            const image = document.createElement('img');
+            image.className = 'favorite-item-image';
+            image.src = favorite.imageUrl;
+            image.alt = '';
+            image.loading = 'lazy';
+            row.appendChild(image);
+        }
+
+        const info = document.createElement('div');
+        const name = document.createElement('h3');
+        name.className = 'cart-item-name';
+        name.textContent = favorite.name || `Mahsulot (${favorite.productId})`;
+        const details = document.createElement('p');
+        details.className = 'cart-item-price';
+        details.textContent = Number.isFinite(favorite.price)
+            ? `${formatPrice(favorite.price)}${favorite.unit ? ` / ${favorite.unit}` : ''}`
+            : 'Mahsulot narxi mavjud emas';
+        info.append(name, details);
+
+        const remove = document.createElement('button');
+        remove.className = 'cart-item-remove';
+        remove.type = 'button';
+        remove.textContent = 'Olib tashlash';
+        remove.addEventListener('click', function () {
+            removeFavorite(favorite, remove);
+        });
+        row.append(info, remove);
+        favoritesUI.items.appendChild(row);
+    });
+}
+
+async function refreshFavorites() {
+    showFavoritesMessage('Sevimlilar yuklanmoqda...');
+    try {
+        const user = currentUser;
+        if (!user) throw new Error('Sevimlilarni ko‘rish uchun hisobingizga kiring.');
+        const client = await getFirebaseClient();
+        const response = await client.getDocs(
+            client.collection(client.db, 'userFavorites', user.uid, 'items')
+        );
+        if (currentUser?.uid !== user.uid) return;
+        renderFavorites(response.docs.map(function (item) {
+            return { productId: item.id, ...item.data() };
+        }));
+    } catch (error) {
+        console.error('Akkaunt sevimlilari yuklanmadi:', error);
+        showFavoritesMessage(error.message || 'Sevimlilarni yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.', true);
+    }
+}
+
+async function openFavorites() {
+    if (!currentUser) {
+        window.dispatchEvent(new CustomEvent('site:open-auth'));
+        return;
+    }
+    if (!favoritesUI.dialog.open) favoritesUI.dialog.showModal();
+    await refreshFavorites();
+}
+
+async function removeFavorite(favorite, button) {
+    if (!currentUser) {
+        window.dispatchEvent(new CustomEvent('site:open-auth'));
+        return;
+    }
+
+    const user = currentUser;
     button.disabled = true;
     try {
-        const response = await fetch(`/api/products/${encodeURIComponent(card.dataset.productId)}/likes`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: currentUser.uid })
+        await setFavoriteForUser(favorite.productId, favorite, false, user);
+        try {
+            await setLocalLikeState(favorite.productId, false, user);
+        } catch (error) {
+            console.error(`${favorite.productId} like sanog‘i yangilanmadi:`, error);
+            showCartToast('Sevimli olib tashlandi, ammo like sanog‘i yangilanmadi.');
+        }
+        document.querySelectorAll('.product-card').forEach(function (card) {
+            if (card.dataset.productId === favorite.productId) loadProductLikeSummary(card);
         });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || `Backend javobi: ${response.status}`);
-        setProductLikeButton(button, result.count, result.liked);
-        showProductActionMessage(card, result.liked ? 'Mahsulot yoqtirildi.' : 'Yoqtirish olib tashlandi.');
+        await refreshFavorites();
     } catch (error) {
-        console.error(`${card.dataset.productId} mahsuloti yoqtirilmadi:`, error);
-        showProductActionMessage(card, error.message || 'Yoqtirishda xatolik yuz berdi.', true);
-    } finally {
+        console.error(`${favorite.productId} sevimlilardan olib tashlanmadi:`, error);
         button.disabled = false;
+        showFavoritesMessage(error.message || 'Sevimlini olib tashlab bo‘lmadi. Qayta urinib ko‘ring.', true);
     }
 }
 
@@ -694,6 +1144,15 @@ function createProductActions(card) {
     likeButton.addEventListener('click', function () { toggleProductLike(card, likeButton); });
 
     actions.append(product3DButton, addButton, shareButton, likeButton);
+    if (!document.body.classList.contains('product-detail-body')) {
+        const detailLink = document.createElement('a');
+        detailLink.className = 'product-detail-link';
+        detailLink.href = getProductDetailUrl(card.dataset.productDisplayId || card.dataset.productId);
+        detailLink.target = '_blank';
+        detailLink.rel = 'noopener noreferrer';
+        detailLink.textContent = 'Batafsil ko‘rish';
+        actions.appendChild(detailLink);
+    }
     card.appendChild(actions);
     loadProductLikeSummary(card);
 }
@@ -759,13 +1218,6 @@ function getOrderEndpoint() {
 
     return '/.netlify/functions/submit-order';
 }
-
-document.addEventListener('click', function (event) {
-    if (event.target.closest('.header-cart')) {
-        renderCart();
-        cartUI.dialog.showModal();
-    }
-});
 
 document.addEventListener('submit', async function (event) {
     const form = event.target;
@@ -867,7 +1319,7 @@ cartUI.form.addEventListener('submit', async function (event) {
         if (!response.ok || !result.success) {
             throw new Error(result.message || 'Buyurtma so‘rovi yuborilmadi.');
         }
-        const cartCleared = saveCart([]);
+        const cartCleared = await saveCart([]);
         renderCart();
         setFormStatus(
             cartUI.status,
@@ -895,6 +1347,69 @@ document.querySelectorAll('.header-cart').forEach(function (button) {
     button.setAttribute('aria-haspopup', 'dialog');
 });
 
+function openCartDialog() {
+    renderCart();
+    if (!cartUI.dialog.open) cartUI.dialog.showModal();
+}
+
+document.addEventListener('click', function (event) {
+    if (event.target.closest('.header-cart')) openCartDialog();
+});
+window.addEventListener('site:open-cart', openCartDialog);
+window.addEventListener('site:open-favorites', openFavorites);
+
+window.addEventListener('site:add-product-to-cart', async function (event) {
+    const detail = event.detail || {};
+    const card = Array.from(document.querySelectorAll('.product-card')).find(function (productCard) {
+        return productCard.dataset.productId === detail.productId;
+    });
+    if (!card) {
+        detail.complete?.(false, 'Mahsulot ma’lumoti topilmadi.');
+        return;
+    }
+
+    card.dataset.cartQuantity = String(detail.quantity);
+    try {
+        const added = await addToCart(card);
+        detail.complete?.(
+            added,
+            added
+                ? 'Mahsulot savatga qo‘shildi.'
+                : (currentUser ? 'Mahsulot savatga qo‘shilmadi. Qayta urinib ko‘ring.' : 'Savatga qo‘shish uchun avval hisobingizga kiring.')
+        );
+    } catch (error) {
+        console.error('Mahsulot savatga qo‘shilmadi:', error);
+        detail.complete?.(false, error.message || 'Mahsulot savatga qo‘shilmadi.');
+    } finally {
+        delete card.dataset.cartQuantity;
+    }
+});
+
+window.addEventListener('site:remove-product-favorite', async function (event) {
+    const detail = event.detail || {};
+    const card = Array.from(document.querySelectorAll('.product-card')).find(function (productCard) {
+        return productCard.dataset.productId === detail.productId;
+    });
+    const button = card?.querySelector('.product-like-button');
+    if (!card || !button) {
+        detail.complete?.(false, 'Mahsulot ma’lumoti topilmadi.');
+        return;
+    }
+
+    try {
+        const removed = await toggleProductLike(card, button, false);
+        detail.complete?.(
+            removed,
+            removed
+                ? 'Mahsulot sevimlilardan olib tashlandi.'
+                : (currentUser ? 'Mahsulot sevimlilardan olib tashlanmadi.' : 'Sevimlilarni boshqarish uchun avval hisobingizga kiring.')
+        );
+    } catch (error) {
+        console.error('Mahsulot sevimlilardan olib tashlanmadi:', error);
+        detail.complete?.(false, error.message || 'Mahsulot sevimlilardan olib tashlanmadi.');
+    }
+});
+
 const globalMessageForm = document.querySelector('#global-message-form');
 const globalMessageStatus = document.querySelector('#global-message-status');
 if (globalMessageForm) {
@@ -906,6 +1421,16 @@ cartUI.status.dataset.baseClass = 'cart-status';
 function updateStorefrontUser(user) {
     const previousUid = currentUser?.uid || null;
     currentUser = user;
+    authStateReady = true;
+    const userId = user?.uid || null;
+    if (previousUid !== userId || !cartReady) {
+        cartUI.form.reset();
+        loadCartForUser(user).then(function () {
+            window.dispatchEvent(new CustomEvent('site:storefront-user-ready', {
+                detail: { uid: userId }
+            }));
+        });
+    }
     if ((user?.uid || null) !== previousUid) {
         document.querySelectorAll('.product-card').forEach(loadProductLikeSummary);
     }
@@ -913,7 +1438,7 @@ function updateStorefrontUser(user) {
         const nameInput = cartUI.form.elements.name;
         const phoneInput = cartUI.form.elements.phone;
         const emailInput = cartUI.form.elements.email;
-        if (!nameInput.value) nameInput.value = user.displayName || getProfileValue('name');
+        if (!nameInput.value) nameInput.value = getProfileValue('name') || user.displayName || '';
         if (!phoneInput.value) phoneInput.value = getProfileValue('phone');
         if (!emailInput.value) emailInput.value = user.email || '';
     }
@@ -926,16 +1451,57 @@ function updateStorefrontUser(user) {
     }
 }
 
+window.addEventListener('site-profile-updated', function (event) {
+    if (event.detail?.profileId !== currentUser?.uid) return;
+
+    const profile = event.detail.profile || {};
+    const previousProfile = event.detail.previousProfile || {};
+    const nameInput = cartUI.form.elements.name;
+    const phoneInput = cartUI.form.elements.phone;
+    if (!nameInput.value || nameInput.value === previousProfile.name || nameInput.value === currentUser.displayName) {
+        nameInput.value = profile.name || currentUser.displayName || '';
+    }
+    if (!phoneInput.value || phoneInput.value === previousProfile.phone) {
+        phoneInput.value = profile.phone || '';
+    }
+});
+
 getFirebaseClient().then(function (client) {
     client.onAuthStateChanged(client.auth, updateStorefrontUser, function (error) {
         console.error('Firebase auth holati yuklanmadi:', error.code || error.message);
+        if (!authStateReady) {
+            authStateReady = true;
+            loadCartForUser(null);
+        }
     });
 }).catch(function (error) {
     console.error('Firebase autentifikatsiyasi yuklanmadi:', error.code || error.message);
+    authStateReady = true;
+    loadCartForUser(null);
 });
 
 renderCart();
 setupProductCards();
 window.addEventListener('storage', function (event) {
-    if (event.key === cartStorageKey) renderCart();
+    if (!currentUser && event.key === cartStorageKey) {
+        activeCart = readStoredCart(cartStorageKey);
+        renderCart();
+    } else if (currentUser && event.key === getCartStorageKey(currentUser)) {
+        activeCart = readStoredCart(getCartStorageKey(currentUser));
+        renderCart();
+    }
 });
+
+const requestedAccountView = new URLSearchParams(window.location.search).get('accountView');
+if (requestedAccountView === 'cart' || requestedAccountView === 'favorites') {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('accountView');
+    window.history.replaceState(null, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+    const openRequestedView = function (event) {
+        if (event.detail?.uid !== currentUser?.uid) return;
+        window.removeEventListener('site:storefront-user-ready', openRequestedView);
+        if (requestedAccountView === 'cart') openCartDialog();
+        else openFavorites();
+    };
+    window.addEventListener('site:storefront-user-ready', openRequestedView);
+}

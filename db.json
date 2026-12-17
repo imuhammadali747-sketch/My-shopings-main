@@ -2,14 +2,27 @@
   "products": [
     {
       "id": "sement-m400",
+      "displayId": 1,
       "name": "Sement M-400",
       "category": "Qurilish materiallar",
       "price": 45000,
       "unit": "qop",
-      "imageUrl": "https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c"
+      "imageUrl": "https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c",
+      "images": [
+        "/kerakli dokument/yasin-sement-old.png",
+        "/kerakli dokument/yasin-sement-orqa.png"
+      ],
+      "description": "Qurilish ishlarida ishlatiladigan sement. Mahsulotning aniq texnik ko‘rsatkichlari qop yorlig‘ida ko‘rsatiladi.",
+      "features": [
+        { "label": "Markasi", "value": "M-400" },
+        { "label": "Qadoq", "value": "50 kg" },
+        { "label": "O‘lchov birligi", "value": "qop" },
+        { "label": "Kategoriya", "value": "Qurilish materiallar" }
+      ]
     },
     {
       "id": "gisht",
+      "displayId": 2,
       "name": "G'isht",
       "category": "Devor materiallari",
       "price": 850,
@@ -18,6 +31,7 @@
     },
     {
       "id": "tunka",
+      "displayId": 3,
       "name": "Tunka",
       "category": "Tom yopish",
       "price": 35000,
@@ -26,6 +40,7 @@
     },
     {
       "id": "boyoq",
+      "displayId": 4,
       "name": "Bo'yoq Mahsulotlar",
       "category": "Pardozlash",
       "price": 85000,
@@ -81,6 +96,29 @@
       "totalEstimate": 850,
       "status": "new",
       "createdAt": "2026-12-06T10:39:06.175Z"
+    }
+  ],
+  "productLikes": [
+    {
+      "productId": "tunka",
+      "userIds": [
+        "qszS188qXeYcLLZKR0iRYCb7ESv1",
+        "xrRUyBfSRhf5SpGaK6Sok9aoPEz1"
+      ]
+    },
+    {
+      "productId": "gisht",
+      "userIds": [
+        "qszS188qXeYcLLZKR0iRYCb7ESv1",
+        "xrRUyBfSRhf5SpGaK6Sok9aoPEz1"
+      ]
+    },
+    {
+      "productId": "sement-m400",
+      "userIds": [
+        "qszS188qXeYcLLZKR0iRYCb7ESv1",
+        "xrRUyBfSRhf5SpGaK6Sok9aoPEz1"
+      ]
     }
   ]
 }

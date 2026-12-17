@@ -46,7 +46,7 @@ app.use((req, res, next) => {
     if (origin && isAllowedOrigin) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     }
 
@@ -55,6 +55,13 @@ app.use((req, res, next) => {
     }
 
     next();
+});
+
+app.get('/product/:productId', (req, res) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+        return res.sendStatus(404);
+    }
+    res.sendFile(path.join(__dirname, 'product.html'));
 });
 
 const databaseFile = path.join(__dirname, 'db.json');
@@ -110,6 +117,44 @@ function validateProduct(product, id) {
     };
 }
 
+function getUniqueLikeUserIds(userIds) {
+    if (!Array.isArray(userIds)) return [];
+    return [...new Set(userIds.filter(userId =>
+        typeof userId === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(userId)
+    ))];
+}
+
+function toggleProductLikeUser(userIds, userId) {
+    const uniqueUserIds = new Set(getUniqueLikeUserIds(userIds));
+    const liked = !uniqueUserIds.has(userId);
+    if (liked) {
+        uniqueUserIds.add(userId);
+    } else {
+        uniqueUserIds.delete(userId);
+    }
+
+    return {
+        userIds: [...uniqueUserIds],
+        count: uniqueUserIds.size,
+        liked
+    };
+}
+
+function setProductLikeUser(userIds, userId, liked) {
+    const uniqueUserIds = new Set(getUniqueLikeUserIds(userIds));
+    if (liked) {
+        uniqueUserIds.add(userId);
+    } else {
+        uniqueUserIds.delete(userId);
+    }
+
+    return {
+        userIds: [...uniqueUserIds],
+        count: uniqueUserIds.size,
+        liked: uniqueUserIds.has(userId)
+    };
+}
+
 app.get('/api/products', async (req, res) => {
     try {
         const database = await readDatabase();
@@ -119,6 +164,29 @@ app.get('/api/products', async (req, res) => {
     } catch (error) {
         console.error('Mahsulotlar backenddan o‘qilmadi:', error);
         res.status(500).json({ success: false, message: 'Mahsulotlar backenddan o‘qilmadi.' });
+    }
+});
+
+app.get('/api/products/:productId', async (req, res) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+        return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const product = database.products.find(item =>
+            item && (
+                item.id === req.params.productId ||
+                String(item.displayId) === req.params.productId
+            ) && item.active !== false
+        );
+        if (!product) {
+            return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
+        }
+        res.json({ product });
+    } catch (error) {
+        console.error('Mahsulot ma’lumoti backenddan o‘qilmadi:', error);
+        res.status(500).json({ success: false, message: 'Mahsulot ma’lumoti backenddan o‘qilmadi.' });
     }
 });
 
@@ -166,10 +234,10 @@ app.get('/api/products/:productId/likes', async (req, res) => {
         const database = await readDatabase();
         const record = (database.productLikes || []).find(item => item.productId === req.params.productId);
         const userId = typeof req.query.userId === 'string' ? req.query.userId : '';
-        const userIds = Array.isArray(record?.userIds) ? record.userIds : [];
+        const userIds = new Set(getUniqueLikeUserIds(record?.userIds));
         res.json({
-            count: userIds.length,
-            liked: Boolean(userId && userIds.includes(userId))
+            count: userIds.size,
+            liked: Boolean(userId && userIds.has(userId))
         });
     } catch (error) {
         console.error('Mahsulot yoqtirishlari backenddan o‘qilmadi:', error);
@@ -195,20 +263,43 @@ app.post('/api/products/:productId/likes', async (req, res) => {
             record = { productId: req.params.productId, userIds: [] };
             database.productLikes.push(record);
         }
-        if (!Array.isArray(record.userIds)) record.userIds = [];
-
-        const userIndex = record.userIds.indexOf(req.body.userId);
-        const liked = userIndex === -1;
-        if (liked) {
-            record.userIds.push(req.body.userId);
-        } else {
-            record.userIds.splice(userIndex, 1);
-        }
+        const likeState = toggleProductLikeUser(record.userIds, req.body.userId);
+        record.userIds = likeState.userIds;
 
         await writeDatabase(database);
-        res.json({ count: record.userIds.length, liked });
+        res.json({ count: likeState.count, liked: likeState.liked });
     } catch (error) {
         console.error('Mahsulot yoqtirishi backendga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Yoqtirish backendga saqlanmadi.' });
+    }
+});
+
+app.put('/api/products/:productId/likes', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Yoqtirishlarni faqat lokal serverda saqlash mumkin.' });
+    }
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId) ||
+        typeof req.body?.userId !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,128}$/.test(req.body.userId) ||
+        typeof req.body?.liked !== 'boolean') {
+        return res.status(400).json({ success: false, message: 'Mahsulot yoki foydalanuvchi ma’lumoti noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        if (!Array.isArray(database.productLikes)) database.productLikes = [];
+        let record = database.productLikes.find(item => item.productId === req.params.productId);
+        if (!record) {
+            record = { productId: req.params.productId, userIds: [] };
+            database.productLikes.push(record);
+        }
+        const likeState = setProductLikeUser(record.userIds, req.body.userId, req.body.liked);
+        record.userIds = likeState.userIds;
+
+        await writeDatabase(database);
+        res.json({ count: likeState.count, liked: likeState.liked });
+    } catch (error) {
+        console.error('Mahsulot yoqtirish holati backendga saqlanmadi:', error);
         res.status(500).json({ success: false, message: 'Yoqtirish backendga saqlanmadi.' });
     }
 });

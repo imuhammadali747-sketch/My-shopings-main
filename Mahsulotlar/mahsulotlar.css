@@ -224,8 +224,16 @@
 
 .visual-empty-state[hidden],
 .product-object[hidden],
+.visual-inner model-viewer[hidden],
 .visual-controls[hidden] {
     display: none !important;
+}
+
+.visual-inner model-viewer {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: transparent;
 }
 
 .product-object {
@@ -615,8 +623,10 @@ html.dark-mode .no-results {
     }
 
     .visual-controls {
+        align-items: stretch;
         gap: 12px;
         padding: 14px 12px;
+        flex-direction: column;
     }
 
     .rotation-control {
@@ -627,6 +637,7 @@ html.dark-mode .no-results {
     }
 
     .auto-control {
+        align-self: flex-end;
         gap: 6px;
         font-size: 12px;
     }

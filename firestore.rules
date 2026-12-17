@@ -21,7 +21,31 @@ service cloud.firestore {
 
     match /ratings/{ratingId} {
       allow read: if true;
-      allow write: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'productId', 'productName', 'score', 'comment',
+          'authorId', 'authorName', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'productId', 'productName', 'score', 'comment',
+          'authorId', 'authorName', 'createdAt'
+        ])
+        && request.resource.data.productId is string
+        && request.resource.data.productId.matches('^[a-zA-Z0-9_-]{1,120}$')
+        && ratingId == request.resource.data.productId + '_' + request.auth.uid
+        && request.resource.data.productName is string
+        && request.resource.data.productName.size() <= 150
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1
+        && request.resource.data.score <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() > 0
+        && request.resource.data.comment.size() <= 800
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /productRatingStats/{productId} {
@@ -54,6 +78,52 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
       allow write: if false;
+    }
+
+    match /userCarts/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['items', 'updatedAt'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 100
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /userProfiles/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'address', 'photo', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 24
+        && request.resource.data.address is string
+        && request.resource.data.address.size() <= 200
+        && request.resource.data.photo is string
+        && request.resource.data.photo.size() <= 980000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /userFavorites/{userId}/items/{productId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['productId', 'name', 'price', 'unit', 'imageUrl', 'savedAt'])
+        && request.resource.data.productId == productId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 150
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() <= 30
+        && request.resource.data.imageUrl is string
+        && request.resource.data.imageUrl.size() <= 2048
+        && request.resource.data.savedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
     match /proPayments/{paymentId} {

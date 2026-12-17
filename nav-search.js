@@ -1,6 +1,11 @@
 let products = [];
 const refreshSuggestions = [];
-fetch('/api/products')
+const { hostname, port, protocol } = window.location;
+const isLocalPreview = protocol === 'http:' &&
+    ['localhost', '127.0.0.1'].includes(hostname) &&
+    ['5500', '5501', '5502'].includes(port);
+const apiBase = isLocalPreview ? `http://${hostname}:3000` : '';
+fetch(`${apiBase}/api/products`)
     .then(function (response) {
         if (!response.ok) throw new Error(`Mahsulotlar yuklanmadi: ${response.status}`);
         return response.json();

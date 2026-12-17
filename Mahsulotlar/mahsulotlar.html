@@ -16,6 +16,7 @@
     <script src="../nav-account.js" defer></script>
     <script src="../dark-mode.js" defer></script>
     <script src="../scroll-reveal.js" defer></script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 </head>
 
 <body>
@@ -104,11 +105,25 @@
                     <span>Mahsulot tanlang</span>
                     <select id="visual-product-select">
                         <option value="">Mahsulot tanlang</option>
+                        <option value="yaxshi-niyat-m500-3d" selected>Yaxshi Niyat Sement M-500 · 3D</option>
                     </select>
                 </label>
             </div>
             <div class="visual-inner" id="product-view">
-                <p class="visual-empty-state" id="visual-empty-state">Rasm yuklang yoki mahsulot tanlang</p>
+                <p class="visual-empty-state" id="visual-empty-state" hidden>Rasm yuklang yoki mahsulot tanlang</p>
+                <model-viewer
+                    id="product-3d-model"
+                    src="../Yaxshi-Niyat-sement-M500.glb"
+                    alt="Yaxshi Niyat Portland Cement M-500 50 kg qopining 3D modeli"
+                    camera-controls
+                    camera-orbit="0deg 90deg 5m"
+                    camera-target="0m 1m 0m"
+                    touch-action="none"
+                    environment-image="neutral"
+                    shadow-intensity="1"
+                    exposure="1.1">
+                    <p slot="error">3D model yuklanmadi. Server ishlayotganini tekshiring.</p>
+                </model-viewer>
                 <div class="product-object" id="product-object" hidden>
                     <div class="product-face product-front">
                         <img id="product-front-image" alt="">
@@ -120,8 +135,12 @@
             </div>
             <div class="visual-controls" hidden>
                 <label class="rotation-control" for="rotation-slider">
-                    <span>3D ko‘rinish</span>
-                    <input id="rotation-slider" type="range" min="0" max="360" value="180" aria-label="Mahsulotni aylantirish" disabled>
+                    <span>Chap/o‘ng aylantirish</span>
+                    <input id="rotation-slider" type="range" min="0" max="360" value="0" aria-label="Mahsulotni aylantirish" disabled>
+                </label>
+                <label class="rotation-control" for="tilt-slider">
+                    <span>Yuqori/pastga burish</span>
+                    <input id="tilt-slider" type="range" min="15" max="165" value="90" aria-label="Mahsulotni yuqoriga yoki pastga qaratish" disabled>
                 </label>
                 <label class="auto-control" for="auto-rotate">
                     <span>Avtomatik</span>
@@ -172,6 +191,7 @@
             const card = document.createElement('div');
             card.className = 'product-card';
             card.dataset.productId = product.id;
+            card.dataset.productDisplayId = String(product.displayId || product.id);
             card.dataset.productPrice = String(product.price);
             card.dataset.productUnit = product.unit || 'dona';
             if (product.visualFrontUrl) card.dataset.visualFront = product.visualFrontUrl;
@@ -209,7 +229,12 @@
         }
 
         async function loadProducts() {
-            const response = await fetch('/api/products');
+            const { hostname, port, protocol } = window.location;
+            const isLocalPreview = protocol === 'http:' &&
+                ['localhost', '127.0.0.1'].includes(hostname) &&
+                ['5500', '5501', '5502'].includes(port);
+            const apiBase = isLocalPreview ? `http://${hostname}:3000` : '';
+            const response = await fetch(`${apiBase}/api/products`);
             if (!response.ok) throw new Error(`Backend javobi: ${response.status}`);
             const result = await response.json();
             if (!Array.isArray(result.products)) throw new Error('Backend mahsulotlar ro‘yxatini yubormadi.');
@@ -293,15 +318,18 @@
             const visualEmptyState = document.getElementById('visual-empty-state');
             const visualControls = document.querySelector('.visual-controls');
             const productObject = document.getElementById('product-object');
+            const productModel = document.getElementById('product-3d-model');
             const frontImage = document.getElementById('product-front-image');
             const backImage = document.getElementById('product-back-image');
             const rotationSlider = document.getElementById('rotation-slider');
+            const tiltSlider = document.getElementById('tilt-slider');
             const autoRotate = document.getElementById('auto-rotate');
             const visualCard = document.querySelector('.visual-card');
             const frontFileName = document.getElementById('visual-front-file-name');
             const backFileName = document.getElementById('visual-back-file-name');
             let uploadedFrontUrl = '';
             let uploadedBackUrl = '';
+            const featuredModelId = 'yaxshi-niyat-m500-3d';
 
             cards.forEach(function (card) {
                 const productName = card.querySelector('.p-info h3')?.textContent.trim();
@@ -313,17 +341,26 @@
             });
 
             function updateRotation() {
-                const hasProduct = !productObject.hidden;
+                const hasProduct = !productObject.hidden || !productModel.hidden;
                 visualCard.classList.toggle('is-auto', hasProduct && autoRotate.checked);
                 autoRotate.disabled = !hasProduct;
                 rotationSlider.disabled = !hasProduct || autoRotate.checked;
+                tiltSlider.disabled = !hasProduct;
 
                 const rotation = Number(rotationSlider.value);
+                const tilt = Number(tiltSlider.value);
                 const curl = Math.abs(Math.sin(rotation * Math.PI / 180));
                 productObject.style.setProperty('--rotation', `${rotation}deg`);
                 productObject.style.setProperty('--curl', curl.toFixed(3));
                 productObject.style.setProperty('--curl-x', `${curl * 48}deg`);
                 productObject.style.setProperty('--curl-y', `${curl * -38}deg`);
+                productModel.toggleAttribute('auto-rotate', !productModel.hidden && autoRotate.checked);
+                if (!productModel.hidden) {
+                    productModel.setAttribute('camera-orbit', `${rotation}deg ${tilt}deg 5m`);
+                    if (typeof productModel.jumpCameraToGoal === 'function') {
+                        productModel.jumpCameraToGoal();
+                    }
+                }
             }
 
             function releaseUploadedImages() {
@@ -337,6 +374,8 @@
                 frontImage.removeAttribute('src');
                 backImage.removeAttribute('src');
                 productObject.hidden = true;
+                productModel.hidden = true;
+                clearVisualButton.textContent = 'O‘chirish';
                 visualEmptyState.textContent = message;
                 visualEmptyState.hidden = false;
                 visualControls.hidden = true;
@@ -350,6 +389,8 @@
                 frontImage.alt = `${altText} old tomoni`;
                 backImage.alt = `${altText} orqa tomoni`;
                 productObject.hidden = false;
+                productModel.hidden = true;
+                clearVisualButton.textContent = 'O‘chirish';
                 visualEmptyState.hidden = true;
                 visualControls.hidden = false;
                 autoRotate.checked = true;
@@ -357,19 +398,41 @@
                 updateRotation();
             }
 
+            function showFeaturedModel() {
+                productObject.hidden = true;
+                productModel.hidden = false;
+                visualEmptyState.hidden = true;
+                visualControls.hidden = false;
+                rotationSlider.value = '0';
+                tiltSlider.value = '90';
+                autoRotate.checked = false;
+                clearVisualButton.textContent = 'Ko‘rinishni tiklash';
+                clearVisualButton.disabled = false;
+                visualStatus.textContent = '';
+                updateRotation();
+            }
+
             function clearVisual() {
                 releaseUploadedImages();
-                productSelect.value = '';
+                productSelect.value = featuredModelId;
                 frontUpload.value = '';
                 backUpload.value = '';
                 frontFileName.textContent = 'Rasm tanlanmagan';
                 backFileName.textContent = 'Rasm tanlanmagan';
-                clearVisualButton.disabled = true;
-                visualStatus.textContent = '';
-                hideVisual('Oldi va orqa rasmlarni yuklang yoki mahsulot tanlang');
+                showFeaturedModel();
             }
 
             productSelect.addEventListener('change', function () {
+                if (productSelect.value === featuredModelId) {
+                    releaseUploadedImages();
+                    frontUpload.value = '';
+                    backUpload.value = '';
+                    frontFileName.textContent = 'Rasm tanlanmagan';
+                    backFileName.textContent = 'Rasm tanlanmagan';
+                    showFeaturedModel();
+                    return;
+                }
+
                 const selectedCard = cards.find(card => card.dataset.productId === productSelect.value);
                 if (!selectedCard) {
                     clearVisual();
@@ -435,8 +498,16 @@
 
             clearVisualButton.addEventListener('click', clearVisual);
             rotationSlider.addEventListener('input', updateRotation);
+            tiltSlider.addEventListener('input', updateRotation);
             autoRotate.addEventListener('change', updateRotation);
+            productModel.addEventListener('error', function () {
+                visualStatus.textContent = '3D model yuklanmadi. Server ishlayotganini tekshiring.';
+            });
+            productModel.addEventListener('load', function () {
+                if (!productModel.hidden) visualStatus.textContent = '';
+            });
             updateRotation();
+            showFeaturedModel();
         });
     </script>
     <script type="module" src="../storefront.js"></script>
