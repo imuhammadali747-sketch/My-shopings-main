@@ -178,13 +178,13 @@ async function loadReviews() {
             reviewClient.query(
                 reviewClient.collection(reviewClient.db, 'ratings'),
                 reviewClient.where('productId', '==', activeProduct.id),
+                reviewClient.orderBy('createdAt', 'desc'),
                 reviewClient.limit(50)
             )
         );
         const reviews = ratings.docs
             .map(snapshot => snapshot.data())
-            .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)))
-            .sort((left, right) => (right.createdAt?.toMillis?.() || 0) - (left.createdAt?.toMillis?.() || 0));
+            .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)));
         const scores = reviews
             .map(rating => Number(rating.score))
             .filter(score => Number.isInteger(score) && score >= 1 && score <= 5);
@@ -236,14 +236,13 @@ async function setupReviewFeatures() {
         ]);
         reviewClient = {
             ...client,
+            addDoc: firestore.addDoc,
             collection: firestore.collection,
-            doc: firestore.doc,
-            getDoc: firestore.getDoc,
             getDocs: firestore.getDocs,
             limit: firestore.limit,
+            orderBy: firestore.orderBy,
             query: firestore.query,
             serverTimestamp: firestore.serverTimestamp,
-            setDoc: firestore.setDoc,
             where: firestore.where
         };
         reviewFunctions = { onAuthStateChanged: authModule.onAuthStateChanged };
@@ -361,29 +360,24 @@ reviewForm.addEventListener('submit', async function (event) {
     reviewSubmitButton.disabled = true;
     reviewStatus.textContent = 'Izoh yuborilmoqda...';
     try {
-        const ratingId = `${activeProduct.id}_${reviewUser.uid}`;
-        const ratingReference = reviewClient.doc(reviewClient.db, 'ratings', ratingId);
-        const existingRating = await reviewClient.getDoc(ratingReference);
-        if (existingRating.exists()) {
-            throw new Error('Bu mahsulotga avval baho va izoh yuborgansiz.');
-        }
-        await reviewClient.setDoc(ratingReference, {
-            productId: activeProduct.id,
-            productName: activeProduct.name,
-            score,
-            comment,
-            authorId: reviewUser.uid,
-            authorName: reviewUser.displayName || reviewUser.phoneNumber || 'Mijoz',
-            createdAt: reviewClient.serverTimestamp()
-        });
+        await reviewClient.addDoc(
+            reviewClient.collection(reviewClient.db, 'ratings'),
+            {
+                productId: activeProduct.id,
+                productName: activeProduct.name,
+                score,
+                comment,
+                authorId: reviewUser.uid,
+                authorName: reviewUser.displayName || reviewUser.phoneNumber || 'Mijoz',
+                createdAt: reviewClient.serverTimestamp()
+            }
+        );
         reviewForm.reset();
         reviewStatus.textContent = 'Izohingiz yuborildi. Rahmat!';
         await loadReviews();
     } catch (error) {
         console.error('Mahsulot izohi yuborilmadi:', error);
-        reviewStatus.textContent = error.code === 'functions/not-found'
-            ? 'Izoh yuborish xizmati hozircha yoqilmagan. Keyinroq urinib ko‘ring.'
-            : error.message || 'Izoh yuborilmadi. Keyinroq qayta urinib ko‘ring.';
+        reviewStatus.textContent = error.message || 'Izoh yuborilmadi. Keyinroq qayta urinib ko‘ring.';
     } finally {
         reviewSubmitButton.disabled = false;
     }
