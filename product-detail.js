@@ -177,14 +177,13 @@ async function loadReviews() {
         const ratings = await reviewClient.getDocs(
             reviewClient.query(
                 reviewClient.collection(reviewClient.db, 'ratings'),
-                reviewClient.where('productId', '==', activeProduct.id),
-                reviewClient.orderBy('createdAt', 'desc'),
-                reviewClient.limit(50)
+                reviewClient.where('productId', '==', activeProduct.id)
             )
         );
         const reviews = ratings.docs
             .map(snapshot => snapshot.data())
-            .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)));
+            .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)))
+            .sort((left, right) => (right.createdAt?.toMillis?.() || 0) - (left.createdAt?.toMillis?.() || 0));
         const scores = reviews
             .map(rating => Number(rating.score))
             .filter(score => Number.isInteger(score) && score >= 1 && score <= 5);
@@ -192,10 +191,10 @@ async function loadReviews() {
             ? (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(1)
             : '—';
         summary.textContent = scores.length
-            ? `★ ${average} · ${reviews.length === 50 ? '50 ta so‘nggi' : scores.length} ta sharh`
+            ? `★ ${average} · ${scores.length} ta sharh`
             : 'Hozircha baho berilmagan';
         reviewSummary.textContent = scores.length
-            ? `O‘rtacha baho ${average} / 5 · ${reviews.length === 50 ? '50 ta so‘nggi izoh ko‘rsatilmoqda' : `${scores.length} ta sharh`}`
+            ? `O‘rtacha baho ${average} / 5 · ${scores.length} ta sharh`
             : 'Birinchi bo‘lib mahsulotga baho bering va izoh qoldiring.';
 
         if (reviews.length === 0) {
@@ -239,8 +238,6 @@ async function setupReviewFeatures() {
             addDoc: firestore.addDoc,
             collection: firestore.collection,
             getDocs: firestore.getDocs,
-            limit: firestore.limit,
-            orderBy: firestore.orderBy,
             query: firestore.query,
             serverTimestamp: firestore.serverTimestamp,
             where: firestore.where
