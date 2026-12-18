@@ -13,6 +13,7 @@ let quantity = 1;
 let reviewClient;
 let reviewFunctions;
 let reviewUser = null;
+let unsubscribeProductReviews;
 
 function getProductApiUrl(productId) {
     const { hostname, port, protocol } = window.location;
@@ -167,63 +168,66 @@ function renderProduct(product) {
     document.querySelector('#product-reviews').hidden = false;
 }
 
-async function loadReviews() {
+function renderReviews(ratings) {
     const summary = document.querySelector('#product-rating-summary');
     const reviewSummary = document.querySelector('#product-review-summary');
     const list = document.querySelector('#product-review-list');
-    list.replaceChildren();
+    const reviews = ratings.docs
+        .map(snapshot => snapshot.data())
+        .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)))
+        .sort((left, right) => (right.createdAt?.toMillis?.() || 0) - (left.createdAt?.toMillis?.() || 0));
+    const scores = reviews
+        .map(rating => Number(rating.score))
+        .filter(score => Number.isInteger(score) && score >= 1 && score <= 5);
+    const average = scores.length
+        ? (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(1)
+        : '—';
+    summary.textContent = scores.length
+        ? `★ ${average} · ${scores.length} ta sharh`
+        : 'Hozircha baho berilmagan';
+    reviewSummary.textContent = scores.length
+        ? `O‘rtacha baho ${average} / 5 · ${scores.length} ta sharh`
+        : 'Birinchi bo‘lib mahsulotga baho bering va izoh qoldiring.';
 
-    try {
-        const ratings = await reviewClient.getDocs(
-            reviewClient.query(
-                reviewClient.collection(reviewClient.db, 'ratings'),
-                reviewClient.where('productId', '==', activeProduct.id)
-            )
-        );
-        const reviews = ratings.docs
-            .map(snapshot => snapshot.data())
-            .filter(rating => rating && (rating.comment || Number.isInteger(rating.score)))
-            .sort((left, right) => (right.createdAt?.toMillis?.() || 0) - (left.createdAt?.toMillis?.() || 0));
-        const scores = reviews
-            .map(rating => Number(rating.score))
-            .filter(score => Number.isInteger(score) && score >= 1 && score <= 5);
-        const average = scores.length
-            ? (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(1)
-            : '—';
-        summary.textContent = scores.length
-            ? `★ ${average} · ${scores.length} ta sharh`
-            : 'Hozircha baho berilmagan';
-        reviewSummary.textContent = scores.length
-            ? `O‘rtacha baho ${average} / 5 · ${scores.length} ta sharh`
-            : 'Birinchi bo‘lib mahsulotga baho bering va izoh qoldiring.';
-
-        if (reviews.length === 0) {
-            const empty = document.createElement('p');
-            empty.className = 'product-review-empty';
-            empty.textContent = 'Hozircha mijozlar izohi yo‘q.';
-            list.appendChild(empty);
-            return;
-        }
-
-        reviews.forEach(function (rating) {
-            const article = document.createElement('article');
-            article.className = 'product-review-item';
-            const heading = document.createElement('h3');
-            heading.textContent = `${rating.authorName || 'Mijoz'} · ${rating.score || '—'}/5 ★`;
-            const comment = document.createElement('p');
-            comment.textContent = rating.comment || 'Izoh yozilmagan.';
-            article.append(heading, comment);
-            list.appendChild(article);
-        });
-    } catch (error) {
-        console.error('Mahsulot izohlari yuklanmadi:', error);
-        summary.textContent = 'Reytingni yuklab bo‘lmadi.';
-        reviewSummary.textContent = 'Izohlarni hozircha yuklab bo‘lmadi.';
-        const errorMessage = document.createElement('p');
-        errorMessage.className = 'product-review-empty is-error';
-        errorMessage.textContent = 'Izohlarni yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.';
-        list.appendChild(errorMessage);
+    if (reviews.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'product-review-empty';
+        empty.textContent = 'Hozircha mijozlar izohi yo‘q.';
+        list.replaceChildren(empty);
+        return;
     }
+
+    list.replaceChildren(...reviews.map(function (rating) {
+        const article = document.createElement('article');
+        article.className = 'product-review-item';
+        const heading = document.createElement('h3');
+        heading.textContent = `${rating.authorName || 'Mijoz'} · ${rating.score || '—'}/5 ★`;
+        const comment = document.createElement('p');
+        comment.textContent = rating.comment || 'Izoh yozilmagan.';
+        article.append(heading, comment);
+        return article;
+    }));
+}
+
+function subscribeToProductReviews() {
+    unsubscribeProductReviews?.();
+    const reviewsQuery = reviewClient.query(
+        reviewClient.collection(reviewClient.db, 'ratings'),
+        reviewClient.where('productId', '==', activeProduct.id)
+    );
+    unsubscribeProductReviews = reviewClient.onSnapshot(
+        reviewsQuery,
+        renderReviews,
+        function (error) {
+            console.error('Mahsulot izohlari sinxronlanmadi:', error);
+            document.querySelector('#product-rating-summary').textContent = 'Reytingni yuklab bo‘lmadi.';
+            document.querySelector('#product-review-summary').textContent = 'Izohlarni hozircha yuklab bo‘lmadi.';
+            const errorMessage = document.createElement('p');
+            errorMessage.className = 'product-review-empty is-error';
+            errorMessage.textContent = 'Izohlarni yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.';
+            document.querySelector('#product-review-list').replaceChildren(errorMessage);
+        }
+    );
 }
 
 async function setupReviewFeatures() {
@@ -237,7 +241,7 @@ async function setupReviewFeatures() {
             ...client,
             addDoc: firestore.addDoc,
             collection: firestore.collection,
-            getDocs: firestore.getDocs,
+            onSnapshot: firestore.onSnapshot,
             query: firestore.query,
             serverTimestamp: firestore.serverTimestamp,
             where: firestore.where
@@ -251,7 +255,7 @@ async function setupReviewFeatures() {
             console.error('Izohlar uchun hisob holati aniqlanmadi:', error);
             reviewStatus.textContent = 'Hisob holatini tekshirib bo‘lmadi. Sahifani yangilang.';
         });
-        await loadReviews();
+        subscribeToProductReviews();
     } catch (error) {
         console.error('Izohlar xizmati ishga tushmadi:', error);
         document.querySelector('#product-rating-summary').textContent = 'Reytinglar mavjud emas.';
@@ -371,7 +375,6 @@ reviewForm.addEventListener('submit', async function (event) {
         );
         reviewForm.reset();
         reviewStatus.textContent = 'Izohingiz yuborildi. Rahmat!';
-        await loadReviews();
     } catch (error) {
         console.error('Mahsulot izohi yuborilmadi:', error);
         reviewStatus.textContent = error.message || 'Izoh yuborilmadi. Keyinroq qayta urinib ko‘ring.';
