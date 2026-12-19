@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return `${window.location.protocol}//${hostname}:3000/contact`;
         }
 
-        return '/.netlify/functions/contact';
+        return '/api/contact';
     }
 
     form.addEventListener('submit', async function (event) {

@@ -1202,7 +1202,7 @@ function getContactEndpoint() {
         return `${protocol}//${host}:3000/contact`;
     }
 
-    return '/.netlify/functions/contact';
+    return '/api/contact';
 }
 
 function getOrderEndpoint() {
@@ -1216,7 +1216,7 @@ function getOrderEndpoint() {
         return `${protocol}//${host}:3000/api/submit-order`;
     }
 
-    return '/.netlify/functions/submit-order';
+    return '/api/submit-order';
 }
 
 document.addEventListener('submit', async function (event) {

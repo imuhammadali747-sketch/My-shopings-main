@@ -404,7 +404,7 @@ async function sendEskizSms(phone, message) {
 }
 
 // Contact form handler
-app.post('/contact', async (req, res) => {
+app.post(['/contact', '/api/contact'], async (req, res) => {
     const { name, email, phone, message, source } = req.body;
 
     try {
@@ -516,6 +516,10 @@ app.post('/contact', async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Server ${PORT} portda ishlamoqda`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server ${PORT} portda ishlamoqda`);
+    });
+}
+
+module.exports = app;
