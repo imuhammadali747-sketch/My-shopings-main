@@ -2,7 +2,6 @@
   "name": "my-shoping",
   "version": "1.0.0",
   "description": "��#\u0000 \u0000M\u0000y\u0000-\u0000s\u0000h\u0000o\u0000p\u0000\r\u0000 \u0000#\u0000 \u0000M\u0000y\u0000-\u0000s\u0000h\u0000o\u0000p\u0000\r\u0000 \u0000",
-  "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
