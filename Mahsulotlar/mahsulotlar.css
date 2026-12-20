@@ -121,85 +121,6 @@
     font: inherit;
 }
 
-.image-upload-control {
-    position: relative;
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #fff;
-    cursor: pointer;
-}
-
-.image-upload-control input {
-    position: absolute;
-    top: 45px;
-    left: 14px;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    opacity: 0;
-}
-
-.visual-image-side {
-    color: #1a3a52;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.visual-upload-button {
-    display: inline-flex;
-    width: fit-content;
-    min-height: 44px;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border: 1px solid #e85d04;
-    border-radius: 10px;
-    color: #fff;
-    background: #e85d04;
-    font-size: 13px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.image-upload-control:hover .visual-upload-button {
-    background: #c94f03;
-}
-
-.image-upload-control:focus-within .visual-upload-button {
-    outline: 3px solid rgba(232, 93, 4, 0.28);
-    outline-offset: 2px;
-}
-
-.visual-upload-section {
-    display: grid;
-    gap: 10px;
-    text-align: left;
-}
-
-.visual-upload-section h3 {
-    color: #1a3a52;
-    font-size: 15px;
-}
-
-.visual-upload-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.visual-file-name {
-    overflow: hidden;
-    color: #64748b;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .visual-inner {
     position: relative;
     width: 100%;
@@ -515,21 +436,14 @@ html.dark-mode .product-card {
     background: #172338;
 }
 
-html.dark-mode .product-select-control,
-html.dark-mode .visual-image-side,
-html.dark-mode .visual-upload-section h3 {
+html.dark-mode .product-select-control {
     color: #e2e8f0;
 }
 
-html.dark-mode .product-select-control select,
-html.dark-mode .image-upload-control {
+html.dark-mode .product-select-control select {
     border-color: #334155;
     color: #e2e8f0;
     background: #172338;
-}
-
-html.dark-mode .visual-file-name {
-    color: #b6c2d2;
 }
 
 html.dark-mode .visual-empty-state {
@@ -616,10 +530,6 @@ html.dark-mode .no-results {
 
     .visual-inner {
         border-radius: 22px;
-    }
-
-    .visual-upload-grid {
-        grid-template-columns: 1fr;
     }
 
     .visual-controls {
