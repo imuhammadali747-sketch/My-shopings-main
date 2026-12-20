@@ -41,11 +41,101 @@ document.addEventListener('DOMContentLoaded', function () {
     const profilePhoneToggle = document.getElementById('use-profile-phone');
     const manualPhoneField = document.getElementById('manual-phone-field');
     const phoneField = form.elements.phone;
+    const phoneError = document.getElementById('contact-phone-error');
     const profilePhoneNotice = document.getElementById('profile-phone-notice');
     const draftFields = ['name', 'email', 'phone', 'message'];
     let accountEmail = '';
     let signedInUser = null;
     let appliedProfileName = '';
+    let phoneInputInstance = null;
+    let libPhonePromise;
+
+    function normalizeContactPhone(value) {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (!/^\d{9}$/.test(digits)) {
+            throw new Error('Telefon raqamini 9 ta raqam bilan kiriting.');
+        }
+        return `+998${digits}`;
+    }
+
+    function getLibPhone() {
+        if (!libPhonePromise) {
+            libPhonePromise = import('https://cdn.jsdelivr.net/npm/libphonenumber-js@1.12.15/+esm')
+                .catch(function (error) {
+                    libPhonePromise = undefined;
+                    console.error('Telefon tekshiruv kutubxonasi yuklanmadi:', error);
+                    throw new Error('Telefon tekshiruv kutubxonasi yuklanmadi. Internetni tekshirib qayta urinib ko‘ring.');
+                });
+        }
+        return libPhonePromise;
+    }
+
+    function setPhoneError(message) {
+        phoneError.textContent = message;
+        phoneField.setCustomValidity(message);
+        phoneField.closest('.iti')?.classList.toggle('is-invalid', Boolean(message));
+    }
+
+    async function validateContactPhone(showError) {
+        if (profilePhoneToggle.checked) {
+            setPhoneError('');
+            return true;
+        }
+        if (!phoneInputInstance) {
+            const phone = normalizeContactPhone(phoneField.value);
+            setPhoneError('');
+            return phone;
+        }
+
+        await phoneInputInstance.promise;
+        const number = phoneInputInstance.getNumber();
+        if (!number) {
+            if (showError) setPhoneError('Telefon raqamini kiriting.');
+            return false;
+        }
+
+        try {
+            const { parsePhoneNumberFromString } = await getLibPhone();
+            const parsedNumber = parsePhoneNumberFromString(number);
+            if (!parsedNumber || !parsedNumber.isValid()) {
+                if (showError) {
+                    setPhoneError('Telefon raqami ushbu davlat uchun noto‘g‘ri yoki kam.');
+                }
+                return false;
+            }
+            setPhoneError('');
+            return parsedNumber.number;
+        } catch (error) {
+            if (showError) setPhoneError(error.message || 'Telefon raqami tekshirilmadi.');
+            return false;
+        }
+    }
+
+    if (window.intlTelInput) {
+        phoneInputInstance = window.intlTelInput(phoneField, {
+            initialCountry: 'uz',
+            countryOrder: ['uz'],
+            countrySearch: true,
+            separateDialCode: true,
+            placeholderNumberPolicy: 'OFF',
+            formatAsYouType: true,
+            numberDisplayFormat: 'INTERNATIONAL',
+            strictMode: true,
+            loadUtils: function () {
+                return import('https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js/+esm');
+            }
+        });
+        phoneField.setAttribute('aria-describedby', 'contact-phone-error');
+        phoneField.addEventListener('input', function () {
+            setPhoneError('');
+        });
+        phoneField.addEventListener('blur', function () {
+            validateContactPhone(true);
+        });
+        phoneField.addEventListener('countrychange', function () {
+            setPhoneError('');
+        });
+    }
 
     function getContactProfileId(user) {
         return user ? user.uid || user.email : 'guest';
@@ -181,7 +271,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error('Email manzilingizni kiriting.');
             }
             const profilePhone = getContactProfilePhone(signedInUser);
-            const phone = profilePhoneToggle.checked ? profilePhone : String(formData.get('phone') || '').trim();
+            let phone = profilePhone;
+            if (!profilePhoneToggle.checked) {
+                const validatedPhone = await validateContactPhone(true);
+                if (!validatedPhone) {
+                    phoneField.reportValidity();
+                    throw new Error(phoneError.textContent || 'Telefon raqamini to‘g‘ri kiriting.');
+                }
+                phone = validatedPhone;
+            }
             if (!phone) {
                 if (profilePhoneToggle.checked) {
                     profilePhoneToggle.checked = false;

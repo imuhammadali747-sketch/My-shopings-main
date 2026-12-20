@@ -171,6 +171,59 @@ body {
     display: none;
 }
 
+#contact-form .iti {
+    width: 100%;
+}
+
+#contact-form .iti__tel-input {
+    width: 100%;
+}
+
+#contact-form .iti__selected-dial-code {
+    margin-left: 10px;
+    margin-right: 10px;
+    font-weight: 700;
+}
+
+#contact-form .iti__selected-country {
+    width: auto;
+    margin: 0;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+}
+
+#contact-form .iti__selected-country:hover {
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+}
+
+#contact-form .iti__tel-input {
+    min-height: 44px;
+    padding-left: 112px !important;
+}
+
+#contact-form .iti__country-list {
+    max-height: 240px;
+}
+
+.contact-phone-error {
+    min-height: 18px;
+    margin: 6px 0 0;
+    color: #c83a1b;
+    font-size: 12px;
+}
+
+#contact-form .iti.is-invalid .iti__tel-input {
+    border-color: #c83a1b;
+    box-shadow: 0 0 0 3px rgba(200, 58, 27, 0.12);
+}
+
 #contact-form input,
 #contact-form textarea {
     width: 100%;

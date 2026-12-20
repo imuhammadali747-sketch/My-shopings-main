@@ -148,23 +148,6 @@
                     <span class="toggle" aria-hidden="true"></span>
                 </label>
             </div>
-            <section class="visual-upload-section" aria-labelledby="visual-upload-title">
-                <h3 id="visual-upload-title">Rasm yuklash</h3>
-                <div class="visual-upload-grid">
-                    <label class="image-upload-control" for="visual-front-upload">
-                        <span class="visual-image-side">Old tomoni</span>
-                        <input id="visual-front-upload" type="file" accept="image/*">
-                        <span class="visual-upload-button"><i class="fa-solid fa-upload" aria-hidden="true"></i> Rasm yuklash</span>
-                        <span class="visual-file-name" id="visual-front-file-name">Rasm tanlanmagan</span>
-                    </label>
-                    <label class="image-upload-control" for="visual-back-upload">
-                        <span class="visual-image-side">Orqa tomoni</span>
-                        <input id="visual-back-upload" type="file" accept="image/*">
-                        <span class="visual-upload-button"><i class="fa-solid fa-upload" aria-hidden="true"></i> Rasm yuklash</span>
-                        <span class="visual-file-name" id="visual-back-file-name">Rasm tanlanmagan</span>
-                    </label>
-                </div>
-            </section>
             <button class="visual-clear-button" id="visual-clear" type="button" disabled>O‘chirish</button>
             <p class="visual-status" id="visual-status" role="status" aria-live="polite"></p>
         </div>
@@ -311,8 +294,6 @@
             }
 
             const productSelect = document.getElementById('visual-product-select');
-            const frontUpload = document.getElementById('visual-front-upload');
-            const backUpload = document.getElementById('visual-back-upload');
             const clearVisualButton = document.getElementById('visual-clear');
             const visualStatus = document.getElementById('visual-status');
             const visualEmptyState = document.getElementById('visual-empty-state');
@@ -325,10 +306,6 @@
             const tiltSlider = document.getElementById('tilt-slider');
             const autoRotate = document.getElementById('auto-rotate');
             const visualCard = document.querySelector('.visual-card');
-            const frontFileName = document.getElementById('visual-front-file-name');
-            const backFileName = document.getElementById('visual-back-file-name');
-            let uploadedFrontUrl = '';
-            let uploadedBackUrl = '';
             const featuredModelId = 'yaxshi-niyat-m500-3d';
 
             cards.forEach(function (card) {
@@ -361,13 +338,6 @@
                         productModel.jumpCameraToGoal();
                     }
                 }
-            }
-
-            function releaseUploadedImages() {
-                if (uploadedFrontUrl) URL.revokeObjectURL(uploadedFrontUrl);
-                if (uploadedBackUrl) URL.revokeObjectURL(uploadedBackUrl);
-                uploadedFrontUrl = '';
-                uploadedBackUrl = '';
             }
 
             function hideVisual(message) {
@@ -413,22 +383,12 @@
             }
 
             function clearVisual() {
-                releaseUploadedImages();
                 productSelect.value = featuredModelId;
-                frontUpload.value = '';
-                backUpload.value = '';
-                frontFileName.textContent = 'Rasm tanlanmagan';
-                backFileName.textContent = 'Rasm tanlanmagan';
                 showFeaturedModel();
             }
 
             productSelect.addEventListener('change', function () {
                 if (productSelect.value === featuredModelId) {
-                    releaseUploadedImages();
-                    frontUpload.value = '';
-                    backUpload.value = '';
-                    frontFileName.textContent = 'Rasm tanlanmagan';
-                    backFileName.textContent = 'Rasm tanlanmagan';
                     showFeaturedModel();
                     return;
                 }
@@ -439,11 +399,6 @@
                     return;
                 }
 
-                releaseUploadedImages();
-                frontUpload.value = '';
-                backUpload.value = '';
-                frontFileName.textContent = 'Rasm tanlanmagan';
-                backFileName.textContent = 'Rasm tanlanmagan';
                 const productImage = selectedCard.querySelector('.p-info img') || selectedCard.querySelector('img');
                 if (!productImage) {
                     clearVisual();
@@ -461,40 +416,6 @@
                 clearVisualButton.disabled = false;
                 showVisual(frontSrc, backSrc, productName);
             });
-
-            function handleImageUpload(input, side) {
-                const file = input.files?.[0];
-                if (!file) return;
-                if (!file.type.startsWith('image/')) {
-                    visualStatus.textContent = 'Rasm faylini tanlang.';
-                    input.value = '';
-                    return;
-                }
-
-                productSelect.value = '';
-                visualStatus.textContent = '';
-                if (side === 'front') {
-                    if (uploadedFrontUrl) URL.revokeObjectURL(uploadedFrontUrl);
-                    uploadedFrontUrl = URL.createObjectURL(file);
-                    frontFileName.textContent = file.name;
-                } else {
-                    if (uploadedBackUrl) URL.revokeObjectURL(uploadedBackUrl);
-                    uploadedBackUrl = URL.createObjectURL(file);
-                    backFileName.textContent = file.name;
-                }
-
-                if (uploadedFrontUrl && uploadedBackUrl) {
-                    clearVisualButton.disabled = false;
-                    showVisual(uploadedFrontUrl, uploadedBackUrl, 'Yuklangan mahsulot');
-                } else {
-                    const missingSide = uploadedFrontUrl ? 'Orqa' : 'Oldi';
-                    hideVisual(`${missingSide} tomoni rasmini ham yuklang`);
-                    clearVisualButton.disabled = false;
-                }
-            }
-
-            frontUpload.addEventListener('change', function () { handleImageUpload(frontUpload, 'front'); });
-            backUpload.addEventListener('change', function () { handleImageUpload(backUpload, 'back'); });
 
             clearVisualButton.addEventListener('click', clearVisual);
             rotationSlider.addEventListener('input', updateRotation);

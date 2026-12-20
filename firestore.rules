@@ -7,6 +7,41 @@ service cloud.firestore {
         && request.auth.token.email == 'imuhammadali747@gmail.com';
     }
 
+    function isValidPostType(type) {
+      return type in ['text', 'image', 'gif', 'video', 'poll', 'quiz'];
+    }
+
+    function isValidPostStatus(status) {
+      return status in ['draft', 'scheduled', 'published', 'archived'];
+    }
+
+    function hasValidPostFields(data) {
+      return data.keys().hasOnly([
+          'author_id', 'author_name', 'type', 'text', 'media',
+          'poll', 'quiz', 'status', 'scheduled_at', 'published_at',
+          'expires_at', 'pinned', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasAll([
+          'author_id', 'author_name', 'type', 'text', 'status',
+          'created_at', 'updated_at'
+        ])
+        && data.author_id is string
+        && data.author_id.size() <= 128
+        && data.author_name is string
+        && data.author_name.size() <= 100
+        && isValidPostType(data.type)
+        && data.text is string
+        && data.text.size() <= 5000
+        && isValidPostStatus(data.status)
+        && (!('media' in data) || (data.media is list && data.media.size() <= 10))
+        && (!('poll' in data) || data.poll is map)
+        && (!('quiz' in data) || data.quiz is map)
+        && (!('scheduled_at' in data) || data.scheduled_at == null || data.scheduled_at is timestamp)
+        && (!('published_at' in data) || data.published_at == null || data.published_at is timestamp)
+        && (!('expires_at' in data) || data.expires_at == null || data.expires_at is timestamp)
+        && (!('pinned' in data) || data.pinned is bool);
+    }
+
     match /notifications/{notificationId} {
       allow read: if isAdmin();
       allow update: if isAdmin()
@@ -159,6 +194,267 @@ service cloud.firestore {
     match /homePromotions/{promotionId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    match /shortVideos/{videoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /shortLikes/{videoId}/users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['likedAt'])
+        && request.resource.data.likedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow update: if false;
+    }
+
+    match /shortComments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'videoId', 'text', 'authorId', 'authorName', 'createdAt'
+        ])
+        && request.resource.data.videoId is string
+        && request.resource.data.videoId.size() <= 120
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /posts/{postId} {
+      allow read: if isAdmin()
+        || (resource.data.status == 'published'
+          && (!('expires_at' in resource.data)
+            || resource.data.expires_at == null
+            || resource.data.expires_at > request.time));
+      allow create: if isAdmin()
+        && hasValidPostFields(request.resource.data)
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if isAdmin()
+        && hasValidPostFields(request.resource.data)
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /post_media/{mediaId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'post_id', 'media_type', 'source_url', 'thumbnail_url',
+          'order', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.keys().hasAll([
+          'post_id', 'media_type', 'source_url', 'order',
+          'created_at', 'updated_at'
+        ])
+        && request.resource.data.post_id is string
+        && request.resource.data.post_id.size() <= 120
+        && request.resource.data.media_type in ['image', 'gif', 'video']
+        && request.resource.data.source_url is string
+        && request.resource.data.source_url.size() <= 2048
+        && (!('thumbnail_url' in request.resource.data)
+          || request.resource.data.thumbnail_url is string)
+        && request.resource.data.order is int
+        && request.resource.data.order >= 0
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'post_id', 'media_type', 'source_url', 'thumbnail_url',
+          'order', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /post_reactions/{postId}/users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['reaction', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasAll(['reaction', 'created_at', 'updated_at'])
+        && request.resource.data.reaction in ['like', 'dislike']
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['reaction', 'created_at', 'updated_at'])
+        && request.resource.data.reaction in ['like', 'dislike']
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /post_comments/{commentId} {
+      allow read: if isAdmin()
+        || (resource.data.hidden == false
+          && resource.data.content is string
+          && resource.data.content.size() <= 1000);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'post_id', 'user_id', 'parent_comment_id', 'content',
+          'author_name', 'hidden', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.keys().hasAll([
+          'post_id', 'user_id', 'parent_comment_id', 'content',
+          'author_name', 'hidden', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.post_id is string
+        && request.resource.data.post_id.size() <= 120
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.parent_comment_id is string
+        && request.resource.data.parent_comment_id.size() <= 120
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 1000
+        && request.resource.data.author_name is string
+        && request.resource.data.author_name.size() <= 100
+        && request.resource.data.hidden == false
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'post_id', 'user_id', 'parent_comment_id', 'content',
+          'author_name', 'hidden', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /post_bookmarks/{postId}/users/{userId} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['saved_at', 'updated_at'])
+        && request.resource.data.saved_at is timestamp
+        && request.resource.data.updated_at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /post_views/{postId}/users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['view_count', 'last_viewed_at'])
+        && request.resource.data.view_count == 1
+        && request.resource.data.last_viewed_at == request.time;
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['view_count', 'last_viewed_at'])
+        && request.resource.data.view_count == resource.data.view_count + 1
+        && request.resource.data.view_count <= 10000
+        && request.resource.data.last_viewed_at == request.time;
+      allow delete: if false;
+    }
+
+    match /post_poll_votes/{postId}/users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['selected_option', 'created_at', 'updated_at'])
+        && request.resource.data.selected_option is int
+        && request.resource.data.selected_option >= 0
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['selected_option', 'created_at', 'updated_at'])
+        && request.resource.data.selected_option is int
+        && request.resource.data.selected_option >= 0
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /post_quiz_answers/{postId}/users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['selected_option', 'answered_at'])
+        && request.resource.data.selected_option is int
+        && request.resource.data.selected_option >= 0
+        && request.resource.data.answered_at == request.time;
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /post_mentions/{mentionId} {
+      allow read: if isAdmin()
+        || (request.auth != null
+          && (request.auth.uid == resource.data.mentioned_user_id
+            || request.auth.uid == resource.data.mentioned_by_user_id));
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'post_id', 'comment_id', 'mentioned_user_id',
+          'mentioned_by_user_id', 'created_at'
+        ])
+        && request.resource.data.keys().hasAll([
+          'post_id', 'mentioned_user_id', 'mentioned_by_user_id', 'created_at'
+        ])
+        && request.resource.data.post_id is string
+        && request.resource.data.post_id.size() <= 120
+        && (!('comment_id' in request.resource.data)
+          || request.resource.data.comment_id is string)
+        && request.resource.data.mentioned_user_id is string
+        && request.resource.data.mentioned_user_id.size() <= 128
+        && request.resource.data.mentioned_by_user_id == request.auth.uid
+        && request.resource.data.created_at == request.time;
+      allow update, delete: if false;
+    }
+
+    match /post_notifications/{notificationId} {
+      allow read: if isAdmin()
+        || (request.auth != null && request.auth.uid == resource.data.recipient_id);
+      allow create: if (isAdmin()
+          || (request.auth != null
+            && request.resource.data.actor_id == request.auth.uid
+            && request.resource.data.recipient_id != request.auth.uid))
+        && request.resource.data.keys().hasOnly([
+          'type', 'post_id', 'comment_id', 'recipient_id', 'actor_id',
+          'actor_name', 'message', 'read', 'created_at', 'read_at'
+        ])
+        && request.resource.data.keys().hasAll([
+          'type', 'post_id', 'recipient_id', 'actor_id',
+          'actor_name', 'message', 'read', 'created_at', 'read_at'
+        ])
+        && request.resource.data.type in [
+          'new_post', 'comment_reply', 'mention'
+        ]
+        && request.resource.data.post_id is string
+        && request.resource.data.post_id.size() <= 120
+        && (!('comment_id' in request.resource.data)
+          || request.resource.data.comment_id is string)
+        && request.resource.data.recipient_id is string
+        && request.resource.data.recipient_id.size() <= 128
+        && request.resource.data.actor_id is string
+        && request.resource.data.actor_id.size() <= 128
+        && request.resource.data.actor_name is string
+        && request.resource.data.actor_name.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.read == false
+        && request.resource.data.created_at == request.time
+        && request.resource.data.read_at == null;
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.recipient_id
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read', 'read_at'])
+        && request.resource.data.read is bool
+        && request.resource.data.read_at == request.time;
+      allow delete: if false;
     }
 
     match /moderationBlocks/{senderId} {

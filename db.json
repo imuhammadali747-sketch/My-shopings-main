@@ -419,7 +419,9 @@
       "deadlineDate": "",
       "status": "new",
       "source": "local",
-      "createdAt": "2026-12-20T02:42:01.136Z"
+      "createdAt": "2026-12-20T02:42:01.136Z",
+      "scheduledAt": "2028-02-25T00:00:00.000Z",
+      "scheduledAtUpdatedAt": "2026-12-20T03:46:07.111Z"
     },
     {
       "id": "LOCAL-MXV8QIS8",
@@ -438,9 +440,11 @@
       "totalEstimate": 90000,
       "deadlineRequired": false,
       "deadlineDate": "",
-      "status": "new",
+      "status": "scheduled",
       "source": "local",
-      "createdAt": "2026-12-20T02:42:33.394Z"
+      "createdAt": "2026-12-20T02:42:33.394Z",
+      "scheduledAt": "2026-02-15T00:00:00.000Z",
+      "scheduledAtUpdatedAt": "2026-12-20T03:40:33.398Z"
     }
   ],
   "productLikes": [

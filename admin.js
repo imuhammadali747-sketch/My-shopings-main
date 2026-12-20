@@ -19,7 +19,18 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const adminEmail = 'imuhammadali747@gmail.com';
+const uzbekMonthNames = [
+    'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+    'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'
+];
+const uzbekWeekdayNames = [
+    'Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba',
+    'Payshanba', 'Juma', 'Shanba'
+];
 const shell = document.querySelector('#admin-shell');
+const sidebarToggle = document.querySelector('#admin-sidebar-toggle');
+const sidebarBackdrop = document.querySelector('.admin-sidebar-backdrop');
+const sidebarStateKey = 'admin-sidebar-state';
 const access = document.querySelector('#admin-access');
 const sectionButtons = document.querySelectorAll('[data-admin-section]');
 const sections = document.querySelectorAll('.admin-view');
@@ -48,6 +59,75 @@ let localAdminOrders = [];
 let adminUsers = [];
 let localOrdersTimer;
 
+function isMobileAdminLayout() {
+    return window.matchMedia('(max-width: 720px)').matches;
+}
+
+function readSidebarState() {
+    try {
+        const savedState = localStorage.getItem(sidebarStateKey);
+        if (savedState === 'open' || savedState === 'collapsed') return savedState;
+    } catch (error) {
+        console.error('Yon menyu holati o‘qilmadi:', error);
+    }
+    return isMobileAdminLayout() ? 'collapsed' : 'open';
+}
+
+function saveSidebarState(state) {
+    try {
+        localStorage.setItem(sidebarStateKey, state);
+    } catch (error) {
+        console.error('Yon menyu holati saqlanmadi:', error);
+    }
+}
+
+function applySidebarState(state) {
+    const isOpen = state === 'open';
+    shell.classList.toggle('sidebar-collapsed', !isOpen);
+    shell.classList.toggle('sidebar-open', isMobileAdminLayout() && isOpen);
+    sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+    sidebarToggle.setAttribute('aria-label', isOpen ? 'Yon menyuni yopish' : 'Yon menyuni ochish');
+    sidebarToggle.querySelector('i').className = isOpen
+        ? 'fa-solid fa-bars'
+        : 'fa-solid fa-chevron-right';
+}
+
+function setSidebarState(isOpen) {
+    const state = isOpen ? 'open' : 'collapsed';
+    applySidebarState(state);
+    saveSidebarState(state);
+}
+
+sidebarToggle.addEventListener('click', function () {
+    const isOpen = isMobileAdminLayout()
+        ? !shell.classList.contains('sidebar-open')
+        : shell.classList.contains('sidebar-collapsed');
+    setSidebarState(isOpen);
+});
+
+sidebarBackdrop.addEventListener('click', function () {
+    setSidebarState(false);
+});
+
+window.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && isMobileAdminLayout()) {
+        setSidebarState(false);
+    }
+});
+
+let wasMobileLayout = isMobileAdminLayout();
+window.addEventListener('resize', function () {
+    const isMobile = isMobileAdminLayout();
+    if (isMobile && !wasMobileLayout) {
+        setSidebarState(false);
+    } else {
+        applySidebarState(readSidebarState());
+    }
+    wasMobileLayout = isMobile;
+});
+
+applySidebarState(readSidebarState());
+
 function isLocalAdminHost() {
     return window.location.protocol === 'http:' &&
         ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
@@ -72,6 +152,7 @@ sectionButtons.forEach(function (button) {
         });
         currentSectionHeading.textContent = button.textContent.trim();
         currentSectionIcon.className = 'fa-solid ' + button.dataset.adminIcon;
+        if (isMobileAdminLayout()) setSidebarState(false);
     });
 });
 
@@ -235,7 +316,7 @@ function formatDeadline(order) {
     return order.deadlineDate || 'Belgilangan';
 }
 
-function toDatetimeLocalValue(timestamp) {
+function toDateInputValue(timestamp) {
     const date = timestamp?.toDate
         ? timestamp.toDate()
         : (typeof timestamp === 'string' || timestamp instanceof Date
@@ -243,15 +324,15 @@ function toDatetimeLocalValue(timestamp) {
             : null);
     if (!date || Number.isNaN(date.getTime())) return '';
     const offset = date.getTimezoneOffset();
-    return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+    return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
 
 function createOrderScheduleControls(order) {
     const cell = document.createElement('td');
     const scheduledInput = document.createElement('input');
-    scheduledInput.type = 'datetime-local';
+    scheduledInput.type = 'date';
     scheduledInput.className = 'order-schedule-input';
-    scheduledInput.value = toDatetimeLocalValue(order.scheduledAt);
+    scheduledInput.value = toDateInputValue(order.scheduledAt);
 
     const statusSelect = document.createElement('select');
     statusSelect.className = 'order-status-select';
@@ -271,13 +352,9 @@ function createOrderScheduleControls(order) {
 
     const statusCell = document.createElement('td');
     statusCell.appendChild(statusSelect);
-    const saveButton = document.createElement('button');
-    saveButton.type = 'button';
-    saveButton.className = 'order-schedule-save';
-    saveButton.textContent = 'Saqlash';
-    saveButton.addEventListener('click', async function () {
+    async function submitSchedule(button, status, successIcon, successText) {
         scheduledInput.setCustomValidity('');
-        saveButton.disabled = true;
+        button.disabled = true;
         try {
             const isLocalOrder = order.source === 'local';
             const endpoint = isLocalOrder
@@ -295,7 +372,7 @@ function createOrderScheduleControls(order) {
                 headers,
                 body: JSON.stringify({
                     orderId: order.id,
-                    status: statusSelect.value,
+                    status,
                     scheduledAt: scheduledInput.value
                         ? new Date(scheduledInput.value).toISOString()
                         : null
@@ -303,26 +380,54 @@ function createOrderScheduleControls(order) {
             });
             const result = await response.json();
             if (!response.ok || !result.success) {
-                throw new Error(result.message || `Sana-vaqt saqlanmadi (HTTP ${response.status}).`);
+                throw new Error(result.message || `Sana saqlanmadi (HTTP ${response.status}).`);
             }
 
-            saveButton.textContent = 'Saqlandi';
+            button.innerHTML = `<i class="fa-solid ${successIcon}" aria-hidden="true"></i> ${successText}`;
         } catch (error) {
             console.error('Zakaz muddati saqlanmadi:', error);
-            saveButton.textContent = 'Xatolik';
-            saveButton.title = error.message || 'Sana-vaqt saqlanmadi.';
+            button.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Xatolik';
+            button.title = error.message || 'Sana saqlanmadi.';
         } finally {
             window.setTimeout(function () {
-                saveButton.textContent = 'Saqlash';
-                saveButton.disabled = false;
+                button.disabled = false;
             }, 1800);
         }
+    }
+
+    const saveButton = document.createElement('button');
+    saveButton.type = 'button';
+    saveButton.className = 'order-schedule-save';
+    saveButton.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Saqlash';
+    saveButton.addEventListener('click', async function () {
+        await submitSchedule(saveButton, statusSelect.value, 'fa-check', 'Saqlandi');
+        window.setTimeout(function () {
+            saveButton.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Saqlash';
+        }, 1800);
+    });
+
+    const submitButton = document.createElement('button');
+    submitButton.type = 'button';
+    submitButton.className = 'order-schedule-save order-schedule-submit';
+    submitButton.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Yuborish';
+    submitButton.addEventListener('click', async function () {
+        if (!scheduledInput.value) {
+            scheduledInput.setCustomValidity('Yuborish uchun sana tanlang.');
+            scheduledInput.reportValidity();
+            return;
+        }
+        statusSelect.value = 'scheduled';
+        await submitSchedule(submitButton, 'scheduled', 'fa-check', 'Yuborildi');
+        window.setTimeout(function () {
+            submitButton.innerHTML = '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Yuborish';
+        }, 1800);
     });
     cell.appendChild(scheduledInput);
 
     return { statusCell, scheduleCell: cell, saveCell: (() => {
         const saveCell = document.createElement('td');
         saveCell.appendChild(saveButton);
+        saveCell.appendChild(submitButton);
         return saveCell;
     })() };
 }
@@ -500,6 +605,43 @@ function getOrderTimestampValue(timestamp) {
     return 0;
 }
 
+function renderOrderStatisticChart(element, data, summary) {
+    element.replaceChildren();
+    element.classList.remove('empty-state');
+    element.classList.add('stat-chart');
+
+    const summaryElement = document.createElement('p');
+    summaryElement.className = 'stat-chart-summary';
+    summaryElement.textContent = summary;
+
+    const bars = document.createElement('div');
+    bars.className = 'stat-chart-bars';
+    const maxCount = Math.max(1, ...data.map(function (item) { return item.count; }));
+
+    data.forEach(function (item) {
+        const column = document.createElement('div');
+        column.className = 'stat-chart-column';
+        column.title = `${item.label}: ${item.count} ta zakaz`;
+
+        const value = document.createElement('span');
+        value.className = 'stat-chart-value';
+        value.textContent = String(item.count);
+
+        const bar = document.createElement('span');
+        bar.className = 'stat-chart-bar';
+        bar.style.height = `${Math.max(8, Math.round(item.count / maxCount * 100))}%`;
+
+        const label = document.createElement('span');
+        label.className = 'stat-chart-label';
+        label.textContent = item.label;
+
+        column.append(value, bar, label);
+        bars.appendChild(column);
+    });
+
+    element.append(summaryElement, bars);
+}
+
 function renderAdminOrders() {
     const ordersById = new Map();
     cloudAdminOrders.forEach(order => ordersById.set(order.id, order));
@@ -516,18 +658,44 @@ function renderAdminOrders() {
     renderAdminUsers();
 
     const now = new Date();
-    const dailyCount = adminOrders.filter(order =>
-        getOrderTimestampValue(order.createdAt) &&
-        new Date(getOrderTimestampValue(order.createdAt)).toDateString() === now.toDateString()
-    ).length;
-    const monthlyCount = adminOrders.filter(order => {
-        const timestamp = getOrderTimestampValue(order.createdAt);
-        if (!timestamp) return false;
-        const date = new Date(timestamp);
-        return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-    }).length;
-    document.querySelector('#admin-daily-orders').textContent = `Bugun ${dailyCount} ta zakaz.`;
-    document.querySelector('#admin-monthly-orders').textContent = `Bu oy ${monthlyCount} ta zakaz.`;
+    const todayLabel = `${now.getDate()}-${uzbekMonthNames[now.getMonth()].toLowerCase()}`;
+    document.querySelector('#admin-daily-period').textContent = `Bugun · ${todayLabel}`;
+    const dailyData = Array.from({ length: 7 }, function (_, index) {
+        const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
+        const count = adminOrders.filter(function (order) {
+            const timestamp = getOrderTimestampValue(order.createdAt);
+            return timestamp && new Date(timestamp).toDateString() === date.toDateString();
+        }).length;
+        return {
+            count,
+            label: uzbekWeekdayNames[date.getDay()]
+        };
+    });
+    const monthlyData = Array.from({ length: 6 }, function (_, index) {
+        const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+        const count = adminOrders.filter(function (order) {
+            const timestamp = getOrderTimestampValue(order.createdAt);
+            if (!timestamp) return false;
+            const orderDate = new Date(timestamp);
+            return orderDate.getFullYear() === date.getFullYear() &&
+                orderDate.getMonth() === date.getMonth();
+        }).length;
+        return {
+            count,
+            label: uzbekMonthNames[date.getMonth()]
+        };
+    });
+
+    renderOrderStatisticChart(
+        document.querySelector('#admin-daily-orders'),
+        dailyData,
+        `Bugun ${dailyData[dailyData.length - 1].count} ta zakaz`
+    );
+    renderOrderStatisticChart(
+        document.querySelector('#admin-monthly-orders'),
+        monthlyData,
+        `Bu oy ${monthlyData[monthlyData.length - 1].count} ta zakaz`
+    );
 }
 
 async function loadLocalAdminOrders() {
@@ -671,7 +839,7 @@ function renderAdminUsers() {
     if (adminUsers.length === 0) {
         const row = document.createElement('tr');
         const empty = createTableCell('Hozircha foydalanuvchilar yo‘q.', 'table-empty');
-        empty.colSpan = 4;
+        empty.colSpan = 5;
         row.appendChild(empty);
         target.appendChild(row);
         return;
@@ -683,14 +851,66 @@ function renderAdminUsers() {
                 (user.phone && order.phone === user.phone);
         }).length;
         const row = document.createElement('tr');
+        const provider = String(user.authProvider || user.provider || '').toLowerCase();
+        let userType = 'Boshqa';
+        if (provider.includes('phone') || provider.includes('telefon')) {
+            userType = 'Telefon';
+        } else if (provider.includes('google')) {
+            userType = 'Google';
+        } else if (provider.includes('email') || provider.includes('password')) {
+            userType = 'Email';
+        } else if (user.phone) {
+            userType = 'Telefon';
+        } else if (user.email) {
+            userType = 'Email';
+        }
+
         row.append(
             createTableCell(user.name || user.email || 'Foydalanuvchi'),
             createTableCell(user.phone || '—'),
+            createTableCell(userType),
             createTableCell(orderCount ? `${orderCount} ta zakaz` : 'Zakaz yo‘q'),
             createTableCell('Ro‘yxatdan o‘tgan')
         );
         target.appendChild(row);
     });
+}
+
+async function mergeCurrentAdminUser(users) {
+    const currentUser = auth.currentUser;
+    if (!currentUser?.email) return users;
+
+    const providerId = currentUser.providerData?.[0]?.providerId || '';
+    let profile = {};
+    try {
+        const profileSnapshot = await getDoc(doc(db, 'userProfiles', currentUser.uid));
+        if (profileSnapshot.exists()) profile = profileSnapshot.data();
+    } catch (error) {
+        console.error('Admin profil ma’lumotlari yuklanmadi:', error.code || error.message);
+    }
+    const adminEntry = {
+        name: profile.name || currentUser.displayName || currentUser.email.split('@')[0],
+        email: currentUser.email,
+        phone: profile.phone || currentUser.phoneNumber || '',
+        authProvider: providerId
+    };
+    const normalizedEmail = currentUser.email.toLowerCase();
+    const existingIndex = users.findIndex(function (user) {
+        return String(user.email || '').toLowerCase() === normalizedEmail;
+    });
+    const mergedUsers = [...users];
+
+    if (existingIndex === -1) {
+        mergedUsers.push(adminEntry);
+    } else {
+        const existingUser = mergedUsers[existingIndex];
+        mergedUsers[existingIndex] = {
+            ...existingUser,
+            ...adminEntry,
+            phone: profile.phone || currentUser.phoneNumber || existingUser.phone || ''
+        };
+    }
+    return mergedUsers;
 }
 
 function startAdminRecords(includeCloud = true) {
@@ -725,8 +945,8 @@ function startAdminRecords(includeCloud = true) {
     if (includeCloud) {
         unsubscribeAdminRecords.push(onSnapshot(
             query(collection(db, 'users'), orderBy('createdAt', 'desc')),
-            function (snapshot) {
-                adminUsers = snapshot.docs.map(item => item.data());
+            async function (snapshot) {
+                adminUsers = await mergeCurrentAdminUser(snapshot.docs.map(item => item.data()));
                 document.querySelector('#admin-user-count').textContent = String(adminUsers.length);
                 renderAdminUsers();
             },

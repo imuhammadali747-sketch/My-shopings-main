@@ -9,8 +9,10 @@
     <link rel="stylesheet" href="../nav.css">
     <link rel="stylesheet" href="./bog'lanish.css">
     <link rel="stylesheet" href="../footer.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
     <link rel="stylesheet" href="../scroll-reveal.css">
     <link rel="shortcut icon" href="../kerakli dokument/logo.png" type="image/x-icon">
+    <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js" defer></script>
     <script src="./boglanish.js" defer></script>
     <script type="module" src="../nav-search.js"></script>
     <script src="../nav-account.js" defer></script>
@@ -157,7 +159,8 @@
                 </label>
                 <div id="manual-phone-field" hidden>
                     <label for="contact-phone">Telefon raqamingiz</label>
-                    <input id="contact-phone" type="tel" name="phone" autocomplete="tel" placeholder="+998 90 123 45 67">
+                    <input id="contact-phone" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="12 345 67 89">
+                    <p id="contact-phone-error" class="contact-phone-error" role="alert" aria-live="polite"></p>
                 </div>
                 <p id="profile-phone-notice" class="optional-note" role="status" aria-live="polite"></p>
 

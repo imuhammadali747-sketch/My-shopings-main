@@ -624,3 +624,41 @@ exports.onNotificationCreated = onDocumentCreated({
 }, async event => {
     await sendTelegramNotification(event.data);
 });
+
+exports.publishScheduledPosts = functionsV1.pubsub.schedule('every 1 minutes').onRun(async () => {
+    const now = admin.firestore.Timestamp.now();
+    const scheduledSnapshot = await db.collection('posts')
+        .where('status', '==', 'scheduled')
+        .get();
+    const expiredSnapshot = await db.collection('posts')
+        .where('status', '==', 'published')
+        .get();
+    const batch = db.batch();
+    let updatedCount = 0;
+
+    scheduledSnapshot.docs.forEach(documentSnapshot => {
+        const data = documentSnapshot.data();
+        const scheduledAt = data.scheduled_at;
+        if (!scheduledAt || scheduledAt.toMillis() > now.toMillis()) return;
+        batch.update(documentSnapshot.ref, {
+            status: 'published',
+            published_at: admin.firestore.FieldValue.serverTimestamp(),
+            updated_at: admin.firestore.FieldValue.serverTimestamp()
+        });
+        updatedCount += 1;
+    });
+
+    expiredSnapshot.docs.forEach(documentSnapshot => {
+        const data = documentSnapshot.data();
+        const expiresAt = data.expires_at;
+        if (!expiresAt || expiresAt.toMillis() > now.toMillis()) return;
+        batch.update(documentSnapshot.ref, {
+            status: 'archived',
+            updated_at: admin.firestore.FieldValue.serverTimestamp()
+        });
+        updatedCount += 1;
+    });
+
+    if (updatedCount > 0) await batch.commit();
+    logger.info('Post schedule job completed', { updatedCount });
+});

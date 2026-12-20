@@ -1,0 +1,352 @@
+.shorts-section {
+    padding: 72px 24px;
+    color: #f8fafc;
+    background: #07111f;
+}
+
+.shorts-heading {
+    max-width: 760px;
+    margin: 0 auto 28px;
+    text-align: center;
+}
+
+.shorts-heading p {
+    margin-bottom: 8px;
+    color: #ff9b62;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.shorts-heading h2 {
+    margin: 0;
+    font-size: 32px;
+}
+
+.shorts-heading span {
+    display: block;
+    margin-top: 10px;
+    color: #aab7ca;
+    font-size: 14px;
+}
+
+.shorts-shell {
+    display: grid;
+    width: min(760px, 100%);
+    margin: 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+}
+
+.shorts-player {
+    position: relative;
+    overflow: hidden;
+    width: min(390px, 100%);
+    aspect-ratio: 9 / 16;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 24px;
+    background: #000;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+}
+
+.shorts-player video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.shorts-gradient {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 45%, rgba(0, 0, 0, 0.78));
+}
+
+.shorts-topbar {
+    position: absolute;
+    z-index: 3;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.shorts-video-count,
+.shorts-auto-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(10, 18, 31, 0.66);
+    font-size: 11px;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
+}
+
+.shorts-auto-next {
+    cursor: pointer;
+}
+
+.shorts-auto-next.is-on {
+    color: #092b17;
+    background: #72f0a6;
+}
+
+.shorts-side-controls {
+    position: absolute;
+    z-index: 4;
+    right: 14px;
+    bottom: 118px;
+    display: grid;
+    gap: 11px;
+}
+
+.shorts-control,
+.shorts-side-control {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(10, 18, 31, 0.72);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+}
+
+.shorts-control:hover,
+.shorts-side-control:hover {
+    background: rgba(232, 93, 4, 0.9);
+}
+
+.shorts-control.is-active,
+.shorts-side-control.is-active {
+    color: #fff;
+    background: #e85d04;
+}
+
+.shorts-side-control span {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.shorts-info {
+    position: absolute;
+    z-index: 4;
+    left: 18px;
+    right: 72px;
+    bottom: 25px;
+}
+
+.shorts-info h3 {
+    margin: 0 0 7px;
+    color: #fff;
+    font-size: 19px;
+}
+
+.shorts-info p {
+    margin: 0;
+    color: #dde5ef;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.shorts-progress {
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.shorts-progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #e85d04;
+}
+
+.shorts-bottom-controls {
+    display: flex;
+    width: min(390px, 100%);
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.shorts-control {
+    width: 44px;
+    height: 44px;
+}
+
+.shorts-loop-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    color: #dce5f1;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.shorts-loop-toggle.is-on {
+    color: #fff;
+    background: #3154c8;
+}
+
+.shorts-status {
+    min-height: 20px;
+    margin: 12px 0 0;
+    color: #b8c4d6;
+    font-size: 12px;
+    text-align: center;
+}
+
+.shorts-status.is-error {
+    color: #ff9a8b;
+}
+
+.shorts-comments-panel {
+    position: fixed;
+    z-index: 60;
+    inset: auto 0 0;
+    max-height: 76vh;
+    padding: 20px;
+    border-radius: 22px 22px 0 0;
+    color: #172033;
+    background: #fff;
+    box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.28);
+}
+
+.shorts-comments-panel[hidden] {
+    display: none;
+}
+
+.shorts-comments-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.shorts-comments-header h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.shorts-comments-close {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #eef2f7;
+    cursor: pointer;
+}
+
+.shorts-comments-list {
+    display: grid;
+    max-height: 42vh;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.shorts-comment {
+    padding: 12px;
+    border-radius: 12px;
+    background: #f5f7fa;
+}
+
+.shorts-comment strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+}
+
+.shorts-comment p {
+    margin: 0;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.shorts-comment-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.shorts-comment-form input {
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #d6deea;
+    border-radius: 10px;
+    font: inherit;
+}
+
+.shorts-comment-form button {
+    min-height: 42px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    color: #fff;
+    background: #e85d04;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+html.dark-mode .shorts-comments-panel {
+    color: #f1f5f9;
+    background: #152033;
+}
+
+html.dark-mode .shorts-comments-close,
+html.dark-mode .shorts-comment {
+    color: #f1f5f9;
+    background: #223149;
+}
+
+html.dark-mode .shorts-comment p {
+    color: #b6c2d2;
+}
+
+@media (max-width: 480px) {
+    .shorts-section {
+        padding: 48px 14px;
+    }
+
+    .shorts-heading h2 {
+        font-size: 26px;
+    }
+
+    .shorts-player {
+        border-radius: 18px;
+    }
+
+    .shorts-info {
+        right: 66px;
+    }
+
+    .shorts-comments-panel {
+        padding: 16px;
+    }
+}

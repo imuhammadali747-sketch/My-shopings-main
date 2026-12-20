@@ -11,7 +11,7 @@
 </head>
 <body>
     <main class="admin-shell" id="admin-shell" hidden>
-        <aside class="admin-sidebar">
+        <aside class="admin-sidebar" id="admin-sidebar">
             <a class="admin-brand" href="./index.html">
                 <img src="./kerakli dokument/logo.png" alt="">
                 <span>Yaxshi Niyat <small>Admin panel</small></span>
@@ -24,6 +24,8 @@
                 <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
                 <button type="button" data-admin-section="pro" data-admin-icon="fa-crown"> <i class="fa-solid fa-crown" aria-hidden="true"></i>Pro sahifa sozlamasi</button>
                 <button type="button" data-admin-section="promotions" data-admin-icon="fa-bullhorn"> <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Reklama</button>
+                <button type="button" data-admin-section="shorts" data-admin-icon="fa-clapperboard"> <i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Shorts videolar</button>
+                <button type="button" data-admin-section="content-manager" data-admin-icon="fa-newspaper"> <i class="fa-solid fa-newspaper" aria-hidden="true"></i>Kontent boshqaruvi</button>
                 <button type="button" data-admin-section="system" data-admin-icon="fa-gear"> <i class="fa-solid fa-gear" aria-hidden="true"></i>Tizim boshqaruvi</button>
             </nav>
             <section class="admin-user-panel" aria-label="Admin foydalanuvchisi">
@@ -40,9 +42,13 @@
                 </button>
             </section>
         </aside>
+        <button class="admin-sidebar-backdrop" type="button" aria-label="Yon menyuni yopish" tabindex="-1"></button>
 
         <div class="admin-main">
             <header class="admin-topbar">
+                <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-label="Yon menyuni yopish" aria-expanded="true" aria-controls="admin-sidebar">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                </button>
                 <div>
                     <p class="admin-eyebrow">Yaxshi Niyat</p>
                     <h1><i id="admin-current-icon" class="fa-solid fa-chart-line" aria-hidden="true"></i> <span id="admin-current-section">Dashboard</span></h1>
@@ -62,12 +68,15 @@
                     </div>
                     <div class="panel-grid">
                         <section class="admin-panel">
-                            <h3><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Kunlik statistika</h3>
-                            <p class="empty-state" id="admin-daily-orders">Zakazlar yuklanmoqda...</p>
+                            <h3 class="stat-panel-heading">
+                                <span><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Kunlik statistika</span>
+                                <span class="stat-period-badge" id="admin-daily-period">Bugun</span>
+                            </h3>
+                            <div class="stat-chart empty-state" id="admin-daily-orders">Zakazlar yuklanmoqda...</div>
                         </section>
                         <section class="admin-panel">
                             <h3><i class="fa-solid fa-calendar" aria-hidden="true"></i> Oylik statistika</h3>
-                            <p class="empty-state" id="admin-monthly-orders">Zakazlar yuklanmoqda...</p>
+                            <div class="stat-chart empty-state" id="admin-monthly-orders">Zakazlar yuklanmoqda...</div>
                         </section>
                     </div>
                     <section class="admin-panel">
@@ -120,7 +129,7 @@
                     <section class="admin-panel">
                         <div class="table-wrap">
                             <table>
-                                <thead><tr><th>Zakaz raqami</th><th>Mijoz</th><th>Telefon</th><th>Mahsulotlar</th><th>Umumiy summa</th><th>Mijoz muddati</th><th>Holati</th><th>Aniq sana-vaqt</th><th>Saqlash</th></tr></thead>
+                                <thead><tr><th>Zakaz raqami</th><th>Mijoz</th><th>Telefon</th><th>Mahsulotlar</th><th>Umumiy summa</th><th>Mijoz muddati</th><th>Holati</th><th>Aniq sana</th><th>Saqlash / Yuborish</th></tr></thead>
                                 <tbody id="admin-orders-list"><tr><td class="table-empty" colspan="9">Hozircha zakazlar yo‘q.</td></tr></tbody>
                             </table>
                         </div>
@@ -200,8 +209,8 @@
                     <section class="admin-panel">
                         <div class="table-wrap">
                             <table>
-                                <thead><tr><th>Mijoz</th><th>Telefon raqami</th><th>Zakazlar tarixi</th><th>Faollik holati</th></tr></thead>
-                                <tbody id="admin-users-list"><tr><td class="table-empty" colspan="4">Hozircha foydalanuvchilar yo‘q.</td></tr></tbody>
+                                <thead><tr><th>Mijoz</th><th>Telefon raqami</th><th>Turi</th><th>Zakazlar tarixi</th><th>Faollik holati</th></tr></thead>
+                                <tbody id="admin-users-list"><tr><td class="table-empty" colspan="5">Hozircha foydalanuvchilar yo‘q.</td></tr></tbody>
                             </table>
                         </div>
                     </section>
@@ -283,6 +292,126 @@
                     </section>
                 </section>
 
+                <section class="admin-view" id="shorts" aria-labelledby="shorts-admin-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="shorts-admin-title"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i> Shorts videolar</h2>
+                        <p>Video qo‘shing, tahrirlang, like va kommentlarni nazorat qiling</p>
+                    </div>
+                    <div class="short-admin-layout">
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-video" aria-hidden="true"></i> Video ma’lumotlari</h3>
+                            <form id="short-video-form" class="short-admin-form">
+                                <input id="short-video-id" type="hidden">
+                                <label>Video nomi<input id="short-video-title" type="text" maxlength="120" required></label>
+                                <label>Tavsif<textarea id="short-video-description" maxlength="500" rows="4" required></textarea></label>
+                                <label>Video manzili (mp4/webm URL)<input id="short-video-source" type="text" maxlength="2048" required placeholder="../kerakli dokument/video.mp4"></label>
+                                <label>Tartib raqami<input id="short-video-order" type="number" min="0" step="1" value="1" required></label>
+                                <div class="short-admin-form-actions">
+                                    <button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Saqlash</button>
+                                    <button id="short-video-cancel" type="button" hidden>Bekor qilish</button>
+                                </div>
+                                <p class="notification-status" id="short-admin-status" role="status" aria-live="polite"></p>
+                            </form>
+                        </section>
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Like va komment statistikasi</h3>
+                            <div id="short-admin-stats" class="short-admin-stats"></div>
+                        </section>
+                    </div>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-list" aria-hidden="true"></i> Video ro‘yxati</h3>
+                        <div id="short-admin-list" class="short-admin-list"></div>
+                    </section>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-comments" aria-hidden="true"></i> Kommentariyalarni nazorat qilish</h3>
+                        <div id="short-admin-comments" class="short-admin-comments"></div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="content-manager" aria-labelledby="content-manager-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="content-manager-title"><i class="fa-solid fa-newspaper" aria-hidden="true"></i> Kontent boshqaruvi</h2>
+                        <p>Text, Image, GIF, Video, Poll va Quiz postlarini boshqaring</p>
+                    </div>
+                    <div class="post-admin-layout">
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Post qo‘shish yoki tahrirlash</h3>
+                            <form id="post-admin-form" class="post-admin-form">
+                                <input id="post-admin-id" type="hidden">
+                                <label>Post turi
+                                    <select id="post-admin-type">
+                                        <option value="text">Text</option>
+                                        <option value="image">Image</option>
+                                        <option value="gif">GIF</option>
+                                        <option value="video">Video</option>
+                                        <option value="poll">Poll</option>
+                                        <option value="quiz">Quiz</option>
+                                    </select>
+                                </label>
+                                <label>Matn<textarea id="post-admin-text" maxlength="5000" rows="5"></textarea></label>
+                                <label>Media manzili (image/gif/video)<input id="post-admin-media" type="text" maxlength="2048" placeholder="../kerakli dokument/rasm.jpg"></label>
+                                <section class="post-admin-builder" data-builder="poll">
+                                    <label class="post-admin-toggle">
+                                        <input id="post-admin-poll-enabled" type="checkbox">
+                                        <span>Poll yoqish/o‘chirish</span>
+                                    </label>
+                                    <label>Poll savoli<input id="post-admin-poll-question" type="text" maxlength="500" placeholder="Savolingizni yozing"></label>
+                                    <input id="post-admin-poll-options" type="hidden">
+                                    <div id="post-admin-poll-options-list" class="post-admin-option-list"></div>
+                                    <button id="post-admin-poll-add" class="post-admin-add-option" type="button">
+                                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Javob qo‘shish
+                                    </button>
+                                </section>
+                                <section class="post-admin-builder" data-builder="quiz">
+                                    <label class="post-admin-toggle">
+                                        <input id="post-admin-quiz-enabled" type="checkbox">
+                                        <span>Quiz yoqish/o‘chirish</span>
+                                    </label>
+                                    <label>Quiz savoli<input id="post-admin-quiz-question" type="text" maxlength="500" placeholder="Savolingizni yozing"></label>
+                                    <input id="post-admin-quiz-options" type="hidden">
+                                    <input id="post-admin-quiz-correct" type="hidden" value="0">
+                                    <div id="post-admin-quiz-options-list" class="post-admin-option-list"></div>
+                                    <button id="post-admin-quiz-add" class="post-admin-add-option" type="button">
+                                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Javob qo‘shish
+                                    </button>
+                                </section>
+                                <label>Holati
+                                    <select id="post-admin-status">
+                                        <option value="published">Darhol e’lon qilish</option>
+                                        <option value="scheduled">Rejalashtirish</option>
+                                        <option value="draft">Qoralama</option>
+                                        <option value="archived">Arxiv</option>
+                                    </select>
+                                </label>
+                                <label>Rejalashtirilgan sana<input id="post-admin-scheduled" type="datetime-local"></label>
+                                <label class="post-admin-checkbox"><input id="post-admin-pinned" type="checkbox"> Postni mahkamlash</label>
+                                <label class="post-admin-checkbox"><input id="post-admin-24h" type="checkbox"> 24 soatlik post</label>
+                                <div class="post-admin-form-actions">
+                                    <button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Saqlash</button>
+                                    <button id="post-admin-cancel" type="button" hidden>Bekor qilish</button>
+                                </div>
+                                <p class="notification-status" id="post-admin-save-status" role="status" aria-live="polite"></p>
+                            </form>
+                        </section>
+                        <section class="admin-panel">
+                            <h3><i class="fa-solid fa-eye" aria-hidden="true"></i> Oldindan ko‘rish</h3>
+                            <div id="post-admin-preview" class="post-admin-preview"></div>
+                        </section>
+                    </div>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Post statistikasi</h3>
+                        <div id="post-admin-stats" class="post-admin-stats"></div>
+                    </section>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-list" aria-hidden="true"></i> Barcha postlar</h3>
+                        <div id="post-admin-list" class="post-admin-list"></div>
+                    </section>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-comments" aria-hidden="true"></i> Komment va javoblarni boshqarish</h3>
+                        <div id="post-admin-comments" class="post-admin-comments"></div>
+                    </section>
+                </section>
+
                 <section class="admin-view" id="system" aria-labelledby="system-title" hidden>
                     <div class="section-heading">
                         <h2 id="system-title"><i class="fa-solid fa-gear" aria-hidden="true"></i> Tizim boshqaruvi</h2>
@@ -344,5 +473,7 @@
     </main>
 
     <script type="module" src="./admin.js"></script>
+    <script type="module" src="./admin-shorts.js"></script>
+    <script type="module" src="./admin-posts.js"></script>
 </body>
 </html>
