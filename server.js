@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs/promises');
+const { randomUUID } = require('node:crypto');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const nodemailer = require('nodemailer');
@@ -46,8 +47,8 @@ app.use((req, res, next) => {
     if (origin && isAllowedOrigin) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     }
 
     if (req.method === 'OPTIONS') {
@@ -82,6 +83,45 @@ async function writeDatabase(database) {
     await fs.rename(temporaryFile, databaseFile);
 }
 
+async function saveLocalOrder(data, orderId) {
+    const database = await readDatabase();
+    if (!Array.isArray(database.orders)) database.orders = [];
+
+    const items = data.items.map(item => ({
+        productId: item.productId,
+        name: item.name,
+        price: Number(item.price),
+        unit: typeof item.unit === 'string' ? item.unit : '',
+        quantity: Number(item.quantity)
+    }));
+    const id = typeof orderId === 'string' && orderId.trim()
+        ? orderId.trim()
+        : randomUUID();
+    const existingOrder = database.orders.find(order => order && order.id === id);
+    const savedOrder = {
+        id,
+        name: data.name,
+        phone: data.phone,
+        email: data.email || '',
+        items,
+        totalEstimate: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        deadlineRequired: data.deadlineRequired === true,
+        deadlineDate: data.deadlineRequired === true ? data.deadlineDate || '' : '',
+        status: existingOrder?.status || 'new',
+        source: 'local',
+        createdAt: existingOrder?.createdAt || new Date().toISOString()
+    };
+
+    const orderIndex = database.orders.findIndex(order => order && order.id === id);
+    if (orderIndex === -1) {
+        database.orders.push(savedOrder);
+    } else {
+        database.orders[orderIndex] = savedOrder;
+    }
+    await writeDatabase(database);
+    return savedOrder;
+}
+
 function isLocalRequest(req) {
     return new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']).has(req.socket.remoteAddress);
 }
@@ -101,6 +141,8 @@ function validateProduct(product, id) {
     )) return null;
     if (product.order !== undefined && (!Number.isInteger(product.order) || product.order < 0)) return null;
     if (product.active !== undefined && typeof product.active !== 'boolean') return null;
+    if (product.displayId !== undefined &&
+        (!Number.isInteger(product.displayId) || product.displayId < 1)) return null;
 
     return {
         id,
@@ -109,6 +151,7 @@ function validateProduct(product, id) {
         price: product.price,
         unit: product.unit.trim(),
         imageUrl: product.imageUrl.trim(),
+        ...(product.displayId !== undefined ? { displayId: product.displayId } : {}),
         ...(product.badge ? { badge: product.badge.trim() } : {}),
         ...(product.visualFrontUrl ? { visualFrontUrl: product.visualFrontUrl } : {}),
         ...(product.visualBackUrl ? { visualBackUrl: product.visualBackUrl } : {}),
@@ -159,7 +202,9 @@ app.get('/api/products', async (req, res) => {
     try {
         const database = await readDatabase();
         res.json({
-            products: database.products.filter(product => product && product.active !== false)
+            products: database.products.filter(product =>
+                product && (req.query.includeInactive === 'true' || product.active !== false)
+            )
         });
     } catch (error) {
         console.error('Mahsulotlar backenddan o‘qilmadi:', error);
@@ -222,6 +267,29 @@ app.put('/api/products/:productId', async (req, res) => {
     } catch (error) {
         console.error('Mahsulot backendga saqlanmadi:', error);
         res.status(500).json({ success: false, message: 'Mahsulot backendga saqlanmadi.' });
+    }
+});
+
+app.delete('/api/products/:productId', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Mahsulotlarni faqat lokal serverda o‘chirish mumkin.' });
+    }
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+        return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const productIndex = database.products.findIndex(item => item && item.id === req.params.productId);
+        if (productIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
+        }
+        database.products.splice(productIndex, 1);
+        await writeDatabase(database);
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Mahsulot backenddan o‘chirilmadi:', error);
+        res.status(500).json({ success: false, message: 'Mahsulot o‘chirilmadi.' });
     }
 });
 
@@ -321,6 +389,64 @@ app.post('/.netlify/functions/click-merchant-callback', (req, res) =>
     forwardNetlifyFunction(clickMerchantCallbackFunction.handler, req, res)
 );
 
+app.get('/api/orders', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Zakazlar faqat lokal admin uchun mavjud.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const orders = (database.orders || [])
+            .filter(Boolean)
+            .sort((left, right) => String(right.createdAt || '').localeCompare(String(left.createdAt || '')));
+        res.json({ success: true, orders });
+    } catch (error) {
+        console.error('Lokal zakazlar yuklanmadi:', error);
+        res.status(500).json({ success: false, message: 'Lokal zakazlar yuklanmadi.' });
+    }
+});
+
+app.post('/api/set-order-schedule', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Zakazlarni faqat lokal admin o‘zgartirishi mumkin.' });
+    }
+
+    const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.trim() : '';
+    const status = typeof req.body?.status === 'string' ? req.body.status : '';
+    const scheduledAtValue = req.body?.scheduledAt;
+    const scheduledAt = typeof scheduledAtValue === 'string' && scheduledAtValue
+        ? new Date(scheduledAtValue)
+        : null;
+    const allowedStatuses = new Set(['new', 'contacted', 'scheduled', 'completed', 'cancelled']);
+    if (!orderId || orderId.length > 120 || !allowedStatuses.has(status) ||
+        (scheduledAtValue !== null && scheduledAtValue !== undefined &&
+            (typeof scheduledAtValue !== 'string' || !scheduledAtValue || Number.isNaN(scheduledAt?.getTime())))) {
+        return res.status(400).json({ success: false, message: 'Buyurtma raqami, holati yoki sanasi noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const orderIndex = (database.orders || []).findIndex(order => order && order.id === orderId);
+        if (orderIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Buyurtma topilmadi.' });
+        }
+        const existingOrder = database.orders[orderIndex];
+        database.orders[orderIndex] = {
+            ...existingOrder,
+            status,
+            ...(scheduledAt ? {
+                scheduledAt: scheduledAt.toISOString(),
+                scheduledAtUpdatedAt: new Date().toISOString()
+            } : {})
+        };
+        await writeDatabase(database);
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Lokal zakaz muddati saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Zakaz muddati saqlanmadi.' });
+    }
+});
+
 app.post('/api/generate-product-back', async (req, res) => {
     try {
         const { imageDataUrl, productName } = req.body || {};
@@ -343,10 +469,33 @@ async function handleSubmitOrder(req, res) {
         body: JSON.stringify(req.body || {})
     });
 
+    let responseBody;
+    try {
+        responseBody = JSON.parse(result.body || '{}');
+    } catch {
+        responseBody = { success: false, message: 'Serverdan to‘g‘ri javob kelmadi.' };
+    }
+
+    let savedLocally = false;
+    if (result.statusCode === 200) {
+        try {
+            await saveLocalOrder(req.body || {}, responseBody.id);
+            savedLocally = true;
+        } catch (error) {
+            console.error('Zakaz lokal admin ro‘yxatiga saqlanmadi:', error);
+        }
+    }
+
+    responseBody.savedLocally = savedLocally;
+    responseBody.success = Boolean(responseBody.success || savedLocally);
+    if (savedLocally && !responseBody.savedToFirebase && !responseBody.telegramSent) {
+        responseBody.message = 'Buyurtma lokal admin ro‘yxatiga saqlandi.';
+    }
+
     Object.entries(result.headers || {}).forEach(([name, value]) => {
         res.setHeader(name, value);
     });
-    res.status(result.statusCode).send(result.body);
+    res.status(result.statusCode).send(JSON.stringify(responseBody));
 }
 
 app.options('/.netlify/functions/submit-order', (req, res) => {

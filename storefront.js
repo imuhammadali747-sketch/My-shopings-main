@@ -152,6 +152,31 @@ async function saveCart(cart) {
     }
 }
 
+async function clearCartAfterOrder() {
+    cartSyncUnsubscribe?.();
+    cartSyncUnsubscribe = undefined;
+    ++cartLoadVersion;
+    cartOwnerUid = null;
+    activeCart = [];
+    cartReady = true;
+    cacheCart([], currentUser);
+    try {
+        localStorage.removeItem(cartStorageKey);
+    } catch (error) {
+        console.error('Mehmon savati tozalanmadi:', error);
+    }
+    renderCart();
+
+    const saved = await saveCart([]);
+    if (saved && currentUser) {
+        cartReady = false;
+        await loadCartForUser(currentUser);
+    } else {
+        renderCart();
+    }
+    return saved;
+}
+
 function formatPrice(value) {
     return `${new Intl.NumberFormat('uz-UZ').format(value)} so‘m`;
 }
@@ -1150,8 +1175,19 @@ function createProductActions(card) {
         detailLink.href = getProductDetailUrl(card.dataset.productDisplayId || card.dataset.productId);
         detailLink.target = '_blank';
         detailLink.rel = 'noopener noreferrer';
-        detailLink.textContent = 'Batafsil ko‘rish';
+        detailLink.setAttribute('aria-label', 'Mahsulot batafsillarini ko‘rish');
+        const detailIcon = document.createElement('i');
+        detailIcon.className = 'fa-solid fa-eye';
+        detailIcon.setAttribute('aria-hidden', 'true');
+        const detailText = document.createElement('span');
+        detailText.textContent = 'Batafsil ko‘rish';
+        detailLink.append(detailIcon, detailText);
         actions.appendChild(detailLink);
+
+        card.addEventListener('click', function (event) {
+            if (event.target.closest('button, a, input, select, textarea')) return;
+            detailLink.click();
+        });
     }
     card.appendChild(actions);
     loadProductLikeSummary(card);
@@ -1319,8 +1355,7 @@ cartUI.form.addEventListener('submit', async function (event) {
         if (!response.ok || !result.success) {
             throw new Error(result.message || 'Buyurtma so‘rovi yuborilmadi.');
         }
-        const cartCleared = await saveCart([]);
-        renderCart();
+        const cartCleared = await clearCartAfterOrder();
         setFormStatus(
             cartUI.status,
             cartCleared

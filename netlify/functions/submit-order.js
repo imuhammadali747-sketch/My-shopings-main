@@ -150,7 +150,7 @@ exports.handler = async function (event) {
             source: 'netlify',
             createdAt: null
         };
-        let orderId = `LOCAL-${Date.now().toString(36).toUpper().slice(-8)}`;
+        let orderId = `LOCAL-${Date.now().toString(36).toUpperCase().slice(-8)}`;
         let savedToFirebase = false;
 
         try {

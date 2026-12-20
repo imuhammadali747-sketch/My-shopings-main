@@ -542,10 +542,11 @@
 
 .product-detail-link {
     grid-column: 1 / -1;
-    display: flex;
+    display: none;
     min-height: 36px;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     border: 1px solid #e85d04;
     border-radius: 8px;
     color: #c94f03;

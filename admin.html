@@ -20,6 +20,7 @@
                 <button class="is-active" type="button" data-admin-section="dashboard" data-admin-icon="fa-chart-line" aria-current="page"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Dashboard</button>
                 <button type="button" data-admin-section="ratings" data-admin-icon="fa-star"> <i class="fa-solid fa-star" aria-hidden="true"></i>Reyting statistikasi</button>
                 <button type="button" data-admin-section="orders" data-admin-icon="fa-box"> <i class="fa-solid fa-box" aria-hidden="true"></i>Zakazlar ro‘yxati</button>
+                <button type="button" data-admin-section="products" data-admin-icon="fa-box-open"> <i class="fa-solid fa-box-open" aria-hidden="true"></i>Mahsulotlar</button>
                 <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
                 <button type="button" data-admin-section="pro" data-admin-icon="fa-crown"> <i class="fa-solid fa-crown" aria-hidden="true"></i>Pro sahifa sozlamasi</button>
                 <button type="button" data-admin-section="promotions" data-admin-icon="fa-bullhorn"> <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Reklama</button>
@@ -123,6 +124,71 @@
                                 <tbody id="admin-orders-list"><tr><td class="table-empty" colspan="9">Hozircha zakazlar yo‘q.</td></tr></tbody>
                             </table>
                         </div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="products" aria-labelledby="products-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="products-title"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Mahsulotlar</h2>
+                        <p>Mahsulot qo‘shing, tahrirlang yoki o‘chiring</p>
+                    </div>
+                    <section class="admin-panel product-admin-panel">
+                        <form id="product-editor-form" class="product-editor-form">
+                            <div class="product-editor-heading">
+                                <h3 id="product-editor-title">Yangi mahsulot qo‘shish</h3>
+                                <p>Mahsulot ma’lumotlarini kiriting. Rasm uchun to‘liq URL yoki lokal fayl yo‘lini kiriting.</p>
+                            </div>
+                            <div class="product-editor-grid">
+                                <label>
+                                    Mahsulot ID
+                                    <input type="text" name="id" maxlength="100" required pattern="[a-zA-Z0-9_-]+" placeholder="sement-m400">
+                                </label>
+                                <label>
+                                    Ko‘rinadigan raqam
+                                    <input type="number" name="displayId" min="1" step="1" required>
+                                </label>
+                                <label>
+                                    Mahsulot nomi
+                                    <input type="text" name="name" maxlength="150" required>
+                                </label>
+                                <label>
+                                    Kategoriya
+                                    <input type="text" name="category" maxlength="100" required>
+                                </label>
+                                <label>
+                                    Narxi
+                                    <input type="number" name="price" min="1" step="1" required>
+                                </label>
+                                <label>
+                                    O‘lchov birligi
+                                    <input type="text" name="unit" maxlength="30" required placeholder="qop, dona, metr">
+                                </label>
+                                <label class="product-field-wide">
+                                    Rasm manzili
+                                    <input type="text" name="imageUrl" maxlength="2048" required placeholder="./kerakli dokument/rasm.png">
+                                </label>
+                                <label>
+                                    Yorliq
+                                    <input type="text" name="badge" maxlength="80" placeholder="Yangi, Chegirma">
+                                </label>
+                                <label class="product-active-field">
+                                    <input type="checkbox" name="active" checked>
+                                    Saytda ko‘rsatish
+                                </label>
+                            </div>
+                            <div class="product-editor-actions">
+                                <button type="submit" id="product-save-button" class="product-save-button">Qo‘shish</button>
+                                <button type="button" id="product-cancel-button" class="product-cancel-button" hidden>Bekor qilish</button>
+                            </div>
+                            <p class="notification-status" id="product-editor-status" role="status" aria-live="polite"></p>
+                        </form>
+                    </section>
+                    <section class="admin-panel">
+                        <div class="product-list-heading">
+                            <h3><i class="fa-solid fa-list" aria-hidden="true"></i> Mahsulotlar ro‘yxati</h3>
+                            <p id="product-list-status">Mahsulotlar yuklanmoqda...</p>
+                        </div>
+                        <div class="product-admin-list" id="product-admin-list"></div>
                     </section>
                 </section>
 

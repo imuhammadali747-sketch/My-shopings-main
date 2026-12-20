@@ -856,6 +856,195 @@ th {
     text-align: center;
 }
 
+.product-admin-panel {
+    display: grid;
+}
+
+.product-editor-form {
+    display: grid;
+    gap: 18px;
+}
+
+.product-editor-heading h3,
+.product-list-heading h3 {
+    margin: 0;
+    color: #172033;
+}
+
+.product-editor-heading p,
+.product-list-heading p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.product-editor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.product-editor-grid label {
+    display: grid;
+    gap: 7px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.product-editor-grid input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.product-field-wide {
+    grid-column: 1 / -1;
+}
+
+.product-editor-grid .product-active-field {
+    display: flex;
+    align-items: center;
+    align-self: end;
+    min-height: 42px;
+    gap: 8px;
+}
+
+.product-active-field input {
+    width: 18px;
+    height: 18px;
+    accent-color: #e85d04;
+}
+
+.product-editor-actions,
+.product-card-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.product-save-button,
+.product-cancel-button,
+.product-edit-button,
+.product-delete-button {
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.product-save-button,
+.product-edit-button {
+    border: 1px solid #16a34a;
+    color: #fff;
+    background: #16a34a;
+}
+
+.product-cancel-button {
+    border: 1px solid #d6deea;
+    color: #46536a;
+    background: #fff;
+}
+
+.product-delete-button {
+    border: 1px solid #f0c5c0;
+    color: #b42318;
+    background: #fff8f7;
+}
+
+.product-list-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.product-admin-list {
+    display: grid;
+    gap: 12px;
+}
+
+.product-admin-card {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #e6ebf2;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.product-admin-card-preview {
+    overflow: hidden;
+    width: 120px;
+    height: 90px;
+    border-radius: 9px;
+    background: #f1f5f9;
+}
+
+.product-admin-card-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-admin-card-details {
+    min-width: 0;
+}
+
+.product-admin-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.product-admin-card-heading h4 {
+    margin: 0;
+    color: #172033;
+}
+
+.product-admin-card-details p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.product-admin-card-details .product-admin-card-meta {
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+
+.product-state {
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #137333;
+    background: #dcfce7;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.product-state.is-inactive {
+    color: #64748b;
+    background: #e2e8f0;
+}
+
+.product-admin-empty {
+    margin: 0;
+    padding: 24px;
+    border: 1px dashed #d6deea;
+    border-radius: 10px;
+    color: #64748b;
+    text-align: center;
+}
+
 .notification-save,
 .notification-mark-all,
 .notification-item button {
@@ -1075,7 +1264,15 @@ th {
         grid-template-columns: 1fr;
     }
 
+    .product-editor-grid {
+        grid-template-columns: 1fr;
+    }
+
     .promotion-field-wide {
+        grid-column: auto;
+    }
+
+    .product-field-wide {
         grid-column: auto;
     }
 
@@ -1088,6 +1285,19 @@ th {
     }
 
     .promotion-card-actions {
+        flex-wrap: wrap;
+    }
+
+    .product-admin-card {
+        grid-template-columns: 1fr;
+    }
+
+    .product-admin-card-preview {
+        width: 100%;
+        height: 170px;
+    }
+
+    .product-card-actions {
         flex-wrap: wrap;
     }
 }

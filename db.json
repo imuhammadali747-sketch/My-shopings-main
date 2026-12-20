@@ -14,10 +14,22 @@
       ],
       "description": "Qurilish ishlarida ishlatiladigan sement. Mahsulotning aniq texnik ko‘rsatkichlari qop yorlig‘ida ko‘rsatiladi.",
       "features": [
-        { "label": "Markasi", "value": "M-400" },
-        { "label": "Qadoq", "value": "50 kg" },
-        { "label": "O‘lchov birligi", "value": "qop" },
-        { "label": "Kategoriya", "value": "Qurilish materiallar" }
+        {
+          "label": "Markasi",
+          "value": "M-400"
+        },
+        {
+          "label": "Qadoq",
+          "value": "50 kg"
+        },
+        {
+          "label": "O‘lchov birligi",
+          "value": "qop"
+        },
+        {
+          "label": "Kategoriya",
+          "value": "Qurilish materiallar"
+        }
       ]
     },
     {
@@ -96,6 +108,339 @@
       "totalEstimate": 850,
       "status": "new",
       "createdAt": "2026-12-06T10:39:06.175Z"
+    },
+    {
+      "id": "LOCAL-MXTZK4GO",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 4
+        },
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 48400,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T05:37:52.486Z"
+    },
+    {
+      "id": "LOCAL-MXTZSWJ4",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 4
+        },
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 48400,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T05:44:42.308Z"
+    },
+    {
+      "id": "LOCAL-MXTZWJT0",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 4
+        },
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 48400,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T05:47:33.861Z"
+    },
+    {
+      "id": "LOCAL-MXTZYN6N",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 4
+        },
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 48400,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T05:49:09.729Z"
+    },
+    {
+      "id": "LOCAL-MXU03NVS",
+      "name": "Muhammad Ali",
+      "phone": "+998 (88) 403-04-77",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "gisht",
+          "name": "G'isht",
+          "price": 850,
+          "unit": "dona",
+          "quantity": 4
+        },
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 48400,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T05:53:04.131Z"
+    },
+    {
+      "id": "LOCAL-MXU1EADM",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": true,
+      "deadlineDate": "2026-08-25",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T06:29:19.990Z"
+    },
+    {
+      "id": "LOCAL-MXU1LN7K",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T06:35:02.937Z",
+      "scheduledAt": "2026-12-19T16:55:00.000Z",
+      "scheduledAtUpdatedAt": "2026-12-19T14:55:14.213Z"
+    },
+    {
+      "id": "LOCAL-MXUBIIHY",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-19T11:12:33.438Z",
+      "scheduledAt": "2026-12-20T07:30:00.000Z",
+      "scheduledAtUpdatedAt": "2026-12-19T14:55:03.546Z"
+    },
+    {
+      "id": "LOCAL-MXV8EYUL",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-20T02:33:35.810Z"
+    },
+    {
+      "id": "LOCAL-MXV8OXW7",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-20T02:41:19.709Z"
+    },
+    {
+      "id": "LOCAL-MXV8P23N",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-20T02:41:25.139Z"
+    },
+    {
+      "id": "LOCAL-MXV8P92Y",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-20T02:41:34.188Z"
+    },
+    {
+      "id": "LOCAL-MXV8PTWE",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-20T02:42:01.136Z"
+    },
+    {
+      "id": "LOCAL-MXV8QIS8",
+      "name": "Muhammad Ali",
+      "phone": "987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "sement-m400",
+          "name": "Sement M-400",
+          "price": 45000,
+          "unit": "qop",
+          "quantity": 2
+        }
+      ],
+      "totalEstimate": 90000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "new",
+      "source": "local",
+      "createdAt": "2026-12-20T02:42:33.394Z"
     }
   ],
   "productLikes": [
