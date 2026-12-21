@@ -21,6 +21,7 @@
                 <button type="button" data-admin-section="ratings" data-admin-icon="fa-star"> <i class="fa-solid fa-star" aria-hidden="true"></i>Reyting statistikasi</button>
                 <button type="button" data-admin-section="orders" data-admin-icon="fa-box"> <i class="fa-solid fa-box" aria-hidden="true"></i>Zakazlar ro‘yxati</button>
                 <button type="button" data-admin-section="products" data-admin-icon="fa-box-open"> <i class="fa-solid fa-box-open" aria-hidden="true"></i>Mahsulotlar</button>
+                <button type="button" data-admin-section="warehouse" data-admin-icon="fa-warehouse"> <i class="fa-solid fa-warehouse" aria-hidden="true"></i>Ombor</button>
                 <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
                 <button type="button" data-admin-section="pro" data-admin-icon="fa-crown"> <i class="fa-solid fa-crown" aria-hidden="true"></i>Pro sahifa sozlamasi</button>
                 <button type="button" data-admin-section="promotions" data-admin-icon="fa-bullhorn"> <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Reklama</button>
@@ -198,6 +199,91 @@
                             <p id="product-list-status">Mahsulotlar yuklanmoqda...</p>
                         </div>
                         <div class="product-admin-list" id="product-admin-list"></div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="warehouse" aria-labelledby="warehouse-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="warehouse-title"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Ombor</h2>
+                        <p>Har bir filialdagi mahsulot va mavjudlik holatini boshqaring</p>
+                    </div>
+                    <section class="admin-panel product-admin-panel">
+                        <form id="warehouse-editor-form" class="product-editor-form">
+                            <div class="product-editor-heading">
+                                <h3 id="warehouse-editor-title">Omborga mahsulot qo‘shish</h3>
+                                <p>Mahsulot rasmi, narxi va qaysi filialga tegishli ekanini kiriting.</p>
+                            </div>
+                            <div class="product-editor-grid">
+                                <label>
+                                    Mahsulot nomi
+                                    <input type="text" name="name" maxlength="150" required>
+                                </label>
+                                <label>
+                                    Filial
+                                    <select name="branch" required>
+                                        <option value="1-filial">1-filial · Yangi hayot</option>
+                                        <option value="2-filial">2-filial · Samarqand sabxoz</option>
+                                        <option value="3-filial">3-filial · Gaiston</option>
+                                        <option value="4-filial">4-filial · Yuksalish</option>
+                                        <option value="5-filial">5-filial · Axsikent</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    Narxi (so‘m)
+                                    <input type="number" name="price" min="0" step="1" required>
+                                </label>
+                                <label>
+                                    Mavjudlik holati
+                                    <select name="status" required>
+                                        <option value="available">Mavjud</option>
+                                        <option value="low">Kam qolgan</option>
+                                        <option value="out">Qolmagan</option>
+                                    </select>
+                                </label>
+                                <label class="product-field-wide">
+                                    Rasm manzili
+                                    <input type="text" name="imageUrl" maxlength="2048" required placeholder="./kerakli dokument/rasm.png">
+                                </label>
+                            </div>
+                            <div class="product-editor-actions">
+                                <button type="submit" id="warehouse-save-button" class="product-save-button">Qo‘shish</button>
+                                <button type="button" id="warehouse-cancel-button" class="product-cancel-button" hidden>Bekor qilish</button>
+                            </div>
+                            <p class="notification-status" id="warehouse-editor-status" role="status" aria-live="polite"></p>
+                        </form>
+                    </section>
+                    <section class="admin-panel">
+                        <div class="product-list-heading">
+                            <h3><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Ombordagi mahsulotlar</h3>
+                            <p id="warehouse-list-status">Mahsulotlar yuklanmoqda...</p>
+                        </div>
+                        <div class="warehouse-filters">
+                            <label>
+                                Mahsulot qidirish
+                                <input type="search" id="warehouse-search" placeholder="Mahsulot nomi..." autocomplete="off">
+                            </label>
+                            <label>
+                                Filial
+                                <select id="warehouse-branch-filter">
+                                    <option value="">Barcha filiallar</option>
+                                    <option value="1-filial">1-filial · Yangi hayot</option>
+                                    <option value="2-filial">2-filial · Samarqand sabxoz</option>
+                                    <option value="3-filial">3-filial · Gaiston</option>
+                                    <option value="4-filial">4-filial · Yuksalish</option>
+                                    <option value="5-filial">5-filial · Axsikent</option>
+                                </select>
+                            </label>
+                            <label>
+                                Mavjudlik
+                                <select id="warehouse-status-filter">
+                                    <option value="">Barcha holatlar</option>
+                                    <option value="available">Mavjud</option>
+                                    <option value="low">Kam qolgan</option>
+                                    <option value="out">Qolmagan</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="product-admin-list" id="warehouse-list"></div>
                     </section>
                 </section>
 

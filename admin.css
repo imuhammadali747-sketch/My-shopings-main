@@ -30,14 +30,9 @@ body {
     flex-direction: column;
     gap: 30px;
     padding: 22px 16px;
-    overflow-y: auto;
-    scrollbar-width: none;
+    overflow: hidden;
     color: #e8edf8;
     background: #111b35;
-}
-
-.admin-sidebar::-webkit-scrollbar {
-    display: none;
 }
 
 .admin-sidebar-backdrop {
@@ -108,6 +103,7 @@ body {
     align-items: center;
     gap: 11px;
     min-height: 48px;
+    flex-shrink: 0;
     color: #fff;
     font-size: 15px;
     font-weight: 700;
@@ -133,7 +129,27 @@ body {
 
 .admin-nav {
     display: grid;
+    flex: 1;
+    min-height: 0;
     gap: 7px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #52617a #111b35;
+}
+
+.admin-nav::-webkit-scrollbar {
+    width: 7px;
+}
+
+.admin-nav::-webkit-scrollbar-track {
+    background: #111b35;
+}
+
+.admin-nav::-webkit-scrollbar-thumb {
+    border: 2px solid #111b35;
+    border-radius: 999px;
+    background: #52617a;
 }
 
 .admin-nav button {
@@ -168,6 +184,7 @@ body {
 }
 
 .admin-user-panel {
+    flex-shrink: 0;
     margin-top: auto;
     padding-top: 16px;
     border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -1364,7 +1381,8 @@ th {
     font-weight: 700;
 }
 
-.product-editor-grid input {
+.product-editor-grid input,
+.product-editor-grid select {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid #d6deea;
@@ -1509,6 +1527,108 @@ th {
 }
 
 .product-admin-empty {
+    margin: 0;
+    padding: 24px;
+    border: 1px dashed #d6deea;
+    border-radius: 10px;
+    color: #64748b;
+    text-align: center;
+}
+
+.warehouse-filters {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.warehouse-filters label {
+    display: grid;
+    gap: 7px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.warehouse-filters input,
+.warehouse-filters select {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.warehouse-card {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #e6ebf2;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.warehouse-card-preview {
+    overflow: hidden;
+    width: 120px;
+    height: 90px;
+    border-radius: 9px;
+    background: #f1f5f9;
+}
+
+.warehouse-card-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.warehouse-card-details {
+    min-width: 0;
+}
+
+.warehouse-card-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.warehouse-card-heading h4 {
+    margin: 0;
+    color: #172033;
+}
+
+.warehouse-card-details p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.warehouse-state {
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #137333;
+    background: #dcfce7;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.warehouse-state.is-low {
+    color: #a16207;
+    background: #fef3c7;
+}
+
+.warehouse-state.is-out {
+    color: #b42318;
+    background: #fee2e2;
+}
+
+.warehouse-empty {
     margin: 0;
     padding: 24px;
     border: 1px dashed #d6deea;
@@ -1712,7 +1832,12 @@ th {
 
     .admin-shell.sidebar-collapsed .admin-nav {
         display: grid;
-        overflow: visible;
+        flex: 1;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #52617a #111b35;
     }
 
     .admin-shell.sidebar-collapsed .admin-nav button {
@@ -1742,14 +1867,16 @@ th {
     }
 
     .admin-user-panel {
-        margin-top: 0;
+        margin-top: auto;
     }
 
     .admin-nav {
         display: flex;
+        flex: 0 0 auto;
         width: 100%;
         min-width: 0;
         overflow-x: auto;
+        overflow-y: hidden;
         scrollbar-width: none;
         gap: 6px;
         padding-bottom: 2px;
@@ -1802,6 +1929,10 @@ th {
         grid-template-columns: 1fr;
     }
 
+    .warehouse-filters {
+        grid-template-columns: 1fr;
+    }
+
     .promotion-field-wide {
         grid-column: auto;
     }
@@ -1842,7 +1973,16 @@ th {
         grid-template-columns: 1fr;
     }
 
+    .warehouse-card {
+        grid-template-columns: 1fr;
+    }
+
     .product-admin-card-preview {
+        width: 100%;
+        height: 170px;
+    }
+
+    .warehouse-card-preview {
         width: 100%;
         height: 170px;
     }

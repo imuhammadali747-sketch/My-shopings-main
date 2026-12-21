@@ -109,6 +109,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /warehouseItems/{itemId} {
+      allow read, write: if isAdmin();
+    }
+
     match /users/{userId} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
       allow write: if false;

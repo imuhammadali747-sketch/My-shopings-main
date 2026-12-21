@@ -595,6 +595,216 @@ async function loadAdminProducts() {
     }
 }
 
+const warehouseBranches = {
+    '1-filial': '1-filial · Yangi hayot',
+    '2-filial': '2-filial · Samarqand sabxoz',
+    '3-filial': '3-filial · Gaiston',
+    '4-filial': '4-filial · Yuksalish',
+    '5-filial': '5-filial · Axsikent'
+};
+const warehouseStatuses = {
+    available: 'Mavjud',
+    low: 'Kam qolgan',
+    out: 'Qolmagan'
+};
+
+function setWarehouseEditorStatus(message, isError) {
+    const status = document.querySelector('#warehouse-editor-status');
+    status.textContent = message;
+    status.classList.toggle('is-error', Boolean(isError));
+}
+
+function resetWarehouseEditor() {
+    const form = document.querySelector('#warehouse-editor-form');
+    form.reset();
+    warehouseEditingId = null;
+    document.querySelector('#warehouse-editor-title').textContent = 'Omborga mahsulot qo‘shish';
+    document.querySelector('#warehouse-save-button').textContent = 'Qo‘shish';
+    document.querySelector('#warehouse-cancel-button').hidden = true;
+}
+
+function fillWarehouseEditor(item) {
+    const form = document.querySelector('#warehouse-editor-form');
+    warehouseEditingId = item.id;
+    form.elements.name.value = item.name || '';
+    form.elements.branch.value = item.branch || '1-filial';
+    form.elements.price.value = String(item.price ?? '');
+    form.elements.status.value = item.status || 'available';
+    form.elements.imageUrl.value = item.imageUrl || '';
+    document.querySelector('#warehouse-editor-title').textContent = 'Ombor mahsulotini tahrirlash';
+    document.querySelector('#warehouse-save-button').textContent = 'Saqlash';
+    document.querySelector('#warehouse-cancel-button').hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function createWarehouseCard(item) {
+    const card = document.createElement('article');
+    card.className = 'warehouse-card';
+
+    const preview = document.createElement('div');
+    preview.className = 'warehouse-card-preview';
+    const image = document.createElement('img');
+    image.src = item.imageUrl;
+    image.alt = item.name;
+    image.loading = 'lazy';
+    image.addEventListener('error', function () {
+        image.hidden = true;
+    }, { once: true });
+    preview.appendChild(image);
+
+    const details = document.createElement('div');
+    details.className = 'warehouse-card-details';
+    const heading = document.createElement('div');
+    heading.className = 'warehouse-card-heading';
+    const title = document.createElement('h4');
+    title.textContent = item.name;
+    const state = document.createElement('span');
+    state.className = `warehouse-state${item.status === 'low' ? ' is-low' : item.status === 'out' ? ' is-out' : ''}`;
+    state.textContent = warehouseStatuses[item.status] || 'Mavjud';
+    heading.append(title, state);
+
+    const price = document.createElement('p');
+    price.textContent = `${new Intl.NumberFormat('uz-UZ').format(Number(item.price) || 0)} so‘m`;
+    const branch = document.createElement('p');
+    branch.textContent = warehouseBranches[item.branch] || item.branch || 'Filial ko‘rsatilmagan';
+    details.append(heading, price, branch);
+
+    const actions = document.createElement('div');
+    actions.className = 'product-card-actions';
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'product-edit-button';
+    editButton.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i> Tahrirlash';
+    editButton.addEventListener('click', function () {
+        fillWarehouseEditor(item);
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'product-delete-button';
+    deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i> O‘chirish';
+    deleteButton.addEventListener('click', async function () {
+        if (!window.confirm(`"${item.name}" mahsulotini ombordan o‘chirmoqchimisiz?`)) return;
+        deleteButton.disabled = true;
+        setWarehouseEditorStatus('Ombor mahsuloti o‘chirilmoqda...', false);
+        try {
+            await deleteDoc(doc(db, 'warehouseItems', item.id));
+            setWarehouseEditorStatus('Ombor mahsuloti o‘chirildi.', false);
+            if (warehouseEditingId === item.id) resetWarehouseEditor();
+            await loadWarehouseItems();
+        } catch (error) {
+            console.error('Ombor mahsuloti o‘chirilmadi:', error);
+            setWarehouseEditorStatus('Ombor mahsulotini o‘chirib bo‘lmadi. Ruxsatlarni tekshiring.', true);
+            deleteButton.disabled = false;
+        }
+    });
+    actions.append(editButton, deleteButton);
+    card.append(preview, details, actions);
+    return card;
+}
+
+function renderWarehouseItems() {
+    const list = document.querySelector('#warehouse-list');
+    const searchTerm = document.querySelector('#warehouse-search').value.trim().toLocaleLowerCase('uz');
+    const branchFilter = document.querySelector('#warehouse-branch-filter').value;
+    const statusFilter = document.querySelector('#warehouse-status-filter').value;
+    const filteredItems = warehouseItems.filter(function (item) {
+        return item.name.toLocaleLowerCase('uz').includes(searchTerm) &&
+            (!branchFilter || item.branch === branchFilter) &&
+            (!statusFilter || item.status === statusFilter);
+    });
+
+    list.replaceChildren();
+    document.querySelector('#warehouse-list-status').textContent =
+        `${filteredItems.length} ta mahsulot · jami ${warehouseItems.length} ta`;
+    if (filteredItems.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'warehouse-empty';
+        empty.textContent = warehouseItems.length === 0
+            ? 'Hozircha omborga mahsulot qo‘shilmagan.'
+            : 'Tanlangan qidiruv yoki filtrlarga mos mahsulot topilmadi.';
+        list.appendChild(empty);
+        return;
+    }
+
+    filteredItems.forEach(function (item) {
+        list.appendChild(createWarehouseCard(item));
+    });
+}
+
+async function loadWarehouseItems() {
+    const listStatus = document.querySelector('#warehouse-list-status');
+    listStatus.textContent = 'Mahsulotlar yuklanmoqda...';
+    try {
+        const snapshot = await getDocs(collection(db, 'warehouseItems'));
+        warehouseItems = snapshot.docs.map(function (item) {
+            return { id: item.id, ...item.data() };
+        }).sort(function (left, right) {
+            return left.name.localeCompare(right.name, 'uz');
+        });
+        renderWarehouseItems();
+    } catch (error) {
+        console.error('Ombor mahsulotlari yuklanmadi:', error);
+        listStatus.textContent = 'Ombor mahsulotlarini yuklab bo‘lmadi.';
+        setWarehouseEditorStatus('Ombor ma’lumotlarini yuklab bo‘lmadi. Firebase ruxsatlarini tekshiring.', true);
+    }
+}
+
+document.querySelector('#warehouse-editor-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const item = {
+        name: String(formData.get('name') || '').trim(),
+        branch: String(formData.get('branch') || ''),
+        price: Number(formData.get('price')),
+        status: String(formData.get('status') || ''),
+        imageUrl: String(formData.get('imageUrl') || '').trim(),
+        updatedAt: serverTimestamp()
+    };
+
+    if (!item.name || !Object.hasOwn(warehouseBranches, item.branch) ||
+        !Number.isFinite(item.price) || item.price < 0 ||
+        !Object.hasOwn(warehouseStatuses, item.status) || !item.imageUrl) {
+        setWarehouseEditorStatus('Barcha maydonlarni to‘g‘ri to‘ldiring.', true);
+        return;
+    }
+
+    const saveButton = document.querySelector('#warehouse-save-button');
+    const cancelButton = document.querySelector('#warehouse-cancel-button');
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    setWarehouseEditorStatus(warehouseEditingId ? 'Ombor ma’lumoti saqlanmoqda...' : 'Mahsulot omborga qo‘shilmoqda...', false);
+    try {
+        if (warehouseEditingId) {
+            await updateDoc(doc(db, 'warehouseItems', warehouseEditingId), item);
+            setWarehouseEditorStatus('Ombor ma’lumoti saqlandi.', false);
+        } else {
+            await addDoc(collection(db, 'warehouseItems'), {
+                ...item,
+                createdAt: serverTimestamp()
+            });
+            setWarehouseEditorStatus('Mahsulot omborga qo‘shildi.', false);
+        }
+        resetWarehouseEditor();
+        await loadWarehouseItems();
+    } catch (error) {
+        console.error('Ombor ma’lumoti saqlanmadi:', error);
+        setWarehouseEditorStatus('Ombor ma’lumotini saqlab bo‘lmadi. Firebase ruxsatlarini tekshiring.', true);
+    } finally {
+        saveButton.disabled = false;
+        cancelButton.disabled = false;
+    }
+});
+
+document.querySelector('#warehouse-cancel-button').addEventListener('click', function () {
+    resetWarehouseEditor();
+    setWarehouseEditorStatus('', false);
+});
+document.querySelector('#warehouse-search').addEventListener('input', renderWarehouseItems);
+document.querySelector('#warehouse-branch-filter').addEventListener('change', renderWarehouseItems);
+document.querySelector('#warehouse-status-filter').addEventListener('change', renderWarehouseItems);
+
 function getOrderTimestampValue(timestamp) {
     if (timestamp?.toMillis) return timestamp.toMillis();
     if (timestamp?.toDate) return timestamp.toDate().getTime();
@@ -1069,6 +1279,8 @@ let adminPromotions = [];
 let promotionInitialSnapshotHandled = false;
 let productEditingId = null;
 let adminProducts = [];
+let warehouseEditingId = null;
+let warehouseItems = [];
 
 function setPromotionStatus(message, isError) {
     const status = document.querySelector('#promotion-editor-status');
@@ -1494,6 +1706,7 @@ onAuthStateChanged(auth, function (user) {
         startAdminNotifications();
         startAdminRecords();
         startAdminRatings();
+        loadWarehouseItems();
         loadProSettings();
         startAdminPromotions();
         return;
@@ -1504,6 +1717,7 @@ onAuthStateChanged(auth, function (user) {
         adminUserEmail.textContent = 'Lokal backend';
         access.hidden = true;
         shell.hidden = false;
+        document.querySelector('#warehouse-list-status').textContent = 'Ombor uchun Firebase admin hisobiga kiring.';
         startAdminRecords(false);
         return;
     }
