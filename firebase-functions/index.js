@@ -16,6 +16,18 @@ const { logger } = require('firebase-functions');
 admin.initializeApp();
 
 const db = admin.firestore();
+const adminOwnerEmail = 'imuhammadali747@gmail.com';
+const adminSections = [
+    'ratings',
+    'orders',
+    'products',
+    'warehouse',
+    'users',
+    'pro',
+    'promotions',
+    'shorts',
+    'content-manager'
+];
 const telegramBotToken = defineSecret('TELEGRAM_BOT_TOKEN');
 const telegramGroupId = defineSecret('TELEGRAM_GROUP_ID');
 const telegramOrderGroupId = defineSecret('TELEGRAM_ORDER_GROUP_ID');
@@ -29,6 +41,16 @@ const defaultNotificationSettings = {
     newMessage: true,
     telegramEnabled: true
 };
+
+function isAdminBoss(request) {
+    return request.auth?.token?.email?.toLowerCase() === adminOwnerEmail;
+}
+
+function hasAdminSection(request, section) {
+    return isAdminBoss(request) ||
+        (Array.isArray(request.auth?.token?.adminSections) &&
+            request.auth.token.adminSections.includes(section));
+}
 
 function hashSender(value) {
     return createHash('sha256').update(value).digest('hex');
@@ -501,9 +523,101 @@ exports.submitOrder = onCall(async request => {
     return { success: true, id: orderRef.id };
 });
 
+exports.manageAdminStaff = onCall(async request => {
+    if (!isAdminBoss(request)) {
+        throw new HttpsError('permission-denied', 'Xodim ruxsatlarini faqat boshliq boshqarishi mumkin.');
+    }
+
+    const data = request.data || {};
+    if (data.action === 'list') {
+        const staff = [];
+        let pageToken;
+        do {
+            const page = await admin.auth().listUsers(1000, pageToken);
+            page.users.forEach(function (user) {
+                const sections = user.customClaims?.adminSections;
+                if (!Array.isArray(sections) || sections.length === 0) return;
+                staff.push({
+                    uid: user.uid,
+                    email: user.email || '',
+                    displayName: user.displayName || '',
+                    roleName: user.customClaims.adminRole || 'Xodim',
+                    sections: sections.filter(section => adminSections.includes(section))
+                });
+            });
+            pageToken = page.pageToken;
+        } while (pageToken);
+
+        return {
+            staff: [{
+                uid: request.auth.uid,
+                email: request.auth.token.email,
+                displayName: request.auth.token.name || 'Muhammadali',
+                roleName: 'Boshliq',
+                sections: adminSections,
+                isBoss: true
+            }, ...staff]
+        };
+    }
+
+    if (data.action === 'save') {
+        const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
+        const roleName = typeof data.roleName === 'string' ? data.roleName.trim() : '';
+        const sections = Array.isArray(data.sections) ? [...new Set(data.sections)] : [];
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+            email === adminOwnerEmail ||
+            !roleName ||
+            roleName.length > 30 ||
+            sections.length === 0 ||
+            sections.some(section => !adminSections.includes(section))) {
+            throw new HttpsError('invalid-argument', 'Email, rol nomi yoki bo‘lim ruxsatlari noto‘g‘ri.');
+        }
+
+        let targetUser;
+        try {
+            targetUser = await admin.auth().getUserByEmail(email);
+        } catch (error) {
+            if (error.code === 'auth/user-not-found') {
+                throw new HttpsError('failed-precondition', 'Bu email bilan ro‘yxatdan o‘tgan hisob topilmadi.');
+            }
+            throw error;
+        }
+        if (!targetUser.emailVerified) {
+            throw new HttpsError('failed-precondition', 'Xodim hisobi email manzilini tasdiqlagan bo‘lishi kerak.');
+        }
+
+        await admin.auth().setCustomUserClaims(targetUser.uid, {
+            ...targetUser.customClaims,
+            adminRole: roleName,
+            adminSections: sections
+        });
+        await admin.auth().revokeRefreshTokens(targetUser.uid);
+        return { success: true };
+    }
+
+    if (data.action === 'remove') {
+        const uid = typeof data.uid === 'string' ? data.uid.trim() : '';
+        if (!uid || uid === request.auth.uid) {
+            throw new HttpsError('invalid-argument', 'Boshliq hisobini bu ro‘yxatdan o‘chirib bo‘lmaydi.');
+        }
+        const targetUser = await admin.auth().getUser(uid);
+        if (targetUser.email?.toLowerCase() === adminOwnerEmail) {
+            throw new HttpsError('failed-precondition', 'Asosiy boshliq hisobini o‘zgartirib bo‘lmaydi.');
+        }
+        const claims = { ...targetUser.customClaims };
+        delete claims.adminRole;
+        delete claims.adminSections;
+        await admin.auth().setCustomUserClaims(uid, claims);
+        await admin.auth().revokeRefreshTokens(uid);
+        return { success: true };
+    }
+
+    throw new HttpsError('invalid-argument', 'Xodimlar uchun amal noto‘g‘ri.');
+});
+
 exports.setOrderSchedule = onCall(async request => {
-    if (request.auth?.token?.email?.toLowerCase() !== 'imuhammadali747@gmail.com') {
-        throw new HttpsError('permission-denied', 'Faqat administrator buyurtma muddatini o‘zgartirishi mumkin.');
+    if (!hasAdminSection(request, 'orders')) {
+        throw new HttpsError('permission-denied', 'Buyurtma muddatini o‘zgartirish uchun ruxsat yo‘q.');
     }
 
     const data = request.data || {};

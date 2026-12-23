@@ -47,13 +47,24 @@ function getProductImages(product) {
 
 function renderGallery(product) {
     const mainImage = document.querySelector('#product-main-image');
+    const mainVideo = document.querySelector('#product-main-video');
+    const mainModel = document.querySelector('#product-main-model');
     const thumbnails = document.querySelector('#product-thumbnails');
+    const mediaControls = document.querySelector('#product-media-controls');
     const images = getProductImages(product);
     if (images.length === 0) throw new Error('Mahsulot rasmi topilmadi.');
 
+    mainVideo.pause();
+    mainVideo.removeAttribute('src');
+    mainVideo.load();
+    mainModel.removeAttribute('src');
     mainImage.src = images[0];
     mainImage.alt = product.name || 'Mahsulot rasmi';
+    mainImage.hidden = false;
+    mainVideo.hidden = true;
+    mainModel.hidden = true;
     thumbnails.replaceChildren();
+    mediaControls.replaceChildren();
 
     images.forEach(function (src, index) {
         const thumbnail = document.createElement('button');
@@ -68,6 +79,7 @@ function renderGallery(product) {
         thumbnail.appendChild(image);
         thumbnail.addEventListener('click', function () {
             mainImage.src = src;
+            selectMedia(mediaOptions[0]);
             thumbnails.querySelectorAll('button').forEach(button => {
                 button.setAttribute('aria-pressed', String(button === thumbnail));
             });
@@ -75,6 +87,72 @@ function renderGallery(product) {
         thumbnails.appendChild(thumbnail);
     });
     thumbnails.hidden = images.length < 2;
+
+    const mediaOptions = [
+        { type: 'image', label: 'Rasmlar', url: null },
+        ...(typeof product.videoUrl === 'string' && product.videoUrl.trim()
+            ? [{ type: 'video', label: '3D video', url: product.videoUrl.trim() }]
+            : []),
+        ...(typeof product.modelUrl === 'string' && product.modelUrl.trim()
+            ? [{ type: 'model', label: '3D model', url: product.modelUrl.trim() }]
+            : [])
+    ];
+    if (mediaOptions.length === 1) {
+        mediaControls.hidden = true;
+        return;
+    }
+    mediaControls.hidden = false;
+
+    async function selectMedia(option) {
+        if (option.type === 'model' && !customElements.get('model-viewer')) {
+            try {
+                await import('https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js');
+            } catch (error) {
+                console.error('3D model ko‘ruvchi yuklanmadi:', error);
+                productDetailStatus.textContent = '3D model ko‘ruvchisini yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.';
+                return;
+            }
+        }
+        productDetailStatus.textContent = '';
+        mainImage.hidden = option.type !== 'image';
+        mainVideo.hidden = option.type !== 'video';
+        mainModel.hidden = option.type !== 'model';
+        mainVideo.pause();
+        if (option.type === 'video') {
+            mainVideo.src = option.url;
+            mainVideo.play().catch(function (error) {
+                if (error.name !== 'NotAllowedError') {
+                    console.error('Mahsulot 3D videosi ishga tushmadi:', error);
+                }
+            });
+        } else {
+            mainVideo.removeAttribute('src');
+            mainVideo.load();
+        }
+        if (option.type === 'model') {
+            mainModel.src = option.url;
+        } else {
+            mainModel.removeAttribute('src');
+        }
+        mediaControls.querySelectorAll('button').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.mediaType === option.type));
+        });
+    }
+
+    mediaOptions.forEach(function (option) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'product-detail-media-button';
+        button.textContent = option.label;
+        button.dataset.mediaType = option.type;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', function () {
+            selectMedia(option);
+        });
+        mediaControls.appendChild(button);
+    });
+    selectMedia(mediaOptions.find(option => option.type === 'video') ||
+        mediaOptions.find(option => option.type === 'model'));
 }
 
 function renderSpecifications(product) {
@@ -329,13 +407,14 @@ document.querySelector('#product-share').addEventListener('click', async functio
 });
 
 document.querySelector('#product-image-expand').addEventListener('click', async function () {
-    const image = document.querySelector('#product-main-image');
+    const activeMedia = Array.from(document.querySelectorAll('#product-main-image, #product-main-video, #product-main-model'))
+        .find(media => !media.hidden);
     try {
         if (document.fullscreenElement) await document.exitFullscreen();
-        else await image.requestFullscreen();
+        else await activeMedia.requestFullscreen();
     } catch (error) {
-        console.error('Mahsulot rasmi kattalashtirilmadi:', error);
-        productDetailStatus.textContent = 'Rasmni kattalashtirib bo‘lmadi.';
+        console.error('Mahsulot media kattalashtirilmadi:', error);
+        productDetailStatus.textContent = 'Mahsulot media ko‘rinishini kattalashtirib bo‘lmadi.';
     }
 });
 

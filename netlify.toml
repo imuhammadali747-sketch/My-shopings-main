@@ -1,7 +1,7 @@
 [build]
-  command = "npm install"
+  command = "node scripts/build-vercel.js"
   functions = "netlify/functions"
-  publish = "."
+  publish = "public"
 
 [functions]
   node_bundler = "esbuild"

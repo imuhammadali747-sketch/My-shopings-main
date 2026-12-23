@@ -3,6 +3,11 @@ const { getFirebaseAdmin } = require('./_shared/firebase-admin');
 const ADMIN_EMAIL = 'imuhammadali747@gmail.com';
 const ALLOWED_STATUSES = new Set(['new', 'contacted', 'scheduled', 'completed', 'cancelled']);
 
+function canManageOrders(token) {
+    return token.email?.toLowerCase() === ADMIN_EMAIL ||
+        (Array.isArray(token.adminSections) && token.adminSections.includes('orders'));
+}
+
 function jsonResponse(statusCode, body) {
     return {
         statusCode,
@@ -32,8 +37,8 @@ exports.handler = async function (event) {
 
         const firebase = getFirebaseAdmin();
         const decodedToken = await firebase.auth().verifyIdToken(tokenMatch[1], true);
-        if (decodedToken.email?.toLowerCase() !== ADMIN_EMAIL) {
-            return jsonResponse(403, { success: false, message: 'Faqat admin o‘zgartira oladi.' });
+        if (!canManageOrders(decodedToken)) {
+            return jsonResponse(403, { success: false, message: 'Buyurtma muddatini o‘zgartirish uchun ruxsat yo‘q.' });
         }
 
         const data = JSON.parse(event.body || '{}');

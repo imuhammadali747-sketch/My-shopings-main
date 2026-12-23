@@ -2,9 +2,16 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() {
+    function isAdminBoss() {
       return request.auth != null
         && request.auth.token.email == 'imuhammadali747@gmail.com';
+    }
+
+    function hasAdminSection(section) {
+      return isAdminBoss()
+        || (request.auth != null
+          && request.auth.token.adminSections is list
+          && section in request.auth.token.adminSections);
     }
 
     function isValidPostType(type) {
@@ -43,15 +50,15 @@ service cloud.firestore {
     }
 
     match /notifications/{notificationId} {
-      allow read: if isAdmin();
-      allow update: if isAdmin()
+      allow read: if isAdminBoss();
+      allow update: if isAdminBoss()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
         && request.resource.data.read is bool;
       allow create, delete: if false;
     }
 
     match /notificationSettings/{settingsId} {
-      allow read, write: if isAdmin();
+      allow read, write: if isAdminBoss();
     }
 
     match /ratings/{ratingId} {
@@ -88,7 +95,7 @@ service cloud.firestore {
     }
 
     match /ratingStats/{statsId} {
-      allow read: if isAdmin();
+      allow read: if hasAdminSection('ratings');
       allow write: if false;
     }
 
@@ -106,15 +113,15 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasAdminSection('products');
     }
 
     match /warehouseItems/{itemId} {
-      allow read, write: if isAdmin();
+      allow read, write: if hasAdminSection('warehouse');
     }
 
     match /users/{userId} {
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow read: if hasAdminSection('users') || (request.auth != null && request.auth.uid == userId);
       allow write: if false;
     }
 
@@ -165,7 +172,7 @@ service cloud.firestore {
     }
 
     match /proPayments/{paymentId} {
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == resource.data.uid);
+      allow read: if hasAdminSection('pro') || (request.auth != null && request.auth.uid == resource.data.uid);
       allow write: if false;
     }
 
@@ -186,23 +193,28 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow read: if isAdmin();
+      allow read: if hasAdminSection('orders');
       allow write: if false;
     }
 
     match /globalMessages/{messageId} {
-      allow read: if isAdmin();
+      allow read: if hasAdminSection('users');
       allow write: if false;
     }
 
     match /homePromotions/{promotionId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasAdminSection('promotions');
+    }
+
+    match /siteSettings/{settingId} {
+      allow read: if settingId == 'proPlans';
+      allow write: if settingId == 'proPlans' && hasAdminSection('pro');
     }
 
     match /shortVideos/{videoId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasAdminSection('shorts');
     }
 
     match /shortLikes/{videoId}/users/{userId} {
@@ -230,30 +242,30 @@ service cloud.firestore {
         && request.resource.data.authorName is string
         && request.resource.data.authorName.size() <= 100
         && request.resource.data.createdAt == request.time;
-      allow delete: if isAdmin();
+      allow delete: if hasAdminSection('shorts');
       allow update: if false;
     }
 
     match /posts/{postId} {
-      allow read: if isAdmin()
+      allow read: if hasAdminSection('content-manager')
         || (resource.data.status == 'published'
           && (!('expires_at' in resource.data)
             || resource.data.expires_at == null
             || resource.data.expires_at > request.time));
-      allow create: if isAdmin()
+      allow create: if hasAdminSection('content-manager')
         && hasValidPostFields(request.resource.data)
         && request.resource.data.created_at == request.time
         && request.resource.data.updated_at == request.time;
-      allow update: if isAdmin()
+      allow update: if hasAdminSection('content-manager')
         && hasValidPostFields(request.resource.data)
         && request.resource.data.created_at == resource.data.created_at
         && request.resource.data.updated_at == request.time;
-      allow delete: if isAdmin();
+      allow delete: if hasAdminSection('content-manager');
     }
 
     match /post_media/{mediaId} {
       allow read: if true;
-      allow create: if isAdmin()
+      allow create: if hasAdminSection('content-manager')
         && request.resource.data.keys().hasOnly([
           'post_id', 'media_type', 'source_url', 'thumbnail_url',
           'order', 'created_at', 'updated_at'
@@ -273,14 +285,14 @@ service cloud.firestore {
         && request.resource.data.order >= 0
         && request.resource.data.created_at == request.time
         && request.resource.data.updated_at == request.time;
-      allow update: if isAdmin()
+      allow update: if hasAdminSection('content-manager')
         && request.resource.data.keys().hasOnly([
           'post_id', 'media_type', 'source_url', 'thumbnail_url',
           'order', 'created_at', 'updated_at'
         ])
         && request.resource.data.created_at == resource.data.created_at
         && request.resource.data.updated_at == request.time;
-      allow delete: if isAdmin();
+      allow delete: if hasAdminSection('content-manager');
     }
 
     match /post_reactions/{postId}/users/{userId} {
@@ -302,7 +314,7 @@ service cloud.firestore {
     }
 
     match /post_comments/{commentId} {
-      allow read: if isAdmin()
+      allow read: if hasAdminSection('content-manager')
         || (resource.data.hidden == false
           && resource.data.content is string
           && resource.data.content.size() <= 1000);
@@ -328,14 +340,14 @@ service cloud.firestore {
         && request.resource.data.hidden == false
         && request.resource.data.created_at == request.time
         && request.resource.data.updated_at == request.time;
-      allow update: if isAdmin()
+      allow update: if hasAdminSection('content-manager')
         && request.resource.data.keys().hasOnly([
           'post_id', 'user_id', 'parent_comment_id', 'content',
           'author_name', 'hidden', 'created_at', 'updated_at'
         ])
         && request.resource.data.created_at == resource.data.created_at
         && request.resource.data.updated_at == request.time;
-      allow delete: if isAdmin();
+      allow delete: if hasAdminSection('content-manager');
     }
 
     match /post_bookmarks/{postId}/users/{userId} {
@@ -396,7 +408,7 @@ service cloud.firestore {
     }
 
     match /post_mentions/{mentionId} {
-      allow read: if isAdmin()
+      allow read: if hasAdminSection('content-manager')
         || (request.auth != null
           && (request.auth.uid == resource.data.mentioned_user_id
             || request.auth.uid == resource.data.mentioned_by_user_id));
@@ -420,9 +432,9 @@ service cloud.firestore {
     }
 
     match /post_notifications/{notificationId} {
-      allow read: if isAdmin()
+      allow read: if hasAdminSection('content-manager')
         || (request.auth != null && request.auth.uid == resource.data.recipient_id);
-      allow create: if (isAdmin()
+      allow create: if (hasAdminSection('content-manager')
           || (request.auth != null
             && request.resource.data.actor_id == request.auth.uid
             && request.resource.data.recipient_id != request.auth.uid))
@@ -462,7 +474,7 @@ service cloud.firestore {
     }
 
     match /moderationBlocks/{senderId} {
-      allow read: if isAdmin();
+      allow read: if hasAdminSection('content-manager');
       allow write: if false;
     }
 

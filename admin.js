@@ -1,5 +1,11 @@
-import { auth, db } from './firebase-client.js';
+import { app, auth, db } from './firebase-client.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import {
+    getDownloadURL,
+    getStorage,
+    ref as storageRef,
+    uploadBytes
+} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js';
 import {
     addDoc,
     collection,
@@ -19,6 +25,27 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const adminEmail = 'imuhammadali747@gmail.com';
+const allAdminSectionIds = [
+    'dashboard', 'ratings', 'orders', 'products', 'warehouse', 'users',
+    'pro', 'promotions', 'shorts', 'content-manager', 'system'
+];
+const adminSectionLabels = {
+    ratings: 'Reyting statistikasi',
+    orders: 'Zakazlar ro‘yxati',
+    products: 'Mahsulotlar',
+    warehouse: 'Ombor',
+    users: 'Foydalanuvchilar',
+    pro: 'Pro sahifa sozlamasi',
+    promotions: 'Reklama',
+    shorts: 'Shorts videolar',
+    'content-manager': 'Kontent boshqaruvi'
+};
+const storage = getStorage(app);
+const maxAdminImageSize = 5 * 1024 * 1024;
+const maxAdminVideoSize = 100 * 1024 * 1024;
+const maxAdminModelSize = 50 * 1024 * 1024;
+const allowedAdminImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const allowedAdminVideoTypes = new Set(['video/mp4', 'video/webm']);
 const uzbekMonthNames = [
     'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
     'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'
@@ -31,6 +58,7 @@ const shell = document.querySelector('#admin-shell');
 const sidebarToggle = document.querySelector('#admin-sidebar-toggle');
 const sidebarBackdrop = document.querySelector('.admin-sidebar-backdrop');
 const sidebarStateKey = 'admin-sidebar-state';
+const adminSectionStateKey = 'admin-active-section';
 const access = document.querySelector('#admin-access');
 const sectionButtons = document.querySelectorAll('[data-admin-section]');
 const sections = document.querySelectorAll('.admin-view');
@@ -38,6 +66,12 @@ const currentSectionHeading = document.querySelector('#admin-current-section');
 const currentSectionIcon = document.querySelector('#admin-current-icon');
 const adminUserName = document.querySelector('#admin-user-name');
 const adminUserEmail = document.querySelector('#admin-user-email');
+const adminStaffPanel = document.querySelector('#admin-staff-panel');
+const adminStaffForm = document.querySelector('#admin-staff-form');
+const adminStaffList = document.querySelector('#admin-staff-list');
+const adminStaffStatus = document.querySelector('#admin-staff-status');
+const adminStaffSaveButton = document.querySelector('#admin-staff-save');
+const adminStaffCancelButton = document.querySelector('#admin-staff-cancel');
 const notificationList = document.querySelector('#notification-list');
 const notificationListStatus = document.querySelector('#notification-list-status');
 const notificationSettingsStatus = document.querySelector('#notification-settings-status');
@@ -58,6 +92,15 @@ let cloudAdminOrders = [];
 let localAdminOrders = [];
 let adminUsers = [];
 let localOrdersTimer;
+let currentAdminSections = new Set();
+let isAdminBoss = false;
+let activeAdminUser = null;
+
+function canOpenAdminSection(sectionId) {
+    return isAdminBoss ||
+        sectionId === 'dashboard' ||
+        currentAdminSections.has(sectionId);
+}
 
 function isMobileAdminLayout() {
     return window.matchMedia('(max-width: 720px)').matches;
@@ -137,6 +180,7 @@ function isLocalAdminHost() {
 sectionButtons.forEach(function (button) {
     button.addEventListener('click', function () {
         const sectionId = button.dataset.adminSection;
+        if (!canOpenAdminSection(sectionId)) return;
         sections.forEach(function (section) {
             section.hidden = section.id !== sectionId;
         });
@@ -152,9 +196,32 @@ sectionButtons.forEach(function (button) {
         });
         currentSectionHeading.textContent = button.textContent.trim();
         currentSectionIcon.className = 'fa-solid ' + button.dataset.adminIcon;
+        try {
+            sessionStorage.setItem(adminSectionStateKey, sectionId);
+        } catch (error) {
+            console.error('Admin bo‘limi holati saqlanmadi:', error);
+        }
         if (isMobileAdminLayout()) setSidebarState(false);
     });
 });
+
+function restoreAdminSection() {
+    try {
+        const savedSection = sessionStorage.getItem(adminSectionStateKey);
+        const savedButton = Array.from(sectionButtons).find(function (button) {
+            return button.dataset.adminSection === savedSection;
+        }) || Array.from(sectionButtons).find(button => button.dataset.adminSection === 'dashboard');
+        if (savedButton && canOpenAdminSection(savedButton.dataset.adminSection)) {
+            savedButton.click();
+        } else {
+            Array.from(sectionButtons)
+                .find(button => button.dataset.adminSection === 'dashboard')
+                ?.click();
+        }
+    } catch (error) {
+        console.error('Admin bo‘limi holati tiklanmadi:', error);
+    }
+}
 
 function setNotificationStatus(element, message, isError) {
     element.textContent = message;
@@ -442,21 +509,165 @@ function getAdminLocalBackendUrl(path) {
     return null;
 }
 
+async function uploadAdminImage(file, section) {
+    if (!allowedAdminImageTypes.has(file.type)) {
+        throw new Error('JPG, PNG, WEBP yoki GIF rasm tanlang.');
+    }
+    if (file.size === 0 || file.size > maxAdminImageSize) {
+        throw new Error('Rasm bo‘sh yoki hajmi 5 MB dan katta.');
+    }
+
+    const localEndpoint = getAdminLocalBackendUrl('/api/uploads/images');
+    if (localEndpoint) {
+        const response = await fetch(localEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': file.type },
+            body: file
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.imageUrl) {
+            throw new Error(result.message || 'Rasmni yuklab bo‘lmadi.');
+        }
+        return result.imageUrl;
+    }
+
+    if (section !== 'products' && section !== 'warehouse') {
+        throw new Error('Rasm uchun bo‘lim ruxsati noto‘g‘ri.');
+    }
+    if (!canOpenAdminSection(section)) {
+        throw new Error('Rasm yuklash uchun tanlangan bo‘lim ruxsati kerak.');
+    }
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+    const imageRef = storageRef(storage, `admin-uploads/${section}/${crypto.randomUUID()}-${safeFileName}`);
+    const uploaded = await uploadBytes(imageRef, file, { contentType: file.type });
+    return getDownloadURL(uploaded.ref);
+}
+
+async function uploadAdminMedia(file, type) {
+    const isVideo = type === 'video';
+    const allowedType = isVideo ? allowedAdminVideoTypes.has(file.type) : /\.glb$/i.test(file.name);
+    const contentType = isVideo ? file.type : 'model/gltf-binary';
+    const maxSize = isVideo ? maxAdminVideoSize : maxAdminModelSize;
+    const label = isVideo ? 'MP4 yoki WEBM video' : 'GLB 3D model';
+    if (!allowedType) throw new Error(`${label} faylini tanlang.`);
+    if (file.size === 0 || file.size > maxSize) {
+        throw new Error(`${label} fayli bo‘sh yoki hajmi ${isVideo ? '100 MB' : '50 MB'} dan katta.`);
+    }
+
+    const localEndpoint = getAdminLocalBackendUrl('/api/uploads/media');
+    if (localEndpoint) {
+        const response = await fetch(localEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': contentType },
+            body: file
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.mediaUrl) {
+            throw new Error(result.message || `${label} yuklanmadi.`);
+        }
+        return result.mediaUrl;
+    }
+
+    if (!canOpenAdminSection('products')) {
+        throw new Error('3D media yuklash uchun mahsulot ruxsati kerak.');
+    }
+    const extension = isVideo ? (file.type === 'video/webm' ? '.webm' : '.mp4') : '.glb';
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+    const mediaRef = storageRef(storage, `admin-uploads/products/${crypto.randomUUID()}-${safeFileName || `product${extension}`}`);
+    const uploaded = await uploadBytes(mediaRef, file, { contentType });
+    return getDownloadURL(uploaded.ref);
+}
+
 function setProductStatus(message, isError) {
     const status = document.querySelector('#product-editor-status');
     status.textContent = message;
     status.classList.toggle('is-error', Boolean(isError));
 }
 
+function createUniqueProductId(products = adminProducts) {
+    const usedIds = new Set(products.map(function (product) {
+        return String(product.id);
+    }));
+    let id;
+    do {
+        id = `product-${crypto.randomUUID()}`;
+    } while (usedIds.has(id));
+    return id;
+}
+
+function getNextProductDisplayId(products = adminProducts, excludedProductId = null) {
+    return products.reduce(function (maximum, product) {
+        if (product.id === excludedProductId) return maximum;
+        return Math.max(maximum, Number(product.displayId) || 0);
+    }, 0) + 1;
+}
+
+function createExtraImageRow(imageUrl = '') {
+    const list = document.querySelector('#product-extra-images-list');
+    const row = document.createElement('div');
+    row.className = 'product-extra-image-row';
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.name = 'extraImageFile';
+    fileInput.accept = '.jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif';
+    fileInput.setAttribute('aria-label', 'Qo‘shimcha rasm faylini tanlash');
+
+    const urlInput = document.createElement('input');
+    urlInput.type = 'text';
+    urlInput.name = 'extraImageUrl';
+    urlInput.maxLength = 2048;
+    urlInput.value = imageUrl;
+    urlInput.placeholder = 'Qo‘shimcha rasm URL manzili';
+    urlInput.setAttribute('aria-label', 'Qo‘shimcha rasm URL manzili');
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'product-extra-image-remove';
+    removeButton.setAttribute('aria-label', 'Qo‘shimcha rasmni olib tashlash');
+    removeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    removeButton.addEventListener('click', function () {
+        row.remove();
+    });
+
+    row.append(fileInput, urlInput, removeButton);
+    list.appendChild(row);
+}
+
+function resetExtraImageRows(images = []) {
+    const list = document.querySelector('#product-extra-images-list');
+    list.replaceChildren();
+    if (images.length === 0) {
+        createExtraImageRow();
+        return;
+    }
+    images.forEach(createExtraImageRow);
+}
+
+function updateProductAutoToggle(button, isAuto) {
+    button.textContent = isAuto ? 'Auto: Yoqilgan' : 'Auto: O‘chirilgan';
+    button.setAttribute('aria-pressed', String(isAuto));
+    button.classList.toggle('is-auto', isAuto);
+}
+
 function resetProductEditor() {
     const form = document.querySelector('#product-editor-form');
     form.reset();
     form.elements.id.disabled = false;
+    const savedAutoState = readProductAutoState();
+    productIdAuto = savedAutoState.id;
+    productDisplayIdAuto = savedAutoState.displayId;
+    form.elements.id.readOnly = productIdAuto;
+    form.elements.id.value = productIdAuto ? createUniqueProductId() : '';
+    form.elements.displayId.readOnly = productDisplayIdAuto;
+    form.elements.displayId.value = productDisplayIdAuto
+        ? String(getNextProductDisplayId())
+        : '';
     form.elements.active.checked = true;
-    const nextDisplayId = adminProducts.reduce(function (maximum, product) {
-        return Math.max(maximum, Number(product.displayId) || 0);
-    }, 0) + 1;
-    form.elements.displayId.value = String(nextDisplayId);
+    resetExtraImageRows();
+    updateProductAutoToggle(document.querySelector('#product-id-auto-toggle'), productIdAuto);
+    updateProductAutoToggle(document.querySelector('#product-display-id-auto-toggle'), productDisplayIdAuto);
+    document.querySelector('#product-id-auto-toggle').disabled = false;
     productEditingId = null;
     document.querySelector('#product-editor-title').textContent = 'Yangi mahsulot qo‘shish';
     document.querySelector('#product-save-button').textContent = 'Qo‘shish';
@@ -466,16 +677,32 @@ function resetProductEditor() {
 function fillProductEditor(product) {
     const form = document.querySelector('#product-editor-form');
     productEditingId = product.id;
+    productIdAuto = false;
+    productDisplayIdAuto = false;
     form.elements.id.value = product.id || '';
     form.elements.id.disabled = true;
+    form.elements.id.readOnly = true;
     form.elements.displayId.value = String(product.displayId || '');
+    form.elements.displayId.readOnly = false;
     form.elements.name.value = product.name || '';
     form.elements.category.value = product.category || '';
     form.elements.price.value = String(product.price || '');
     form.elements.unit.value = product.unit || '';
     form.elements.imageUrl.value = product.imageUrl || '';
+    form.elements.imageFile.value = '';
+    form.elements.videoUrl.value = product.videoUrl || '';
+    form.elements.videoFile.value = '';
+    form.elements.modelUrl.value = product.modelUrl || '';
+    form.elements.modelFile.value = '';
+    resetExtraImageRows(Array.isArray(product.images)
+        ? product.images.filter(image => typeof image === 'string' && image.trim())
+        : []);
     form.elements.badge.value = product.badge || '';
     form.elements.active.checked = product.active !== false;
+    updateProductAutoToggle(document.querySelector('#product-id-auto-toggle'), false);
+    document.querySelector('#product-id-auto-toggle').textContent = 'ID qulflangan';
+    document.querySelector('#product-id-auto-toggle').disabled = true;
+    updateProductAutoToggle(document.querySelector('#product-display-id-auto-toggle'), false);
     document.querySelector('#product-editor-title').textContent = 'Mahsulotni tahrirlash';
     document.querySelector('#product-save-button').textContent = 'Saqlash';
     document.querySelector('#product-cancel-button').hidden = false;
@@ -605,7 +832,8 @@ const warehouseBranches = {
 const warehouseStatuses = {
     available: 'Mavjud',
     low: 'Kam qolgan',
-    out: 'Qolmagan'
+    out: 'Qolmagan',
+    frozen: 'Muzlatilgan'
 };
 
 function setWarehouseEditorStatus(message, isError) {
@@ -631,6 +859,7 @@ function fillWarehouseEditor(item) {
     form.elements.price.value = String(item.price ?? '');
     form.elements.status.value = item.status || 'available';
     form.elements.imageUrl.value = item.imageUrl || '';
+    form.elements.imageFile.value = '';
     document.querySelector('#warehouse-editor-title').textContent = 'Ombor mahsulotini tahrirlash';
     document.querySelector('#warehouse-save-button').textContent = 'Saqlash';
     document.querySelector('#warehouse-cancel-button').hidden = false;
@@ -659,7 +888,7 @@ function createWarehouseCard(item) {
     const title = document.createElement('h4');
     title.textContent = item.name;
     const state = document.createElement('span');
-    state.className = `warehouse-state${item.status === 'low' ? ' is-low' : item.status === 'out' ? ' is-out' : ''}`;
+    state.className = `warehouse-state${item.status === 'low' ? ' is-low' : item.status === 'out' ? ' is-out' : item.status === 'frozen' ? ' is-frozen' : ''}`;
     state.textContent = warehouseStatuses[item.status] || 'Mavjud';
     heading.append(title, state);
 
@@ -688,7 +917,16 @@ function createWarehouseCard(item) {
         deleteButton.disabled = true;
         setWarehouseEditorStatus('Ombor mahsuloti o‘chirilmoqda...', false);
         try {
-            await deleteDoc(doc(db, 'warehouseItems', item.id));
+            const endpoint = getAdminLocalBackendUrl(`/api/warehouse/${encodeURIComponent(item.id)}`);
+            if (endpoint) {
+                const response = await fetch(endpoint, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'Ombor mahsuloti o‘chirilmadi.');
+                }
+            } else {
+                await deleteDoc(doc(db, 'warehouseItems', item.id));
+            }
             setWarehouseEditorStatus('Ombor mahsuloti o‘chirildi.', false);
             if (warehouseEditingId === item.id) resetWarehouseEditor();
             await loadWarehouseItems();
@@ -736,10 +974,21 @@ async function loadWarehouseItems() {
     const listStatus = document.querySelector('#warehouse-list-status');
     listStatus.textContent = 'Mahsulotlar yuklanmoqda...';
     try {
-        const snapshot = await getDocs(collection(db, 'warehouseItems'));
-        warehouseItems = snapshot.docs.map(function (item) {
-            return { id: item.id, ...item.data() };
-        }).sort(function (left, right) {
+        const endpoint = getAdminLocalBackendUrl('/api/warehouse');
+        if (endpoint) {
+            const response = await fetch(endpoint);
+            const result = await response.json();
+            if (!response.ok || !result.success || !Array.isArray(result.items)) {
+                throw new Error(result.message || 'Ombor mahsulotlari yuklanmadi.');
+            }
+            warehouseItems = result.items;
+        } else {
+            const snapshot = await getDocs(collection(db, 'warehouseItems'));
+            warehouseItems = snapshot.docs.map(function (item) {
+                return { id: item.id, ...item.data() };
+            });
+        }
+        warehouseItems.sort(function (left, right) {
             return left.name.localeCompare(right.name, 'uz');
         });
         renderWarehouseItems();
@@ -759,14 +1008,14 @@ document.querySelector('#warehouse-editor-form').addEventListener('submit', asyn
         branch: String(formData.get('branch') || ''),
         price: Number(formData.get('price')),
         status: String(formData.get('status') || ''),
-        imageUrl: String(formData.get('imageUrl') || '').trim(),
-        updatedAt: serverTimestamp()
+        imageUrl: String(formData.get('imageUrl') || '').trim()
     };
+    const imageFile = form.elements.imageFile.files[0];
 
     if (!item.name || !Object.hasOwn(warehouseBranches, item.branch) ||
         !Number.isFinite(item.price) || item.price < 0 ||
-        !Object.hasOwn(warehouseStatuses, item.status) || !item.imageUrl) {
-        setWarehouseEditorStatus('Barcha maydonlarni to‘g‘ri to‘ldiring.', true);
+        !Object.hasOwn(warehouseStatuses, item.status) || (!item.imageUrl && !imageFile)) {
+        setWarehouseEditorStatus('Ma’lumotlarni to‘ldiring va rasm URL manzili yoki faylini kiriting.', true);
         return;
     }
 
@@ -776,13 +1025,36 @@ document.querySelector('#warehouse-editor-form').addEventListener('submit', asyn
     cancelButton.disabled = true;
     setWarehouseEditorStatus(warehouseEditingId ? 'Ombor ma’lumoti saqlanmoqda...' : 'Mahsulot omborga qo‘shilmoqda...', false);
     try {
-        if (warehouseEditingId) {
-            await updateDoc(doc(db, 'warehouseItems', warehouseEditingId), item);
+        if (imageFile) {
+            setWarehouseEditorStatus('Rasm yuklanmoqda...', false);
+            item.imageUrl = await uploadAdminImage(imageFile, 'warehouse');
+            form.elements.imageUrl.value = item.imageUrl;
+        }
+        const endpoint = getAdminLocalBackendUrl(warehouseEditingId
+            ? `/api/warehouse/${encodeURIComponent(warehouseEditingId)}`
+            : '/api/warehouse');
+        if (endpoint) {
+            const response = await fetch(endpoint, {
+                method: warehouseEditingId ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item)
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Ombor ma’lumoti saqlanmadi.');
+            }
+            setWarehouseEditorStatus(warehouseEditingId ? 'Ombor ma’lumoti saqlandi.' : 'Mahsulot omborga qo‘shildi.', false);
+        } else if (warehouseEditingId) {
+            await updateDoc(doc(db, 'warehouseItems', warehouseEditingId), {
+                ...item,
+                updatedAt: serverTimestamp()
+            });
             setWarehouseEditorStatus('Ombor ma’lumoti saqlandi.', false);
         } else {
             await addDoc(collection(db, 'warehouseItems'), {
                 ...item,
-                createdAt: serverTimestamp()
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
             });
             setWarehouseEditorStatus('Mahsulot omborga qo‘shildi.', false);
         }
@@ -804,6 +1076,329 @@ document.querySelector('#warehouse-cancel-button').addEventListener('click', fun
 document.querySelector('#warehouse-search').addEventListener('input', renderWarehouseItems);
 document.querySelector('#warehouse-branch-filter').addEventListener('change', renderWarehouseItems);
 document.querySelector('#warehouse-status-filter').addEventListener('change', renderWarehouseItems);
+
+const spreadsheetImageFallback = './kerakli dokument/logo.png';
+const spreadsheetImportBatchSize = 250;
+const spreadsheetMaxRows = 10000;
+const productImportColumns = {
+    code: ['kod', 'code', 'sku', 'mahsulotid', 'productid'],
+    name: ['nomi', 'mahsulotnomi', 'name', 'productname'],
+    unit: ['olchov', 'olchovbirligi', 'birlik', 'unit', 'measure'],
+    category: ['kategoriya', 'category'],
+    price: ['sotuvnarxi', 'sotishnarxi', 'narxi', 'price', 'sellingprice'],
+    image: ['rasmurl', 'rasmmanzili', 'imageurl'],
+    status: ['holati', 'status']
+};
+const warehouseImportColumns = {
+    name: productImportColumns.name,
+    price: productImportColumns.price,
+    image: productImportColumns.image,
+    branch: ['filial', 'branch', 'dokon', 'store', 'branchname'],
+    status: ['mavjudlik', 'omborholati', 'holati', 'status']
+};
+
+function normalizeSpreadsheetHeader(value) {
+    return String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[ʻʼ‘’'`]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+}
+
+function hasSpreadsheetColumn(row, aliases) {
+    const headers = new Set(Object.keys(row).map(normalizeSpreadsheetHeader));
+    return aliases.some(function (alias) {
+        return headers.has(normalizeSpreadsheetHeader(alias));
+    });
+}
+
+function getSpreadsheetValue(row, aliases) {
+    const values = new Map(Object.entries(row).map(function ([key, value]) {
+        return [normalizeSpreadsheetHeader(key), value];
+    }));
+    for (const alias of aliases) {
+        const key = normalizeSpreadsheetHeader(alias);
+        if (values.has(key) && String(values.get(key) ?? '').trim()) return values.get(key);
+    }
+    return '';
+}
+
+function isBlankSpreadsheetRow(row) {
+    return Object.values(row).every(function (value) {
+        return String(value ?? '').trim() === '';
+    });
+}
+
+async function readSpreadsheetFile(file) {
+    if (!window.XLSX) {
+        throw new Error('Excel kutubxonasi yuklanmadi. Internet aloqasini tekshirib sahifani qayta oching.');
+    }
+    if (file.size > 25 * 1024 * 1024) {
+        throw new Error('Excel fayli hajmi 25 MB dan katta bo‘lmasligi kerak.');
+    }
+    const workbook = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const firstSheet = workbook.SheetNames[0];
+    if (!firstSheet) throw new Error('Excel faylida varaq topilmadi.');
+    const rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], {
+        defval: '',
+        raw: true,
+        blankrows: false
+    });
+    if (rows.length === 0) throw new Error('Excel varag‘ida import qilinadigan qator yo‘q.');
+    if (rows.length > spreadsheetMaxRows) {
+        throw new Error(`Excel faylida ${spreadsheetMaxRows} tadan ko‘p qator bor.`);
+    }
+    return rows;
+}
+
+function parseSpreadsheetPrice(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+    const normalized = String(value ?? '').replace(/[^\d-]/g, '');
+    return normalized ? Number(normalized) : NaN;
+}
+
+function makeProductImportPlan(rows, existingProducts) {
+    const requiredColumns = [
+        ['Kod', productImportColumns.code],
+        ['Nomi', productImportColumns.name],
+        ['O‘lchov', productImportColumns.unit],
+        ['Kategoriya', productImportColumns.category],
+        ['Sotuv narxi', productImportColumns.price]
+    ];
+    const missingColumns = requiredColumns
+        .filter(function ([, aliases]) { return !hasSpreadsheetColumn(rows[0], aliases); })
+        .map(function ([label]) { return label; });
+    if (missingColumns.length) {
+        throw new Error(`Excel faylida quyidagi ustunlar yo‘q: ${missingColumns.join(', ')}.`);
+    }
+
+    const usedIds = new Set(existingProducts.map(product => String(product.id)));
+    const usedDisplayIds = new Set(existingProducts.map(product => Number(product.displayId)).filter(Number.isInteger));
+    let nextDisplayId = Math.max(0, ...usedDisplayIds) + 1;
+    let nextOrder = Math.max(-1, ...existingProducts.map(product => Number(product.order)).filter(Number.isFinite)) + 1;
+    const items = [];
+    const errors = [];
+    let skipped = 0;
+
+    rows.forEach(function (row, index) {
+        if (isBlankSpreadsheetRow(row)) return;
+        const name = String(getSpreadsheetValue(row, productImportColumns.name)).trim();
+        const rawCode = String(getSpreadsheetValue(row, productImportColumns.code)).trim().replace(/\.0$/, '');
+        const id = rawCode.replace(/[^a-zA-Z0-9_-]/g, '');
+        const price = parseSpreadsheetPrice(getSpreadsheetValue(row, productImportColumns.price));
+        if (!name || !id || !Number.isFinite(price) || price <= 0) {
+            skipped += 1;
+            if (errors.length < 5) errors.push(`Qator ${index + 2}: nom, kod yoki narx noto‘g‘ri.`);
+            return;
+        }
+        if (usedIds.has(id)) {
+            skipped += 1;
+            if (errors.length < 5) errors.push(`Qator ${index + 2}: ${id} kodi avval ishlatilgan.`);
+            return;
+        }
+
+        const codeNumber = /^\d+$/.test(rawCode) ? Number(rawCode) : 0;
+        let displayId = Number.isSafeInteger(codeNumber) && codeNumber > 0 && !usedDisplayIds.has(codeNumber)
+            ? codeNumber
+            : nextDisplayId;
+        while (usedDisplayIds.has(displayId)) displayId = ++nextDisplayId;
+        usedIds.add(id);
+        usedDisplayIds.add(displayId);
+        nextDisplayId = Math.max(nextDisplayId, displayId + 1);
+
+        const category = String(getSpreadsheetValue(row, productImportColumns.category)).trim();
+        const rawStatus = normalizeSpreadsheetHeader(getSpreadsheetValue(row, productImportColumns.status));
+        const inactiveStatuses = new Set(['faolemas', 'faolmas', 'inactive', 'hidden', 'yashirilgan', 'false', '0']);
+        const imageUrl = String(getSpreadsheetValue(row, productImportColumns.image)).trim();
+        items.push({
+            id,
+            displayId,
+            name,
+            category: !category || category === '-' ? 'Umumiy' : category,
+            price,
+            unit: String(getSpreadsheetValue(row, productImportColumns.unit)).trim() || 'dona',
+            imageUrl: imageUrl || spreadsheetImageFallback,
+            badge: '',
+            active: !inactiveStatuses.has(rawStatus),
+            order: nextOrder++
+        });
+    });
+
+    return { items, skipped, errors };
+}
+
+function parseWarehouseStatus(value) {
+    const status = normalizeSpreadsheetHeader(value);
+    if (['muzlatilgan', 'frozen'].includes(status)) return 'frozen';
+    if (['kamqolgan', 'low', 'lowstock'].includes(status)) return 'low';
+    if (['qolmagan', 'mavjudemas', 'out', 'outofstock', 'unavailable'].includes(status)) return 'out';
+    if (['mavjud', 'available', 'instock'].includes(status)) return 'available';
+    return 'available';
+}
+
+function parseWarehouseBranch(value, fallbackBranch) {
+    const branch = String(value ?? '').trim().match(/[1-5]/);
+    return branch ? `${branch[0]}-filial` : fallbackBranch;
+}
+
+function makeWarehouseImportPlan(rows, fallbackBranch) {
+    const missingColumns = [
+        ['Nomi', warehouseImportColumns.name],
+        ['Sotuv narxi', warehouseImportColumns.price]
+    ].filter(function ([, aliases]) {
+        return !hasSpreadsheetColumn(rows[0], aliases);
+    }).map(function ([label]) {
+        return label;
+    });
+    if (missingColumns.length) {
+        throw new Error(`Excel faylida quyidagi ustunlar yo‘q: ${missingColumns.join(', ')}.`);
+    }
+
+    const items = [];
+    const errors = [];
+    let skipped = 0;
+    rows.forEach(function (row, index) {
+        if (isBlankSpreadsheetRow(row)) return;
+        const name = String(getSpreadsheetValue(row, warehouseImportColumns.name)).trim();
+        const price = parseSpreadsheetPrice(getSpreadsheetValue(row, warehouseImportColumns.price));
+        if (!name || !Number.isFinite(price) || price < 0) {
+            skipped += 1;
+            if (errors.length < 5) errors.push(`Qator ${index + 2}: nom yoki narx noto‘g‘ri.`);
+            return;
+        }
+        const imageUrl = String(getSpreadsheetValue(row, warehouseImportColumns.image)).trim();
+        items.push({
+            name,
+            branch: parseWarehouseBranch(getSpreadsheetValue(row, warehouseImportColumns.branch), fallbackBranch),
+            price,
+            status: parseWarehouseStatus(getSpreadsheetValue(row, warehouseImportColumns.status)),
+            imageUrl: imageUrl || spreadsheetImageFallback
+        });
+    });
+    return { items, skipped, errors };
+}
+
+function setSpreadsheetImportStatus(element, message, isError) {
+    element.textContent = message;
+    element.classList.toggle('is-error', Boolean(isError));
+}
+
+async function getLocalProductsForImport() {
+    const endpoint = getAdminLocalBackendUrl('/api/products?includeInactive=true');
+    if (!endpoint) {
+        throw new Error('Mahsulot importi uchun admin sahifasini 127.0.0.1:5500 da va backendni 3000-portda oching.');
+    }
+    const response = await fetch(endpoint);
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.products)) {
+        throw new Error(result.message || 'Mavjud mahsulotlar yuklanmadi.');
+    }
+    adminProducts = result.products;
+    return adminProducts;
+}
+
+async function postImportBatch(endpoint, fieldName, items) {
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [fieldName]: items })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Excel fayli import qilinmadi.');
+    }
+    return result;
+}
+
+async function importWarehouseBatch(items) {
+    const endpoint = getAdminLocalBackendUrl('/api/warehouse/import');
+    if (endpoint) return postImportBatch(endpoint, 'items', items);
+
+    const batch = writeBatch(db);
+    items.forEach(function (item) {
+        const itemReference = doc(collection(db, 'warehouseItems'));
+        batch.set(itemReference, {
+            ...item,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+        });
+    });
+    await batch.commit();
+    return { created: items.length, skipped: 0, errors: [] };
+}
+
+async function handleSpreadsheetImport(inputId, statusId, kind) {
+    const input = document.querySelector(`#${inputId}`);
+    const status = document.querySelector(`#${statusId}`);
+    input.addEventListener('change', async function () {
+        const file = input.files[0];
+        if (!file) return;
+        input.disabled = true;
+        const label = kind === 'products' ? 'mahsulot' : 'ombor mahsuloti';
+        let created = 0;
+        let skipped = 0;
+        try {
+            setSpreadsheetImportStatus(status, 'Excel fayli o‘qilmoqda...', false);
+            const rows = await readSpreadsheetFile(file);
+            let plan;
+            if (kind === 'products') {
+                const existingProducts = await getLocalProductsForImport();
+                plan = makeProductImportPlan(rows, existingProducts);
+            } else {
+                const fallbackBranch = document.querySelector('#warehouse-import-branch').value;
+                plan = makeWarehouseImportPlan(rows, fallbackBranch);
+            }
+
+            if (plan.items.length === 0) {
+                throw new Error(plan.errors[0] || 'Excel faylida import qilinadigan to‘g‘ri qator topilmadi.');
+            }
+            skipped = plan.skipped;
+            const skippedMessage = plan.skipped ? `\nNoto‘g‘ri yoki takroriy qatorlar: ${plan.skipped}.` : '';
+            if (!window.confirm(`${plan.items.length} ta ${label} import qilinadi.${skippedMessage}\nDavom etasizmi?`)) {
+                setSpreadsheetImportStatus(status, 'Import bekor qilindi.', false);
+                return;
+            }
+
+            const importErrors = plan.errors.slice();
+            const apiEndpoint = kind === 'products'
+                ? getAdminLocalBackendUrl('/api/products/import')
+                : getAdminLocalBackendUrl('/api/warehouse/import');
+            for (let index = 0; index < plan.items.length; index += spreadsheetImportBatchSize) {
+                const chunk = plan.items.slice(index, index + spreadsheetImportBatchSize);
+                const result = kind === 'products'
+                    ? await postImportBatch(apiEndpoint, 'products', chunk)
+                    : await importWarehouseBatch(chunk);
+                created += result.created;
+                skipped += result.skipped;
+                if (Array.isArray(result.errors)) importErrors.push(...result.errors);
+                setSpreadsheetImportStatus(status, `Import qilinmoqda: ${created}/${plan.items.length} ta...`, false);
+            }
+
+            if (kind === 'products') {
+                await loadAdminProducts();
+            } else {
+                await loadWarehouseItems();
+            }
+            const errorDetails = importErrors.length ? ` ${importErrors.slice(0, 5).join(' ')}` : '';
+            setSpreadsheetImportStatus(
+                status,
+                `${created} ta ${label} qo‘shildi. ${skipped ? `${skipped} ta qator tashlandi.` : ''}${errorDetails}`,
+                skipped > 0
+            );
+        } catch (error) {
+            console.error('Excel importi bajarilmadi:', error);
+            const partialImport = created > 0 ? `${created} ta ${label} import bo‘ldi. Qolgan qatorlar bajarilmadi. ` : '';
+            setSpreadsheetImportStatus(status, `${partialImport}${error.message || 'Excel faylini import qilib bo‘lmadi.'}`, true);
+        } finally {
+            input.disabled = false;
+            input.value = '';
+        }
+    });
+}
+
+handleSpreadsheetImport('product-excel-file', 'product-import-status', 'products');
+handleSpreadsheetImport('warehouse-excel-file', 'warehouse-import-status', 'warehouse');
 
 function getOrderTimestampValue(timestamp) {
     if (timestamp?.toMillis) return timestamp.toMillis();
@@ -958,10 +1553,19 @@ document.querySelector('#product-editor-form').addEventListener('submit', async 
         price: Number(formData.get('price')),
         unit: String(formData.get('unit') || '').trim(),
         imageUrl: String(formData.get('imageUrl') || '').trim(),
+        videoUrl: String(formData.get('videoUrl') || '').trim(),
+        modelUrl: String(formData.get('modelUrl') || '').trim(),
         badge: String(formData.get('badge') || '').trim(),
         active: form.elements.active.checked,
         order: existingProduct?.order ?? adminProducts.length
     };
+    const imageFile = form.elements.imageFile.files[0];
+    const videoFile = form.elements.videoFile.files[0];
+    const modelFile = form.elements.modelFile.files[0];
+    if (!product.imageUrl && !imageFile) {
+        setProductStatus('Rasm URL manzilini kiriting yoki rasm faylini tanlang.', true);
+        return;
+    }
 
     const endpoint = getAdminLocalBackendUrl(`/api/products/${encodeURIComponent(productId)}`);
     if (!endpoint) {
@@ -973,6 +1577,37 @@ document.querySelector('#product-editor-form').addEventListener('submit', async 
     cancelButton.disabled = true;
     setProductStatus(productEditingId ? 'Mahsulot saqlanmoqda...' : 'Mahsulot qo‘shilmoqda...', false);
     try {
+        if (imageFile) {
+            setProductStatus('Rasm yuklanmoqda...', false);
+            product.imageUrl = await uploadAdminImage(imageFile, 'products');
+            form.elements.imageUrl.value = product.imageUrl;
+        }
+        if (videoFile) {
+            setProductStatus('3D video yuklanmoqda...', false);
+            product.videoUrl = await uploadAdminMedia(videoFile, 'video');
+            form.elements.videoUrl.value = product.videoUrl;
+        }
+        if (modelFile) {
+            setProductStatus('3D model yuklanmoqda...', false);
+            product.modelUrl = await uploadAdminMedia(modelFile, 'model');
+            form.elements.modelUrl.value = product.modelUrl;
+        }
+        const extraImages = [];
+        const extraRows = document.querySelectorAll('#product-extra-images-list .product-extra-image-row');
+        for (const row of extraRows) {
+            const extraFile = row.querySelector('input[type="file"]').files[0];
+            const extraUrlInput = row.querySelector('input[type="text"]');
+            if (extraFile) {
+                setProductStatus('Qo‘shimcha rasm yuklanmoqda...', false);
+                const uploadedUrl = await uploadAdminImage(extraFile, 'products');
+                extraUrlInput.value = uploadedUrl;
+                extraImages.push(uploadedUrl);
+            } else {
+                const extraUrl = extraUrlInput.value.trim();
+                if (extraUrl) extraImages.push(extraUrl);
+            }
+        }
+        product.images = [...new Set(extraImages)];
         const response = await fetch(endpoint, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -997,6 +1632,31 @@ document.querySelector('#product-editor-form').addEventListener('submit', async 
 document.querySelector('#product-cancel-button').addEventListener('click', function () {
     resetProductEditor();
     setProductStatus('', false);
+});
+
+document.querySelector('#product-id-auto-toggle').addEventListener('click', function () {
+    if (productEditingId) return;
+    productIdAuto = !productIdAuto;
+    const input = document.querySelector('#product-editor-form').elements.id;
+    input.readOnly = productIdAuto;
+    if (productIdAuto) input.value = createUniqueProductId();
+    updateProductAutoToggle(this, productIdAuto);
+    saveProductAutoState();
+});
+
+document.querySelector('#product-display-id-auto-toggle').addEventListener('click', function () {
+    productDisplayIdAuto = !productDisplayIdAuto;
+    const input = document.querySelector('#product-editor-form').elements.displayId;
+    input.readOnly = productDisplayIdAuto;
+    if (productDisplayIdAuto) {
+        input.value = String(getNextProductDisplayId(adminProducts, productEditingId));
+    }
+    updateProductAutoToggle(this, productDisplayIdAuto);
+    saveProductAutoState();
+});
+
+document.querySelector('#product-add-extra-image').addEventListener('click', function () {
+    createExtraImageRow();
 });
 
 function renderOrderRows(orders, target, emptyColspan) {
@@ -1128,7 +1788,7 @@ function startAdminRecords(includeCloud = true) {
     unsubscribeAdminRecords.length = 0;
     window.clearInterval(localOrdersTimer);
 
-    if (includeCloud) {
+    if (includeCloud && canOpenAdminSection('orders')) {
         unsubscribeAdminRecords.push(onSnapshot(
             query(collection(db, 'orders'), orderBy('createdAt', 'desc')),
             function (snapshot) {
@@ -1148,11 +1808,16 @@ function startAdminRecords(includeCloud = true) {
         cloudAdminOrders = [];
     }
 
-    loadLocalAdminOrders();
-    localOrdersTimer = window.setInterval(loadLocalAdminOrders, 5000);
-    loadAdminProducts();
+    if (canOpenAdminSection('orders')) {
+        loadLocalAdminOrders();
+        localOrdersTimer = window.setInterval(loadLocalAdminOrders, 5000);
+    } else {
+        localAdminOrders = [];
+        renderAdminOrders();
+    }
+    if (canOpenAdminSection('products')) loadAdminProducts();
 
-    if (includeCloud) {
+    if (includeCloud && canOpenAdminSection('users')) {
         unsubscribeAdminRecords.push(onSnapshot(
             query(collection(db, 'users'), orderBy('createdAt', 'desc')),
             async function (snapshot) {
@@ -1166,6 +1831,11 @@ function startAdminRecords(includeCloud = true) {
                 document.querySelector('#admin-users-list').textContent = 'Foydalanuvchilarni yuklab bo‘lmadi.';
             }
         ));
+    } else if (!canOpenAdminSection('users')) {
+        adminUsers = [];
+        document.querySelector('#admin-user-count').textContent = '—';
+        document.querySelector('#admin-users-list').innerHTML =
+            '<tr><td class="table-empty" colspan="5">Foydalanuvchilar bo‘limi uchun ruxsat yo‘q.</td></tr>';
     } else {
         adminUsers = [];
         document.querySelector('#admin-user-count').textContent = '0';
@@ -1279,8 +1949,36 @@ let adminPromotions = [];
 let promotionInitialSnapshotHandled = false;
 let productEditingId = null;
 let adminProducts = [];
+let productIdAuto = true;
+let productDisplayIdAuto = true;
 let warehouseEditingId = null;
 let warehouseItems = [];
+
+const productAutoStateKey = 'yaxshi-niyat-admin-product-auto-state';
+
+function readProductAutoState() {
+    try {
+        const savedState = JSON.parse(localStorage.getItem(productAutoStateKey) || '{}');
+        return {
+            id: typeof savedState.id === 'boolean' ? savedState.id : true,
+            displayId: typeof savedState.displayId === 'boolean' ? savedState.displayId : true
+        };
+    } catch (error) {
+        console.error('Mahsulot auto holati o‘qilmadi:', error);
+        return { id: true, displayId: true };
+    }
+}
+
+function saveProductAutoState() {
+    try {
+        localStorage.setItem(productAutoStateKey, JSON.stringify({
+            id: productIdAuto,
+            displayId: productDisplayIdAuto
+        }));
+    } catch (error) {
+        console.error('Mahsulot auto holati saqlanmadi:', error);
+    }
+}
 
 function setPromotionStatus(message, isError) {
     const status = document.querySelector('#promotion-editor-status');
@@ -1697,31 +2395,210 @@ async function loadProSettings() {
     }
 }
 
-onAuthStateChanged(auth, function (user) {
-    if (user?.email?.toLowerCase() === adminEmail) {
-        adminUserName.textContent = user.displayName || user.email.split('@')[0];
-        adminUserEmail.textContent = user.email;
-        access.hidden = true;
-        shell.hidden = false;
+async function manageAdminStaff(data) {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Admin hisobiga qayta kiring.');
+
+    const { hostname, protocol } = window.location;
+    const endpoint = protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname)
+        ? `http://${hostname}:3000/api/manage-admin-staff`
+        : '/.netlify/functions/manage-admin-staff';
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${await user.getIdToken()}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    });
+
+    let result;
+    try {
+        result = await response.json();
+    } catch (error) {
+        throw new Error('Backend javobi noto‘g‘ri formatda.');
+    }
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Xodim ruxsatini saqlab bo‘lmadi.');
+    }
+    return result;
+}
+
+function setAdminStaffStatus(message, isError) {
+    adminStaffStatus.textContent = message;
+    adminStaffStatus.classList.toggle('is-error', Boolean(isError));
+}
+
+function resetAdminStaffForm() {
+    adminStaffForm.reset();
+    adminStaffForm.dataset.editingUid = '';
+    adminStaffForm.elements.email.readOnly = false;
+    adminStaffSaveButton.textContent = 'Xodim qo‘shish';
+    adminStaffCancelButton.hidden = true;
+}
+
+function renderAdminStaff(staff) {
+    adminStaffList.replaceChildren();
+    if (staff.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.className = 'table-empty';
+        cell.colSpan = 4;
+        cell.textContent = 'Xodimlar ro‘yxati bo‘sh.';
+        row.appendChild(cell);
+        adminStaffList.appendChild(row);
+        return;
+    }
+
+    staff.forEach(function (member) {
+        const row = document.createElement('tr');
+        const accountCell = document.createElement('td');
+        accountCell.textContent = member.displayName
+            ? `${member.displayName} · ${member.email}`
+            : member.email;
+        const roleCell = document.createElement('td');
+        roleCell.textContent = member.roleName;
+        const permissionsCell = document.createElement('td');
+        permissionsCell.textContent = member.isBoss
+            ? 'Barcha bo‘limlar'
+            : member.sections.map(section => adminSectionLabels[section]).filter(Boolean).join(', ');
+        const actionsCell = document.createElement('td');
+        if (!member.isBoss) {
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.className = 'admin-staff-edit';
+            editButton.textContent = 'Tahrirlash';
+            editButton.addEventListener('click', function () {
+                adminStaffForm.dataset.editingUid = member.uid;
+                adminStaffForm.elements.email.value = member.email;
+                adminStaffForm.elements.email.readOnly = true;
+                adminStaffForm.elements.roleName.value = member.roleName;
+                adminStaffForm.querySelectorAll('input[name="sections"]').forEach(function (checkbox) {
+                    checkbox.checked = member.sections.includes(checkbox.value);
+                });
+                adminStaffSaveButton.textContent = 'Saqlash';
+                adminStaffCancelButton.hidden = false;
+                setAdminStaffStatus('', false);
+                adminStaffForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'admin-staff-remove';
+            removeButton.textContent = 'O‘chirish';
+            removeButton.addEventListener('click', async function () {
+                if (!window.confirm(`${member.email} admin ruxsatini olib tashlaysizmi?`)) return;
+                removeButton.disabled = true;
+                setAdminStaffStatus('Xodim ruxsati olib tashlanmoqda...', false);
+                try {
+                    await manageAdminStaff({ action: 'remove', uid: member.uid });
+                    setAdminStaffStatus('Xodimning admin ruxsati olib tashlandi.', false);
+                    await loadAdminStaff();
+                } catch (error) {
+                    console.error('Xodim ruxsati olib tashlanmadi:', error);
+                    setAdminStaffStatus(error.message || 'Xodim ruxsatini olib tashlab bo‘lmadi.', true);
+                    removeButton.disabled = false;
+                }
+            });
+            actionsCell.append(editButton, removeButton);
+        } else {
+            actionsCell.textContent = 'Asosiy boshliq';
+        }
+        row.append(accountCell, roleCell, permissionsCell, actionsCell);
+        adminStaffList.appendChild(row);
+    });
+}
+
+async function loadAdminStaff() {
+    if (!isAdminBoss) return;
+    adminStaffList.innerHTML = '<tr><td class="table-empty" colspan="4">Xodimlar yuklanmoqda...</td></tr>';
+    try {
+        const result = await manageAdminStaff({ action: 'list' });
+        renderAdminStaff(result.staff);
+    } catch (error) {
+        console.error('Adminlar va xodimlar ro‘yxati yuklanmadi:', error);
+        adminStaffList.innerHTML = '<tr><td class="table-empty" colspan="4">Xodimlar ro‘yxatini yuklab bo‘lmadi.</td></tr>';
+        setAdminStaffStatus(error.message || 'Xodimlar ro‘yxatini yuklab bo‘lmadi.', true);
+    }
+}
+
+adminStaffForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!isAdminBoss) {
+        setAdminStaffStatus('Xodim ruxsatlarini faqat boshliq boshqarishi mumkin.', true);
+        return;
+    }
+
+    const formData = new FormData(adminStaffForm);
+    const sections = Array.from(adminStaffForm.querySelectorAll('input[name="sections"]:checked'))
+        .map(checkbox => checkbox.value);
+    if (sections.length === 0) {
+        setAdminStaffStatus('Kamida bitta bo‘limga ruxsat bering.', true);
+        return;
+    }
+
+    adminStaffSaveButton.disabled = true;
+    adminStaffCancelButton.disabled = true;
+    setAdminStaffStatus('Xodim ruxsati saqlanmoqda...', false);
+    try {
+        await manageAdminStaff({
+            action: 'save',
+            email: String(formData.get('email') || '').trim(),
+            roleName: String(formData.get('roleName') || '').trim(),
+            sections
+        });
+        resetAdminStaffForm();
+        setAdminStaffStatus('Xodim ruxsati saqlandi. O‘zgarishlar kuchga kirishi uchun xodim qayta kirishi kerak.', false);
+        await loadAdminStaff();
+    } catch (error) {
+        console.error('Xodim ruxsati saqlanmadi:', error);
+        setAdminStaffStatus(error.message || 'Xodim ruxsatini saqlab bo‘lmadi.', true);
+    } finally {
+        adminStaffSaveButton.disabled = false;
+        adminStaffCancelButton.disabled = false;
+    }
+});
+
+adminStaffCancelButton.addEventListener('click', function () {
+    resetAdminStaffForm();
+    setAdminStaffStatus('', false);
+});
+
+function activateAdminSession(user, permissions, isBoss, includeCloud) {
+    isAdminBoss = isBoss;
+    currentAdminSections = new Set(permissions);
+    sectionButtons.forEach(function (button) {
+        button.hidden = !canOpenAdminSection(button.dataset.adminSection);
+    });
+    adminStaffPanel.hidden = !isAdminBoss;
+    if (isAdminBoss) loadAdminStaff();
+
+    adminUserName.textContent = user.displayName || user.email?.split('@')[0] || 'Lokal admin';
+    adminUserEmail.textContent = user.email || 'Lokal backend';
+    access.hidden = true;
+    shell.hidden = false;
+    restoreAdminSection();
+
+    if (includeCloud && isAdminBoss) {
         startAdminNotifications();
-        startAdminRecords();
+    } else if (unsubscribeNotifications) {
+        unsubscribeNotifications();
+        unsubscribeNotifications = undefined;
+    }
+    startAdminRecords(includeCloud);
+    if (includeCloud && canOpenAdminSection('ratings')) {
         startAdminRatings();
-        loadWarehouseItems();
-        loadProSettings();
-        startAdminPromotions();
-        return;
+    } else {
+        unsubscribeAdminRatings.forEach(function (unsubscribe) { unsubscribe(); });
+        unsubscribeAdminRatings.length = 0;
     }
+    if (canOpenAdminSection('warehouse')) loadWarehouseItems();
+    if (includeCloud && canOpenAdminSection('pro')) loadProSettings();
+    if (includeCloud && canOpenAdminSection('promotions')) startAdminPromotions();
+}
 
-    if (isLocalAdminHost() && !user) {
-        adminUserName.textContent = 'Lokal admin';
-        adminUserEmail.textContent = 'Lokal backend';
-        access.hidden = true;
-        shell.hidden = false;
-        document.querySelector('#warehouse-list-status').textContent = 'Ombor uchun Firebase admin hisobiga kiring.';
-        startAdminRecords(false);
-        return;
-    }
-
+function denyAdminAccess(error) {
+    if (error) console.error('Admin ruxsatlari tekshirilmadi:', error);
     if (unsubscribeNotifications) {
         unsubscribeNotifications();
         unsubscribeNotifications = undefined;
@@ -1730,14 +2607,51 @@ onAuthStateChanged(auth, function (user) {
     unsubscribeAdminRatings.length = 0;
     unsubscribeAdminRecords.forEach(function (unsubscribe) { unsubscribe(); });
     unsubscribeAdminRecords.length = 0;
+    window.clearInterval(localOrdersTimer);
+    isAdminBoss = false;
+    currentAdminSections = new Set();
+    sectionButtons.forEach(button => { button.hidden = true; });
+    adminStaffPanel.hidden = true;
     shell.hidden = true;
     access.hidden = false;
     access.innerHTML = `
         <div class="admin-access-card">
             <h1>Kirish rad etildi</h1>
-            <p>Bu sahifa faqat admin uchun mavjud.</p>
+            <p>Bu sahifani ochish uchun boshliqdan ruxsat oling.</p>
         </div>
     `;
+}
+
+onAuthStateChanged(auth, async function (user) {
+    activeAdminUser = user;
+    if (user) {
+        try {
+            const token = await user.getIdTokenResult(true);
+            if (activeAdminUser !== user) return;
+            const isBoss = user.email?.toLowerCase() === adminEmail;
+            const permissions = isBoss
+                ? allAdminSectionIds
+                : Array.isArray(token.claims.adminSections)
+                    ? token.claims.adminSections.filter(section =>
+                        Object.prototype.hasOwnProperty.call(adminSectionLabels, section)
+                    )
+                    : [];
+            if (isBoss || permissions.length > 0) {
+                activateAdminSession(user, permissions, isBoss, true);
+                return;
+            }
+        } catch (error) {
+            if (activeAdminUser !== user) return;
+            denyAdminAccess(error);
+            return;
+        }
+    }
+
+    if (isLocalAdminHost() && !user) {
+        activateAdminSession(null, allAdminSectionIds.filter(section => section !== 'system'), false, false);
+        return;
+    }
+    denyAdminAccess();
 });
 
 document.querySelector('#admin-logout').addEventListener('click', function () {

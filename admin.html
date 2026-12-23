@@ -142,6 +142,17 @@
                         <h2 id="products-title"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Mahsulotlar</h2>
                         <p>Mahsulot qo‘shing, tahrirlang yoki o‘chiring</p>
                     </div>
+                    <section class="admin-panel excel-import-panel">
+                        <div>
+                            <h3><i class="fa-solid fa-file-import" aria-hidden="true"></i> Excel orqali mahsulot qo‘shish</h3>
+                            <p>Excel eksportida Kod, Nomi, O‘lchov, Kategoriya va Sotuv narxi ustunlarini tanlang. Rasm bo‘lmasa, keyin tahrirlashda tanlashingiz mumkin.</p>
+                        </div>
+                        <label class="excel-file-picker">
+                            <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel faylini tanlash
+                            <input id="product-excel-file" type="file" accept=".xlsx,.xls,.csv">
+                        </label>
+                        <p class="notification-status excel-import-status" id="product-import-status" role="status" aria-live="polite"></p>
+                    </section>
                     <section class="admin-panel product-admin-panel">
                         <form id="product-editor-form" class="product-editor-form">
                             <div class="product-editor-heading">
@@ -149,13 +160,21 @@
                                 <p>Mahsulot ma’lumotlarini kiriting. Rasm uchun to‘liq URL yoki lokal fayl yo‘lini kiriting.</p>
                             </div>
                             <div class="product-editor-grid">
-                                <label>
+                                <label class="product-auto-label">
                                     Mahsulot ID
-                                    <input type="text" name="id" maxlength="100" required pattern="[a-zA-Z0-9_-]+" placeholder="sement-m400">
+                                    <span class="product-auto-field">
+                                        <input type="text" name="id" maxlength="100" required pattern="[a-zA-Z0-9_-]+" readonly>
+                                        <button type="button" class="product-auto-toggle" id="product-id-auto-toggle" aria-pressed="true">Auto: Yoqilgan</button>
+                                    </span>
+                                    <small class="product-field-hint">Tizimdagi noyob ichki identifikator.</small>
                                 </label>
-                                <label>
+                                <label class="product-auto-label">
                                     Ko‘rinadigan raqam
-                                    <input type="number" name="displayId" min="1" step="1" required>
+                                    <span class="product-auto-field">
+                                        <input type="number" name="displayId" min="1" step="1" required readonly>
+                                        <button type="button" class="product-auto-toggle" id="product-display-id-auto-toggle" aria-pressed="true">Auto: Yoqilgan</button>
+                                    </span>
+                                    <small class="product-field-hint">Saytda ko‘rinadigan mahsulot raqami.</small>
                                 </label>
                                 <label>
                                     Mahsulot nomi
@@ -163,7 +182,9 @@
                                 </label>
                                 <label>
                                     Kategoriya
-                                    <input type="text" name="category" maxlength="100" required>
+                                    <select name="category" required>
+                                        <option value="Umumiy">Umumiy</option>
+                                    </select>
                                 </label>
                                 <label>
                                     Narxi
@@ -171,12 +192,45 @@
                                 </label>
                                 <label>
                                     O‘lchov birligi
-                                    <input type="text" name="unit" maxlength="30" required placeholder="qop, dona, metr">
+                                    <select name="unit" required>
+                                        <option value="">Tanlang</option>
+                                        <option value="dona">Dona</option>
+                                        <option value="metr">Metr</option>
+                                        <option value="kg">Kg</option>
+                                    </select>
                                 </label>
-                                <label class="product-field-wide">
-                                    Rasm manzili
-                                    <input type="text" name="imageUrl" maxlength="2048" required placeholder="./kerakli dokument/rasm.png">
-                                </label>
+                                <div class="product-field-wide product-image-field">
+                                    <span>Rasm manzili</span>
+                                    <span class="image-input-row">
+                                        <input type="text" name="imageUrl" maxlength="2048" aria-label="Mahsulot rasmi URL manzili" placeholder="./kerakli dokument/rasm.png yoki rasm URL">
+                                        <input type="file" name="imageFile" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" aria-label="Mahsulot rasmini tanlash">
+                                    </span>
+                                </div>
+                                <div class="product-field-wide product-extra-images-field">
+                                    <span>Qo‘shimcha rasmlar</span>
+                                    <small class="product-field-hint">Har bir rasm uchun faylni tanlang yoki URL manzilini kiriting.</small>
+                                    <div id="product-extra-images-list" class="product-extra-images-list"></div>
+                                    <button type="button" id="product-add-extra-image" class="product-add-extra-image">
+                                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                        Qo‘shimcha rasm qo‘shish
+                                    </button>
+                                </div>
+                                <div class="product-field-wide product-media-field">
+                                    <label for="product-video-url">3D video</label>
+                                    <small class="product-field-hint">MP4 yoki WEBM video faylini yuklang (100 MB gacha) yoki URL kiriting.</small>
+                                    <span class="image-input-row">
+                                        <input type="text" id="product-video-url" name="videoUrl" maxlength="2048" placeholder="3D video URL manzili">
+                                        <input type="file" name="videoFile" accept=".mp4,.webm,video/mp4,video/webm" aria-label="3D video faylini tanlash">
+                                    </span>
+                                </div>
+                                <div class="product-field-wide product-media-field">
+                                    <label for="product-model-url">Haqiqiy 3D model</label>
+                                    <small class="product-field-hint">GLB faylini yuklang (50 MB gacha) yoki URL kiriting. Mahsulot sahifasida avtomatik aylanadi.</small>
+                                    <span class="image-input-row">
+                                        <input type="text" id="product-model-url" name="modelUrl" maxlength="2048" placeholder="3D model GLB URL manzili">
+                                        <input type="file" name="modelFile" accept=".glb,model/gltf-binary" aria-label="3D model GLB faylini tanlash">
+                                    </span>
+                                </div>
                                 <label>
                                     Yorliq
                                     <input type="text" name="badge" maxlength="80" placeholder="Yangi, Chegirma">
@@ -207,6 +261,29 @@
                         <h2 id="warehouse-title"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Ombor</h2>
                         <p>Har bir filialdagi mahsulot va mavjudlik holatini boshqaring</p>
                     </div>
+                    <section class="admin-panel excel-import-panel">
+                        <div>
+                            <h3><i class="fa-solid fa-file-import" aria-hidden="true"></i> Excel orqali omborga qo‘shish</h3>
+                            <p>Excel faylda Nomi va Sotuv narxi ustunlari bo‘lishi kerak. Filial ustuni bo‘lmasa, quyida tanlangan filialga qo‘shiladi.</p>
+                        </div>
+                        <div class="excel-import-controls">
+                            <label>
+                                Standart filial
+                                <select id="warehouse-import-branch">
+                                    <option value="1-filial">1-filial · Yangi hayot</option>
+                                    <option value="2-filial">2-filial · Samarqand sabxoz</option>
+                                    <option value="3-filial">3-filial · Gaiston</option>
+                                    <option value="4-filial">4-filial · Yuksalish</option>
+                                    <option value="5-filial">5-filial · Axsikent</option>
+                                </select>
+                            </label>
+                            <label class="excel-file-picker">
+                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel faylini tanlash
+                                <input id="warehouse-excel-file" type="file" accept=".xlsx,.xls,.csv">
+                            </label>
+                        </div>
+                        <p class="notification-status excel-import-status" id="warehouse-import-status" role="status" aria-live="polite"></p>
+                    </section>
                     <section class="admin-panel product-admin-panel">
                         <form id="warehouse-editor-form" class="product-editor-form">
                             <div class="product-editor-heading">
@@ -238,12 +315,16 @@
                                         <option value="available">Mavjud</option>
                                         <option value="low">Kam qolgan</option>
                                         <option value="out">Qolmagan</option>
+                                        <option value="frozen">Muzlatilgan</option>
                                     </select>
                                 </label>
-                                <label class="product-field-wide">
-                                    Rasm manzili
-                                    <input type="text" name="imageUrl" maxlength="2048" required placeholder="./kerakli dokument/rasm.png">
-                                </label>
+                                <div class="product-field-wide product-image-field">
+                                    <span>Rasm manzili</span>
+                                    <span class="image-input-row">
+                                        <input type="text" name="imageUrl" maxlength="2048" aria-label="Ombor rasmi URL manzili" placeholder="./kerakli dokument/rasm.png yoki rasm URL">
+                                        <input type="file" name="imageFile" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" aria-label="Ombor mahsuloti rasmini tanlash">
+                                    </span>
+                                </div>
                             </div>
                             <div class="product-editor-actions">
                                 <button type="submit" id="warehouse-save-button" class="product-save-button">Qo‘shish</button>
@@ -280,6 +361,7 @@
                                     <option value="available">Mavjud</option>
                                     <option value="low">Kam qolgan</option>
                                     <option value="out">Qolmagan</option>
+                                    <option value="frozen">Muzlatilgan</option>
                                 </select>
                             </label>
                         </div>
@@ -539,8 +621,44 @@
                         <div class="notification-list" id="notification-list" aria-live="polite"></div>
                     </section>
                     <div class="system-grid">
-                        <article class="admin-panel"><h3><i class="fa-solid fa-user-group" aria-hidden="true"></i> Adminlar va xodimlar</h3><p>Hali sozlanmagan</p></article>
-                        <article class="admin-panel"><h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Rollar va ruxsatlar</h3><p>Hali sozlanmagan</p></article>
+                        <section class="admin-panel admin-staff-panel" id="admin-staff-panel" aria-labelledby="admin-staff-title" hidden>
+                            <h3 id="admin-staff-title"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Adminlar va xodimlar</h3>
+                            <p class="admin-staff-description">Faqat tasdiqlangan Firebase hisobiga ega xodim qo‘shiladi. Ruxsatlar uning keyingi kirishida kuchga kiradi.</p>
+                            <form id="admin-staff-form" class="admin-staff-form">
+                                <label>
+                                    Xodim emaili
+                                    <input type="email" name="email" maxlength="254" autocomplete="off" required>
+                                </label>
+                                <label>
+                                    Status / rol nomi
+                                    <input type="text" name="roleName" maxlength="30" placeholder="Masalan: Omborchi" required>
+                                </label>
+                                <fieldset class="admin-staff-permissions">
+                                    <legend>Ruxsat beriladigan bo‘limlar</legend>
+                                    <label><input type="checkbox" name="sections" value="ratings"> Reyting statistikasi</label>
+                                    <label><input type="checkbox" name="sections" value="orders"> Zakazlar ro‘yxati</label>
+                                    <label><input type="checkbox" name="sections" value="products"> Mahsulotlar</label>
+                                    <label><input type="checkbox" name="sections" value="warehouse"> Ombor</label>
+                                    <label><input type="checkbox" name="sections" value="users"> Foydalanuvchilar</label>
+                                    <label><input type="checkbox" name="sections" value="pro"> Pro sahifa sozlamasi</label>
+                                    <label><input type="checkbox" name="sections" value="promotions"> Reklama</label>
+                                    <label><input type="checkbox" name="sections" value="shorts"> Shorts videolar</label>
+                                    <label><input type="checkbox" name="sections" value="content-manager"> Kontent boshqaruvi</label>
+                                </fieldset>
+                                <div class="admin-staff-actions">
+                                    <button type="submit" id="admin-staff-save">Xodim qo‘shish</button>
+                                    <button type="button" id="admin-staff-cancel" hidden>Bekor qilish</button>
+                                </div>
+                                <p class="notification-status" id="admin-staff-status" role="status" aria-live="polite"></p>
+                            </form>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Hisob</th><th>Status</th><th>Ruxsatlar</th><th>Amal</th></tr></thead>
+                                    <tbody id="admin-staff-list"><tr><td class="table-empty" colspan="4">Xodimlar yuklanmoqda...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </section>
+                        <article class="admin-panel"><h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Rollar va ruxsatlar</h3><p>Xodim qo‘shishda rol nomini belgilang va ruxsat beriladigan bo‘limlarni tanlang. Boshliq barcha bo‘limlarni boshqaradi.</p></article>
                         <article class="admin-panel"><h3><i class="fa-solid fa-sliders" aria-hidden="true"></i> Sozlamalar</h3><p>Hali sozlanmagan</p></article>
                         <article class="admin-panel"><h3><i class="fa-solid fa-palette" aria-hidden="true"></i> Sayt dizayni</h3><p>Hali sozlanmagan</p></article>
                         <article class="admin-panel"><h3><i class="fa-solid fa-address-book" aria-hidden="true"></i> Aloqa ma’lumotlari</h3><p>Hali sozlanmagan</p></article>
@@ -558,6 +676,7 @@
         </div>
     </main>
 
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script type="module" src="./admin.js"></script>
     <script type="module" src="./admin-shorts.js"></script>
     <script type="module" src="./admin-posts.js"></script>

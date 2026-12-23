@@ -1,3 +1,4 @@
+const accountAdminEmail = 'imuhammadali747@gmail.com';
 const accountMenuItems = [
     { label: 'Mening profilim', icon: 'user', highlighted: true },
     { label: 'Buyurtmalarim', icon: 'box' },
@@ -844,14 +845,27 @@ document.addEventListener('DOMContentLoaded', function () {
         button.appendChild(accountStatus);
 
         function updateAccountStatus(user) {
-            accountStatus.textContent = 'Standart';
-            accountStatus.classList.remove('is-pro');
-            button.setAttribute('aria-label', 'Foydalanuvchi menyusini ochish — Standart');
-            if (!user) return;
+            const isBoss = user?.email?.toLowerCase() === accountAdminEmail;
+            accountStatus.textContent = isBoss ? 'Boshliq' : 'Standart';
+            accountStatus.classList.remove('is-pro', 'is-staff');
+            accountStatus.classList.toggle('is-boss', isBoss);
+            button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${isBoss ? 'Boshliq' : 'Standart'}`);
+            if (!user || isBoss) return;
 
-            getFirebaseAuth().then(function ({ db, doc, getDoc }) {
-                return getDoc(doc(db, 'users', user.uid));
-            }).then(function (snapshot) {
+            user.getIdTokenResult().then(async function (token) {
+                if (currentUser !== user) return;
+                const sections = token.claims.adminSections;
+                if (Array.isArray(sections) && sections.length > 0) {
+                    const roleName = typeof token.claims.adminRole === 'string'
+                        ? token.claims.adminRole
+                        : 'Xodim';
+                    accountStatus.textContent = roleName;
+                    accountStatus.classList.add('is-staff');
+                    button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${roleName}`);
+                    return;
+                }
+                const { db, doc, getDoc } = await getFirebaseAuth();
+                const snapshot = await getDoc(doc(db, 'users', user.uid));
                 if (currentUser !== user) return;
                 const pro = snapshot.data()?.pro;
                 const expiresAt = pro?.expiresAt?.toMillis?.();
@@ -869,10 +883,23 @@ document.addEventListener('DOMContentLoaded', function () {
         function updateAccountUI(user) {
             currentUser = user;
             updateCartBadge(user, true);
-            const isAdmin = Boolean(user && user.email?.toLowerCase() === 'imuhammadali747@gmail.com');
-            button.closest('nav')?.classList.toggle('has-admin-account', isAdmin);
-            adminButton.hidden = !isAdmin;
-            adminMenuItem.hidden = !isAdmin;
+            const isBoss = Boolean(user && user.email?.toLowerCase() === accountAdminEmail);
+            const nav = button.closest('nav');
+            nav?.classList.toggle('has-admin-account', isBoss);
+            adminButton.hidden = !isBoss;
+            adminMenuItem.hidden = !isBoss;
+            if (user && !isBoss) {
+                user.getIdTokenResult().then(function (token) {
+                    if (currentUser !== user) return;
+                    const sections = token.claims.adminSections;
+                    const isStaff = Array.isArray(sections) && sections.length > 0;
+                    nav?.classList.toggle('has-admin-account', isStaff);
+                    adminButton.hidden = !isStaff;
+                    adminMenuItem.hidden = !isStaff;
+                }).catch(function (error) {
+                    console.error('Admin menyusi ruxsati yuklanmadi:', error.code || error.message);
+                });
+            }
             const profile = getStoredProfile(user);
             const displayName = profile?.name || user?.displayName || user?.email || user?.phoneNumber || 'Foydalanuvchi';
             const photo = profile?.photo || user?.photoURL || '';

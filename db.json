@@ -1,63 +1,494 @@
 {
   "products": [
     {
-      "id": "sement-m400",
+      "id": "35",
+      "name": "100x0.5 pvx",
+      "category": "Umumiy",
+      "price": 13000,
+      "unit": "dona",
+      "imageUrl": "/uploads/61a0683b-c55e-4f56-90c0-98f2912fe472.jpg",
       "displayId": 1,
-      "name": "Sement M-400",
-      "category": "Qurilish materiallar",
-      "price": 45000,
-      "unit": "qop",
-      "imageUrl": "https://api.cabinet.smart-market.uz/uploads/images/ff808181e54e992006049b1c",
-      "images": [
-        "/kerakli dokument/yasin-sement-old.png",
-        "/kerakli dokument/yasin-sement-orqa.png"
-      ],
-      "description": "Qurilish ishlarida ishlatiladigan sement. Mahsulotning aniq texnik ko‘rsatkichlari qop yorlig‘ida ko‘rsatiladi.",
-      "features": [
-        {
-          "label": "Markasi",
-          "value": "M-400"
-        },
-        {
-          "label": "Qadoq",
-          "value": "50 kg"
-        },
-        {
-          "label": "O‘lchov birligi",
-          "value": "qop"
-        },
-        {
-          "label": "Kategoriya",
-          "value": "Qurilish materiallar"
-        }
-      ]
+      "images": [],
+      "order": 0,
+      "active": true,
+      "createdAt": "2026-12-22T10:10:10.202Z",
+      "updatedAt": "2026-12-22T10:10:10.202Z"
     },
     {
-      "id": "gisht",
+      "id": "7025",
+      "name": "100x0.5 hydro comfort",
+      "category": "Umumiy",
+      "price": 17000,
+      "unit": "dona",
+      "imageUrl": "/uploads/401ba0c4-500a-42b6-b097-9212df0e357a.jpg",
       "displayId": 2,
-      "name": "G'isht",
-      "category": "Devor materiallari",
-      "price": 850,
-      "unit": "dona",
-      "imageUrl": "https://avatars.mds.yandex.net/get-altay/402558/2a00000185e7581ed184885525b75e43e89c/orig"
+      "images": [],
+      "order": 1,
+      "active": true,
+      "createdAt": "2026-12-22T10:12:15.202Z",
+      "updatedAt": "2026-12-22T10:12:15.202Z"
     },
     {
-      "id": "tunka",
+      "id": "29",
+      "name": "0 shina 10x",
+      "category": "Umumiy",
+      "price": 13000,
+      "unit": "dona",
+      "imageUrl": "/uploads/e41c5b60-0389-43fa-9d0c-5d705c737e6c.jpg",
       "displayId": 3,
-      "name": "Tunka",
-      "category": "Tom yopish",
-      "price": 35000,
-      "unit": "metr",
-      "imageUrl": "https://imgp24.ru/i/u_items/thumbs/16504481445321224_384.jpg"
+      "images": [],
+      "order": 2,
+      "active": true,
+      "createdAt": "2026-12-22T10:13:30.980Z",
+      "updatedAt": "2026-12-22T10:13:30.980Z"
     },
     {
-      "id": "boyoq",
-      "displayId": 4,
-      "name": "Bo'yoq Mahsulotlar",
-      "category": "Pardozlash",
-      "price": 85000,
+      "id": "3729",
+      "name": "0 shina 15x",
+      "category": "Umumiy",
+      "price": 18000,
       "unit": "dona",
-      "imageUrl": "https://frankfurt.apollo.olxcdn.com/v1/files/6humw1p7mvdv2-UZ/image"
+      "imageUrl": "/uploads/6e473d38-9a0e-4ead-94e6-f8a806169db3.jpg",
+      "displayId": 4,
+      "images": [],
+      "order": 3,
+      "active": true,
+      "createdAt": "2026-12-22T10:14:35.581Z",
+      "updatedAt": "2026-12-22T10:14:35.581Z"
+    },
+    {
+      "id": "31",
+      "name": "0 shina 3x",
+      "category": "Umumiy",
+      "price": 8000,
+      "unit": "dona",
+      "imageUrl": "/uploads/32f9bdfe-0305-422f-ac66-2fc3e438613d.jpg",
+      "displayId": 5,
+      "images": [],
+      "order": 4,
+      "active": true,
+      "createdAt": "2026-12-22T10:17:56.809Z",
+      "updatedAt": "2026-12-23T04:20:08.633Z"
+    },
+    {
+      "id": "32",
+      "name": "0 shina 5x",
+      "category": "Umumiy",
+      "price": 9000,
+      "unit": "dona",
+      "imageUrl": "/uploads/05f12674-0616-4642-947d-b905af1b4e3b.jpg",
+      "displayId": 6,
+      "images": [],
+      "order": 5,
+      "active": true,
+      "createdAt": "2026-12-22T10:19:08.368Z",
+      "updatedAt": "2026-12-22T10:19:08.368Z"
+    },
+    {
+      "id": "33",
+      "name": "0 shina 7x",
+      "category": "Umumiy",
+      "price": 10000,
+      "unit": "dona",
+      "imageUrl": "/uploads/b61ebc82-8318-4a4d-b87e-1db1963074ad.jpg",
+      "displayId": 7,
+      "images": [],
+      "order": 6,
+      "active": true,
+      "createdAt": "2026-12-22T10:20:10.172Z",
+      "updatedAt": "2026-12-22T10:20:10.172Z"
+    },
+    {
+      "id": "34",
+      "name": "100x0.25 pvx",
+      "category": "Umumiy",
+      "price": 8000,
+      "unit": "dona",
+      "imageUrl": "/uploads/be79ac53-54be-42dc-8dd3-4c77764b26d3.jpg",
+      "displayId": 8,
+      "images": [],
+      "order": 7,
+      "active": true,
+      "createdAt": "2026-12-22T10:21:25.535Z",
+      "updatedAt": "2026-12-22T10:21:25.535Z"
+    },
+    {
+      "id": "53",
+      "name": "a.b kley",
+      "category": "Umumiy",
+      "price": 10000,
+      "unit": "dona",
+      "imageUrl": "/uploads/d7662c40-d48b-493d-84ce-d82d21c61691.jpg",
+      "displayId": 9,
+      "images": [],
+      "order": 8,
+      "active": true,
+      "createdAt": "2026-12-22T10:25:00.167Z",
+      "updatedAt": "2026-12-22T10:25:00.167Z"
+    },
+    {
+      "id": "6990",
+      "name": "abratniy klapn 20 li",
+      "category": "Umumiy",
+      "price": 40000,
+      "unit": "dona",
+      "imageUrl": "/uploads/845cb392-4911-4e06-bd0d-6f76d960d06e.jpg",
+      "displayId": 10,
+      "images": [],
+      "order": 9,
+      "active": true,
+      "createdAt": "2026-12-22T10:27:15.975Z",
+      "updatedAt": "2026-12-22T10:27:15.975Z"
+    },
+    {
+      "id": "6991",
+      "name": "abratniy klapn 32 li",
+      "category": "Umumiy",
+      "price": 50000,
+      "unit": "dona",
+      "imageUrl": "/uploads/91fa52b2-9136-4517-b3de-ee548761967a.jpg",
+      "displayId": 11,
+      "images": [],
+      "order": 10,
+      "active": true,
+      "createdAt": "2026-12-22T10:30:32.977Z",
+      "updatedAt": "2026-12-22T10:30:32.977Z"
+    },
+    {
+      "id": "6869",
+      "name": "abratniy klapn 25 li",
+      "category": "Umumiy",
+      "price": 45000,
+      "unit": "dona",
+      "imageUrl": "/uploads/b3d02961-2c1d-4ba2-a0ed-5e0645dcd9ee.jpg",
+      "displayId": 12,
+      "images": [],
+      "order": 11,
+      "active": true,
+      "createdAt": "2026-12-22T10:32:10.660Z",
+      "updatedAt": "2026-12-22T10:32:10.660Z"
+    },
+    {
+      "id": "58",
+      "name": "abratniy klapn timir 20 li",
+      "category": "Umumiy",
+      "price": 25000,
+      "unit": "dona",
+      "imageUrl": "/uploads/c6f390c2-f665-4e84-b8cd-3a0176e11003.jpg",
+      "displayId": 13,
+      "images": [],
+      "order": 12,
+      "active": true,
+      "createdAt": "2026-12-22T10:39:08.880Z",
+      "updatedAt": "2026-12-22T10:39:08.880Z"
+    },
+    {
+      "id": "59",
+      "name": "abratniy klapn timir 25 li",
+      "category": "Umumiy",
+      "price": 42000,
+      "unit": "dona",
+      "imageUrl": "/uploads/8495d414-d18d-412b-b234-ae600990980c.jpg",
+      "displayId": 14,
+      "images": [],
+      "order": 13,
+      "active": true,
+      "createdAt": "2026-12-22T10:39:49.967Z",
+      "updatedAt": "2026-12-22T10:39:49.967Z"
+    },
+    {
+      "id": "57",
+      "name": "abratniy klapn timir 15 li",
+      "category": "Umumiy",
+      "price": 17000,
+      "unit": "dona",
+      "imageUrl": "/uploads/bfdeff90-3689-4e7e-8edb-96613b6e30ce.jpg",
+      "displayId": 15,
+      "images": [],
+      "order": 14,
+      "active": true,
+      "createdAt": "2026-12-22T10:47:08.453Z",
+      "updatedAt": "2026-12-22T10:47:08.453Z"
+    },
+    {
+      "id": "73",
+      "name": "adaptor atvod tashqi 20 li",
+      "category": "Umumiy",
+      "price": 12000,
+      "unit": "dona",
+      "imageUrl": "/uploads/789de2dd-7015-4195-a881-1ed70d553e23.jpg",
+      "displayId": 16,
+      "images": [],
+      "order": 15,
+      "active": true,
+      "createdAt": "2026-12-22T10:54:00.462Z",
+      "updatedAt": "2026-12-22T11:17:12.686Z"
+    },
+    {
+      "id": "74",
+      "name": "adaptor atvod ichki 20 li",
+      "category": "Umumiy",
+      "price": 12000,
+      "unit": "dona",
+      "imageUrl": "/uploads/47eaa5c9-9e7f-4586-ba9c-fb76884b4140.jpg",
+      "displayId": 17,
+      "images": [],
+      "order": 16,
+      "active": true,
+      "createdAt": "2026-12-22T11:03:45.782Z",
+      "updatedAt": "2026-12-22T11:03:45.782Z"
+    },
+    {
+      "id": "63",
+      "name": "adaptor atvod ichki 32 li",
+      "category": "Umumiy",
+      "price": 13000,
+      "unit": "dona",
+      "imageUrl": "/uploads/50848d64-19da-4bdf-bb76-82bc4de2a4f7.jpg",
+      "displayId": 18,
+      "images": [],
+      "order": 17,
+      "active": true,
+      "createdAt": "2026-12-22T11:07:55.626Z",
+      "updatedAt": "2026-12-22T11:07:55.626Z"
+    },
+    {
+      "id": "62",
+      "name": "adaptor atvod ichki 25 li",
+      "category": "Umumiy",
+      "price": 12000,
+      "unit": "dona",
+      "imageUrl": "/uploads/f6905cda-0a7a-46fe-868f-f77925309775.jpg",
+      "displayId": 19,
+      "images": [],
+      "order": 18,
+      "active": true,
+      "createdAt": "2026-12-22T11:12:56.687Z",
+      "updatedAt": "2026-12-22T11:12:56.687Z"
+    },
+    {
+      "id": "68",
+      "name": "adaptor atvod 32 li",
+      "category": "Umumiy",
+      "price": 20000,
+      "unit": "dona",
+      "imageUrl": "/uploads/dcd5c0dd-5aa8-48c7-b4f8-0399c7a1ee3c.jpg",
+      "displayId": 20,
+      "images": [],
+      "order": 19,
+      "active": true,
+      "createdAt": "2026-12-23T03:55:13.372Z",
+      "updatedAt": "2026-12-23T03:55:13.372Z"
+    },
+    {
+      "id": "67",
+      "name": "adaptor atvod 25 li",
+      "category": "Umumiy",
+      "price": 15000,
+      "unit": "dona",
+      "imageUrl": "/uploads/3ee5ee24-e52c-4d27-9e7b-479beb00c7ed.jpg",
+      "displayId": 21,
+      "images": [],
+      "order": 20,
+      "active": true,
+      "createdAt": "2026-12-23T03:56:03.886Z",
+      "updatedAt": "2026-12-23T03:56:03.886Z"
+    },
+    {
+      "id": "5195",
+      "name": "Adboynik ingco",
+      "category": "Umumiy",
+      "price": 2000000,
+      "unit": "dona",
+      "imageUrl": "/uploads/5b7c422a-3c24-4d74-b624-f6aace21cedd.jpg",
+      "displayId": 22,
+      "images": [],
+      "order": 21,
+      "active": true,
+      "createdAt": "2026-12-23T04:02:59.430Z",
+      "updatedAt": "2026-12-23T04:02:59.430Z"
+    },
+    {
+      "id": "83",
+      "name": "Akfix kley 705 200ml",
+      "category": "Umumiy",
+      "price": 28000,
+      "unit": "dona",
+      "imageUrl": "/uploads/d6cdf315-4378-4922-8623-599435e163d2.jpg",
+      "displayId": 23,
+      "images": [],
+      "order": 22,
+      "active": true,
+      "createdAt": "2026-12-23T04:15:55.613Z",
+      "updatedAt": "2026-12-23T04:15:55.613Z"
+    },
+    {
+      "id": "85",
+      "name": "Akfix kley 705 500ml",
+      "category": "Umumiy",
+      "price": 57000,
+      "unit": "dona",
+      "imageUrl": "/uploads/a79c20a5-221b-4f6b-99df-c6e1d49fc264.jpg",
+      "displayId": 24,
+      "images": [],
+      "order": 23,
+      "active": true,
+      "createdAt": "2026-12-23T04:18:44.363Z",
+      "updatedAt": "2026-12-23T04:20:31.482Z"
+    },
+    {
+      "id": "84",
+      "name": "Akfix kley 705 400ml",
+      "category": "Umumiy",
+      "price": 53000,
+      "unit": "dona",
+      "imageUrl": "/uploads/809177a7-64eb-4c5b-941e-ba7e59c50bf9.jpg",
+      "displayId": 25,
+      "images": [],
+      "order": 24,
+      "active": true,
+      "createdAt": "2026-12-23T04:21:31.680Z",
+      "updatedAt": "2026-12-23T04:21:31.680Z"
+    },
+    {
+      "id": "3710",
+      "name": "Akfix oboy kley",
+      "category": "Umumiy",
+      "price": 35000,
+      "unit": "dona",
+      "imageUrl": "/uploads/c6dfc597-7b06-4d13-8a84-2f5d58c7ab56.jpg",
+      "displayId": 26,
+      "images": [],
+      "order": 25,
+      "active": true,
+      "createdAt": "2026-12-23T04:23:10.368Z",
+      "updatedAt": "2026-12-23T04:23:10.368Z"
+    },
+    {
+      "id": "86",
+      "name": "Akfix pena 805 300gr",
+      "category": "Umumiy",
+      "price": 38000,
+      "unit": "dona",
+      "imageUrl": "/uploads/aec22129-4cfb-4dae-a034-19b0f498f46d.jpg",
+      "displayId": 27,
+      "images": [],
+      "order": 26,
+      "active": true,
+      "createdAt": "2026-12-23T04:24:27.383Z",
+      "updatedAt": "2026-12-23T04:24:27.383Z"
+    },
+    {
+      "id": "88",
+      "name": "Akfix pena 805 750ml",
+      "category": "Umumiy",
+      "price": 57000,
+      "unit": "dona",
+      "imageUrl": "/uploads/f8604245-b726-409a-a979-d02703feda80.jpg",
+      "displayId": 28,
+      "images": [],
+      "order": 27,
+      "active": true,
+      "createdAt": "2026-12-23T04:26:55.465Z",
+      "updatedAt": "2026-12-23T04:26:55.465Z"
+    },
+    {
+      "id": "87",
+      "name": "Akfix pena 805 500gr",
+      "category": "Umumiy",
+      "price": 42000,
+      "unit": "dona",
+      "imageUrl": "/uploads/414d8a40-650a-451d-b54b-b389c2f4f85e.jpg",
+      "displayId": 29,
+      "images": [],
+      "order": 28,
+      "active": true,
+      "createdAt": "2026-12-23T04:30:33.088Z",
+      "updatedAt": "2026-12-23T04:30:33.088Z"
+    },
+    {
+      "id": "89",
+      "name": "Akfix pena 872",
+      "category": "Umumiy",
+      "price": 70000,
+      "unit": "dona",
+      "imageUrl": "/uploads/2955a5f2-9a2a-478b-97ad-54c87e116c98.jpg",
+      "displayId": 30,
+      "images": [],
+      "order": 29,
+      "active": true,
+      "createdAt": "2026-12-23T04:32:33.504Z",
+      "updatedAt": "2026-12-23T04:32:33.504Z"
+    },
+    {
+      "id": "90",
+      "name": "akril ichki 10w D",
+      "category": "Umumiy",
+      "price": 18000,
+      "unit": "dona",
+      "imageUrl": "/uploads/ecb31a3c-6361-4eb3-9f2a-50346d626af2.jpg",
+      "displayId": 31,
+      "images": [],
+      "order": 30,
+      "active": true,
+      "createdAt": "2026-12-23T04:35:40.215Z",
+      "updatedAt": "2026-12-23T04:35:40.215Z"
+    },
+    {
+      "id": "91",
+      "name": "akril ichki 10w T",
+      "category": "Umumiy",
+      "price": 20000,
+      "unit": "dona",
+      "imageUrl": "/uploads/ac31ebf3-0f60-4da8-b510-d173de8a0741.jpg",
+      "displayId": 32,
+      "images": [],
+      "order": 31,
+      "active": true,
+      "createdAt": "2026-12-23T04:37:17.212Z",
+      "updatedAt": "2026-12-23T04:42:33.026Z"
+    },
+    {
+      "id": "93",
+      "name": "akril ichki 18w T",
+      "category": "Umumiy",
+      "price": 25000,
+      "unit": "dona",
+      "imageUrl": "/uploads/200b1951-c624-47ff-b6d6-1d35add0c207.jpg",
+      "displayId": 33,
+      "images": [],
+      "order": 32,
+      "active": true,
+      "createdAt": "2026-12-23T04:40:02.542Z",
+      "updatedAt": "2026-12-23T04:40:02.542Z"
+    },
+    {
+      "id": "94",
+      "name": "akril ichki 24w D",
+      "category": "Umumiy",
+      "price": 32000,
+      "unit": "dona",
+      "imageUrl": "/uploads/fcc43737-6959-49b3-9ae7-1aa680e24219.jpg",
+      "displayId": 34,
+      "images": [],
+      "order": 33,
+      "active": true,
+      "createdAt": "2026-12-23T04:43:28.387Z",
+      "updatedAt": "2026-12-23T04:43:28.387Z"
+    },
+    {
+      "id": "96",
+      "name": "akril ichki 24w T",
+      "category": "Umumiy",
+      "price": 35000,
+      "unit": "dona",
+      "imageUrl": "/uploads/26ca1246-8e43-4385-9521-d75c4ea94381.jpg",
+      "displayId": 35,
+      "images": [],
+      "order": 34,
+      "active": true,
+      "createdAt": "2026-12-23T04:45:09.204Z",
+      "updatedAt": "2026-12-23T04:45:09.204Z"
     }
   ],
   "users": [
@@ -396,7 +827,7 @@
       "totalEstimate": 90000,
       "deadlineRequired": false,
       "deadlineDate": "",
-      "status": "new",
+      "status": "cancelled",
       "source": "local",
       "createdAt": "2026-12-20T02:41:34.188Z"
     },
@@ -417,11 +848,11 @@
       "totalEstimate": 90000,
       "deadlineRequired": false,
       "deadlineDate": "",
-      "status": "new",
+      "status": "cancelled",
       "source": "local",
       "createdAt": "2026-12-20T02:42:01.136Z",
       "scheduledAt": "2028-02-25T00:00:00.000Z",
-      "scheduledAtUpdatedAt": "2026-12-20T03:46:07.111Z"
+      "scheduledAtUpdatedAt": "2026-12-23T03:59:11.363Z"
     },
     {
       "id": "LOCAL-MXV8QIS8",
@@ -440,11 +871,74 @@
       "totalEstimate": 90000,
       "deadlineRequired": false,
       "deadlineDate": "",
-      "status": "scheduled",
+      "status": "cancelled",
       "source": "local",
       "createdAt": "2026-12-20T02:42:33.394Z",
       "scheduledAt": "2026-02-15T00:00:00.000Z",
-      "scheduledAtUpdatedAt": "2026-12-20T03:40:33.398Z"
+      "scheduledAtUpdatedAt": "2026-12-23T03:59:05.301Z"
+    },
+    {
+      "id": "LOCAL-MXYKHFHF",
+      "name": "Muhammad Ali",
+      "phone": "+998987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "35",
+          "name": "100x0.5 pvx",
+          "price": 13000,
+          "unit": "dona",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 13000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "cancelled",
+      "source": "local",
+      "createdAt": "2026-12-22T10:34:43.450Z"
+    },
+    {
+      "id": "LOCAL-MXYKJ9ZU",
+      "name": "Muhammad Ali",
+      "phone": "+998987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "32",
+          "name": "0 shina 5x",
+          "price": 9000,
+          "unit": "dona",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 9000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "cancelled",
+      "source": "local",
+      "createdAt": "2026-12-22T10:36:09.387Z"
+    },
+    {
+      "id": "LOCAL-MXYL46W6",
+      "name": "Muhammad Ali",
+      "phone": "+998987710477",
+      "email": "imuhammadali747@gmail.com",
+      "items": [
+        {
+          "productId": "32",
+          "name": "0 shina 5x",
+          "price": 9000,
+          "unit": "dona",
+          "quantity": 1
+        }
+      ],
+      "totalEstimate": 9000,
+      "deadlineRequired": false,
+      "deadlineDate": "",
+      "status": "cancelled",
+      "source": "local",
+      "createdAt": "2026-12-22T10:52:25.176Z"
     }
   ],
   "productLikes": [
@@ -468,6 +962,17 @@
         "qszS188qXeYcLLZKR0iRYCb7ESv1",
         "xrRUyBfSRhf5SpGaK6Sok9aoPEz1"
       ]
+    },
+    {
+      "productId": "35",
+      "userIds": []
+    },
+    {
+      "productId": "57",
+      "userIds": [
+        "qszS188qXeYcLLZKR0iRYCb7ESv1"
+      ]
     }
-  ]
+  ],
+  "warehouseItems": []
 }

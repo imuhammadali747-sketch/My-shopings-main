@@ -256,8 +256,19 @@ function startShortAdmin() {
     });
 }
 
-onAuthStateChanged(auth, function (user) {
-    if (user?.email?.toLowerCase() === adminEmail) {
+onAuthStateChanged(auth, async function (user) {
+    let canManageShorts = user?.email?.toLowerCase() === adminEmail;
+    if (user && !canManageShorts) {
+        try {
+            const token = await user.getIdTokenResult();
+            canManageShorts = Array.isArray(token.claims.adminSections) &&
+                token.claims.adminSections.includes('shorts');
+        } catch (error) {
+            console.error('Shorts ruxsati tekshirilmadi:', error);
+        }
+    }
+    if (auth.currentUser !== user) return;
+    if (canManageShorts) {
         startShortAdmin();
     } else {
         unsubscribeVideos?.();

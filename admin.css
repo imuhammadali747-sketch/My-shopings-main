@@ -18,7 +18,9 @@ body {
 
 .admin-shell[hidden],
 .admin-access[hidden],
-.admin-view[hidden] {
+.admin-view[hidden],
+.admin-nav button[hidden],
+.admin-staff-panel[hidden] {
     display: none;
 }
 
@@ -915,6 +917,126 @@ th {
     font-size: 12px;
 }
 
+.admin-staff-panel {
+    grid-column: 1 / -1;
+}
+
+.admin-staff-description {
+    margin-bottom: 14px !important;
+}
+
+.admin-staff-form {
+    display: grid;
+    gap: 12px;
+    margin: 14px 0 20px;
+}
+
+.admin-staff-form > label {
+    display: grid;
+    gap: 6px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-staff-form input[type="email"],
+.admin-staff-form input[type="text"] {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.admin-staff-form input[readonly] {
+    color: #64748b;
+    background: #f1f5f9;
+}
+
+.admin-staff-permissions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 9px 14px;
+    margin: 0;
+    padding: 13px;
+    border: 1px solid #d6deea;
+    border-radius: 10px;
+}
+
+.admin-staff-permissions legend {
+    padding: 0 6px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.admin-staff-permissions label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #475569;
+    font-size: 12px;
+}
+
+.admin-staff-permissions input {
+    width: 16px;
+    height: 16px;
+    accent-color: #f97316;
+}
+
+.admin-staff-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-staff-actions button,
+.admin-staff-edit,
+.admin-staff-remove {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid #ea580c;
+    border-radius: 8px;
+    color: #fff;
+    background: #f97316;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-staff-actions button + button,
+.admin-staff-remove {
+    border-color: #cbd5e1;
+    color: #475569;
+    background: #f8fafc;
+}
+
+.admin-staff-remove {
+    margin-left: 6px;
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fef2f2;
+}
+
+.admin-staff-actions button:disabled,
+.admin-staff-edit:disabled,
+.admin-staff-remove:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.admin-staff-panel .table-wrap {
+    margin-top: 12px;
+}
+
+.admin-staff-panel td {
+    overflow-wrap: anywhere;
+}
+
 .notification-center {
     display: grid;
     gap: 20px;
@@ -1373,12 +1495,22 @@ th {
     gap: 14px;
 }
 
-.product-editor-grid label {
+.product-editor-grid label,
+.product-editor-grid .product-image-field,
+.product-editor-grid .product-media-field {
     display: grid;
     gap: 7px;
     color: #46536a;
     font-size: 12px;
     font-weight: 700;
+}
+
+.product-media-field > label {
+    color: inherit;
+}
+
+.product-media-field > .product-field-hint {
+    margin: 0;
 }
 
 .product-editor-grid input,
@@ -1392,8 +1524,184 @@ th {
     font: inherit;
 }
 
+.product-auto-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+
+.product-auto-field input[readonly] {
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.product-auto-toggle {
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid #16a34a;
+    border-radius: 8px;
+    color: #137333;
+    background: #dcfce7;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.product-auto-toggle:not(.is-auto) {
+    border-color: #d6deea;
+    color: #64748b;
+    background: #f8fafc;
+}
+
+.product-auto-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.product-field-hint {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.excel-import-panel {
+    display: grid;
+    gap: 12px;
+}
+
+.excel-import-panel h3 {
+    margin: 0;
+    color: #172033;
+}
+
+.excel-import-panel p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.excel-import-controls {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(240px, auto);
+    align-items: end;
+    gap: 12px;
+}
+
+.excel-import-controls > label:not(.excel-file-picker) {
+    display: grid;
+    gap: 7px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.excel-import-controls select {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.excel-file-picker {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    gap: 9px;
+    width: fit-content;
+    padding: 8px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #334155;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.excel-file-picker input {
+    max-width: 290px;
+    font: inherit;
+}
+
+.excel-import-status {
+    min-height: 18px;
+}
+
+.image-input-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
+    gap: 10px;
+}
+
+.image-input-row input[type="file"] {
+    min-height: 42px;
+    padding: 6px;
+    font-size: 11px;
+}
+
 .product-field-wide {
     grid-column: 1 / -1;
+}
+
+.product-extra-images-field {
+    display: grid;
+    gap: 8px;
+}
+
+.product-extra-images-list {
+    display: grid;
+    gap: 10px;
+}
+
+.product-extra-image-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #d6deea;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.product-extra-image-row input {
+    width: 100%;
+}
+
+.product-extra-image-row input[type="file"] {
+    padding: 7px;
+}
+
+.product-extra-image-remove {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    color: #b42318;
+    background: #fff;
+    cursor: pointer;
+}
+
+.product-add-extra-image {
+    justify-self: start;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #b9c6d8;
+    border-radius: 8px;
+    color: #46536a;
+    background: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .product-editor-grid .product-active-field {
@@ -1626,6 +1934,11 @@ th {
 .warehouse-state.is-out {
     color: #b42318;
     background: #fee2e2;
+}
+
+.warehouse-state.is-frozen {
+    color: #1d4ed8;
+    background: #dbeafe;
 }
 
 .warehouse-empty {
@@ -1927,6 +2240,24 @@ th {
 
     .product-editor-grid {
         grid-template-columns: 1fr;
+    }
+
+    .product-extra-image-row {
+        grid-template-columns: 1fr;
+    }
+
+    .product-extra-image-remove {
+        justify-self: end;
+    }
+
+    .excel-import-controls,
+    .image-input-row {
+        grid-template-columns: 1fr;
+    }
+
+    .excel-file-picker {
+        width: 100%;
+        flex-wrap: wrap;
     }
 
     .warehouse-filters {

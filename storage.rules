@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdminBoss() {
+      return request.auth != null
+        && request.auth.token.email == 'imuhammadali747@gmail.com';
+    }
+
+    function hasAdminSection(section) {
+      return isAdminBoss()
+        || (request.auth != null
+          && request.auth.token.adminSections is list
+          && section in request.auth.token.adminSections);
+    }
+
+    function isAdminImage() {
+      return request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    function isAdminProductMedia() {
+      return isAdminImage()
+        || (request.resource.size <= 100 * 1024 * 1024
+          && request.resource.contentType.matches('video/(mp4|webm)'))
+        || (request.resource.size <= 50 * 1024 * 1024
+          && request.resource.contentType == 'model/gltf-binary');
+    }
+
+    match /admin-uploads/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdminBoss() && isAdminProductMedia();
+      allow delete: if isAdminBoss();
+    }
+
+    match /admin-uploads/{section}/{fileName} {
+      allow read: if true;
+      allow create, update: if (
+        section == 'products'
+        && hasAdminSection('products')
+        && isAdminProductMedia()
+      ) || (
+        section == 'warehouse'
+        && hasAdminSection('warehouse')
+        && isAdminImage()
+      );
+      allow delete: if (section == 'products' && hasAdminSection('products'))
+        || (section == 'warehouse' && hasAdminSection('warehouse'));
+    }
+  }
+}

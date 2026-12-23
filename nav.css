@@ -84,11 +84,18 @@ nav h1 {
     white-space: nowrap;
 }
 
-.user-account-status.is-pro {
+.user-account-status.is-pro,
+.user-account-status.is-boss {
     border-color: #ffd36a;
     color: #3b2400;
     background: linear-gradient(135deg, #ffe99b, #ffad19);
     box-shadow: 0 3px 10px rgba(255, 173, 25, 0.45);
+}
+
+.user-account-status.is-staff {
+    border-color: #7dd3fc;
+    color: #082f49;
+    background: linear-gradient(135deg, #bae6fd, #38bdf8);
 }
 
 .user-account:hover {

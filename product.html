@@ -50,11 +50,14 @@
             <section class="product-detail-gallery" aria-label="Mahsulot rasmlari">
                 <div class="product-detail-main-image">
                     <img id="product-main-image" src="" alt="">
+                    <video id="product-main-video" controls muted loop playsinline preload="metadata" hidden></video>
+                    <model-viewer id="product-main-model" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" shadow-intensity="1" aria-label="Mahsulotning interaktiv 3D modeli" hidden></model-viewer>
                     <button class="product-image-expand" id="product-image-expand" type="button" aria-label="Rasmni kattalashtirish">
                         <i class="fa-solid fa-expand" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div class="product-detail-thumbnails" id="product-thumbnails" aria-label="Qo‘shimcha rasmlar"></div>
+                <div class="product-detail-media-controls" id="product-media-controls" aria-label="Mahsulot media ko‘rinishi" hidden></div>
                 <div class="product-detail-services">
                     <div><i class="fa-solid fa-truck-fast" aria-hidden="true"></i><span>Yetkazib berish<br><small>Buyurtma hajmiga qarab</small></span></div>
                     <div><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Sifat kafolati<br><small>Sertifikat va kafolat</small></span></div>

@@ -13,12 +13,14 @@ const excluded = new Set([
     'node_modules',
     'public',
     'scripts',
+    'tests',
     'test-results'
 ]);
 const excludedFiles = new Set([
     '.env',
     '.env.example',
     'db.json',
+    'Excel-import-sinov-5-mahsulot.xlsx',
     'package.json',
     'package-lock.json',
     'server.js',

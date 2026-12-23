@@ -8,11 +8,24 @@ const TelegramBot = require('node-telegram-bot-api');
 const axios = require('axios');
 const generateProductBack = require('./netlify/functions/_shared/generate-product-back');
 const submitOrderFunction = require('./netlify/functions/submit-order');
+const manageAdminStaffFunction = require('./netlify/functions/manage-admin-staff');
 const clickProStartFunction = require('./netlify/functions/click-pro-start');
 const clickMerchantCallbackFunction = require('./netlify/functions/click-merchant-callback');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const uploadedImagesDirectory = path.join(__dirname, 'uploads');
+const uploadedImageExtensions = {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+    'image/gif': '.gif'
+};
+const uploadedMediaExtensions = {
+    'video/mp4': '.mp4',
+    'video/webm': '.webm',
+    'model/gltf-binary': '.glb'
+};
 
 // Middleware
 app.use(express.json({ limit: '5mb' }));
@@ -74,6 +87,7 @@ async function readDatabase() {
         throw new Error('db.json noto‘g‘ri formatda.');
     }
     if (!Array.isArray(database.products)) database.products = [];
+    if (!Array.isArray(database.warehouseItems)) database.warehouseItems = [];
     return database;
 }
 
@@ -135,10 +149,16 @@ function validateProduct(product, id) {
     if (typeof product.unit !== 'string' || !product.unit.trim() || product.unit.length > 30) return null;
     if (typeof product.imageUrl !== 'string' || !product.imageUrl.trim() || product.imageUrl.length > 2048) return null;
 
-    const optionalStringFields = ['badge', 'visualFrontUrl', 'visualBackUrl'];
+    const optionalStringFields = ['badge', 'visualFrontUrl', 'visualBackUrl', 'videoUrl', 'modelUrl'];
     if (optionalStringFields.some(field =>
         product[field] !== undefined && (typeof product[field] !== 'string' || product[field].length > 2048)
     )) return null;
+    if (product.images !== undefined &&
+        (!Array.isArray(product.images) ||
+            product.images.length > 10 ||
+            product.images.some(image =>
+                typeof image !== 'string' || !image.trim() || image.length > 2048
+            ))) return null;
     if (product.order !== undefined && (!Number.isInteger(product.order) || product.order < 0)) return null;
     if (product.active !== undefined && typeof product.active !== 'boolean') return null;
     if (product.displayId !== undefined &&
@@ -151,12 +171,34 @@ function validateProduct(product, id) {
         price: product.price,
         unit: product.unit.trim(),
         imageUrl: product.imageUrl.trim(),
+        videoUrl: typeof product.videoUrl === 'string' ? product.videoUrl.trim() : '',
+        modelUrl: typeof product.modelUrl === 'string' ? product.modelUrl.trim() : '',
         ...(product.displayId !== undefined ? { displayId: product.displayId } : {}),
         ...(product.badge ? { badge: product.badge.trim() } : {}),
         ...(product.visualFrontUrl ? { visualFrontUrl: product.visualFrontUrl } : {}),
         ...(product.visualBackUrl ? { visualBackUrl: product.visualBackUrl } : {}),
+        ...(product.images !== undefined
+            ? { images: product.images.map(image => image.trim()) }
+            : {}),
         ...(product.order !== undefined ? { order: product.order } : {}),
         ...(product.active !== undefined ? { active: product.active } : {})
+    };
+}
+
+function validateWarehouseItem(item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    if (typeof item.name !== 'string' || !item.name.trim() || item.name.length > 150) return null;
+    if (!['1-filial', '2-filial', '3-filial', '4-filial', '5-filial'].includes(item.branch)) return null;
+    if (typeof item.price !== 'number' || !Number.isFinite(item.price) || item.price < 0) return null;
+    if (!['available', 'low', 'out', 'frozen'].includes(item.status)) return null;
+    if (typeof item.imageUrl !== 'string' || !item.imageUrl.trim() || item.imageUrl.length > 2048) return null;
+
+    return {
+        name: item.name.trim(),
+        branch: item.branch,
+        price: item.price,
+        status: item.status,
+        imageUrl: item.imageUrl.trim()
     };
 }
 
@@ -209,6 +251,256 @@ app.get('/api/products', async (req, res) => {
     } catch (error) {
         console.error('Mahsulotlar backenddan o‘qilmadi:', error);
         res.status(500).json({ success: false, message: 'Mahsulotlar backenddan o‘qilmadi.' });
+    }
+});
+
+app.post('/api/products/import', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Mahsulotlarni faqat lokal serverda import qilish mumkin.' });
+    }
+
+    const products = req.body && req.body.products;
+    if (!Array.isArray(products) || products.length === 0 || products.length > 250) {
+        return res.status(400).json({ success: false, message: 'Bir importda 1–250 ta mahsulot yuboring.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const existingIds = new Set(database.products.filter(Boolean).map(product => product.id));
+        const existingDisplayIds = new Set(database.products
+            .filter(product => product && Number.isInteger(Number(product.displayId)))
+            .map(product => Number(product.displayId)));
+        const errors = [];
+        let created = 0;
+        let skipped = 0;
+
+        products.forEach((source, index) => {
+            const product = source && validateProduct(source, source.id);
+            if (!product) {
+                skipped += 1;
+                errors.push(`Qator ${index + 2}: mahsulot ma’lumoti noto‘g‘ri.`);
+                return;
+            }
+            if (existingIds.has(product.id) || existingDisplayIds.has(product.displayId)) {
+                skipped += 1;
+                errors.push(`Qator ${index + 2}: ID yoki ko‘rinadigan raqam avval ishlatilgan.`);
+                return;
+            }
+
+            const now = new Date().toISOString();
+            database.products.push({
+                ...product,
+                order: database.products.length,
+                createdAt: now,
+                updatedAt: now
+            });
+            existingIds.add(product.id);
+            existingDisplayIds.add(product.displayId);
+            created += 1;
+        });
+
+        if (created > 0) await writeDatabase(database);
+        res.json({ success: true, created, skipped, errors: errors.slice(0, 20) });
+    } catch (error) {
+        console.error('Excel mahsulotlari backendga import qilinmadi:', error);
+        res.status(500).json({ success: false, message: 'Excel mahsulotlarini import qilib bo‘lmadi.' });
+    }
+});
+
+app.get('/api/warehouse', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Ombor ma’lumotlari faqat lokal serverda mavjud.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        res.json({ success: true, items: database.warehouseItems });
+    } catch (error) {
+        console.error('Ombor ma’lumotlari backenddan o‘qilmadi:', error);
+        res.status(500).json({ success: false, message: 'Ombor ma’lumotlari backenddan o‘qilmadi.' });
+    }
+});
+
+app.post('/api/warehouse/import', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Ombor mahsulotlarini faqat lokal serverda import qilish mumkin.' });
+    }
+
+    const items = req.body && req.body.items;
+    if (!Array.isArray(items) || items.length === 0 || items.length > 250) {
+        return res.status(400).json({ success: false, message: 'Bir importda 1–250 ta ombor mahsuloti yuboring.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const errors = [];
+        let created = 0;
+
+        items.forEach((source, index) => {
+            const itemData = validateWarehouseItem(source);
+            if (!itemData) {
+                errors.push(`Qator ${index + 2}: ombor mahsuloti ma’lumoti noto‘g‘ri.`);
+                return;
+            }
+            const now = new Date().toISOString();
+            database.warehouseItems.push({
+                id: randomUUID(),
+                ...itemData,
+                createdAt: now,
+                updatedAt: now
+            });
+            created += 1;
+        });
+
+        if (created > 0) await writeDatabase(database);
+        res.json({
+            success: true,
+            created,
+            skipped: items.length - created,
+            errors: errors.slice(0, 20)
+        });
+    } catch (error) {
+        console.error('Excel ombor mahsulotlari backendga import qilinmadi:', error);
+        res.status(500).json({ success: false, message: 'Excel ombor mahsulotlarini import qilib bo‘lmadi.' });
+    }
+});
+
+app.post('/api/warehouse', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Ombor ma’lumotlarini faqat lokal serverda saqlash mumkin.' });
+    }
+
+    const itemData = validateWarehouseItem(req.body);
+    if (!itemData) {
+        return res.status(400).json({ success: false, message: 'Ombor mahsuloti ma’lumotlari noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const now = new Date().toISOString();
+        const item = {
+            id: randomUUID(),
+            ...itemData,
+            createdAt: now,
+            updatedAt: now
+        };
+        database.warehouseItems.push(item);
+        await writeDatabase(database);
+        res.status(201).json({ success: true, item });
+    } catch (error) {
+        console.error('Ombor mahsuloti backendga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Ombor mahsuloti backendga saqlanmadi.' });
+    }
+});
+
+app.put('/api/warehouse/:itemId', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Ombor ma’lumotlarini faqat lokal serverda saqlash mumkin.' });
+    }
+    if (!/^[a-z0-9][a-z0-9_-]{0,119}$/i.test(req.params.itemId)) {
+        return res.status(400).json({ success: false, message: 'Ombor mahsuloti identifikatori noto‘g‘ri.' });
+    }
+
+    const itemData = validateWarehouseItem(req.body);
+    if (!itemData) {
+        return res.status(400).json({ success: false, message: 'Ombor mahsuloti ma’lumotlari noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const itemIndex = database.warehouseItems.findIndex(item => item && item.id === req.params.itemId);
+        if (itemIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Ombor mahsuloti topilmadi.' });
+        }
+
+        const existingItem = database.warehouseItems[itemIndex];
+        const item = {
+            ...existingItem,
+            ...itemData,
+            updatedAt: new Date().toISOString()
+        };
+        database.warehouseItems[itemIndex] = item;
+        await writeDatabase(database);
+        res.json({ success: true, item });
+    } catch (error) {
+        console.error('Ombor mahsuloti backendga saqlanmadi:', error);
+        res.status(500).json({ success: false, message: 'Ombor mahsuloti backendga saqlanmadi.' });
+    }
+});
+
+app.delete('/api/warehouse/:itemId', async (req, res) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Ombor ma’lumotlarini faqat lokal serverdan o‘chirish mumkin.' });
+    }
+    if (!/^[a-z0-9][a-z0-9_-]{0,119}$/i.test(req.params.itemId)) {
+        return res.status(400).json({ success: false, message: 'Ombor mahsuloti identifikatori noto‘g‘ri.' });
+    }
+
+    try {
+        const database = await readDatabase();
+        const itemIndex = database.warehouseItems.findIndex(item => item && item.id === req.params.itemId);
+        if (itemIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Ombor mahsuloti topilmadi.' });
+        }
+        database.warehouseItems.splice(itemIndex, 1);
+        await writeDatabase(database);
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Ombor mahsuloti backenddan o‘chirilmadi:', error);
+        res.status(500).json({ success: false, message: 'Ombor mahsuloti o‘chirilmadi.' });
+    }
+});
+
+app.post('/api/uploads/images', (req, res, next) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Rasmni faqat lokal serverga yuklash mumkin.' });
+    }
+    const contentType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(uploadedImageExtensions, contentType)) {
+        return res.status(415).json({ success: false, message: 'JPG, PNG, WEBP yoki GIF rasm tanlang.' });
+    }
+    express.raw({ type: Object.keys(uploadedImageExtensions), limit: '5mb' })(req, res, next);
+}, async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        return res.status(400).json({ success: false, message: 'Rasm fayli bo‘sh.' });
+    }
+
+    try {
+        await fs.mkdir(uploadedImagesDirectory, { recursive: true });
+        const extension = uploadedImageExtensions[String(req.get('content-type') || '').split(';')[0].trim().toLowerCase()];
+        const fileName = `${randomUUID()}${extension}`;
+        await fs.writeFile(path.join(uploadedImagesDirectory, fileName), req.body, { flag: 'wx' });
+        res.status(201).json({ success: true, imageUrl: `/uploads/${fileName}` });
+    } catch (error) {
+        console.error('Mahsulot rasmi yuklanmadi:', error);
+        res.status(500).json({ success: false, message: 'Rasmni serverga saqlab bo‘lmadi.' });
+    }
+});
+
+app.post('/api/uploads/media', (req, res, next) => {
+    if (!isLocalRequest(req)) {
+        return res.status(403).json({ success: false, message: '3D mediani faqat lokal serverga yuklash mumkin.' });
+    }
+    const contentType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(uploadedMediaExtensions, contentType)) {
+        return res.status(415).json({ success: false, message: 'MP4, WEBM yoki GLB faylini tanlang.' });
+    }
+    express.raw({ type: Object.keys(uploadedMediaExtensions), limit: '100mb' })(req, res, next);
+}, async (req, res) => {
+    const contentType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const maxSize = contentType === 'model/gltf-binary' ? 50 * 1024 * 1024 : 100 * 1024 * 1024;
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0 || req.body.length > maxSize) {
+        return res.status(400).json({ success: false, message: '3D media fayli bo‘sh yoki ruxsat etilgan hajmdan katta.' });
+    }
+
+    try {
+        await fs.mkdir(uploadedImagesDirectory, { recursive: true });
+        const fileName = `${randomUUID()}${uploadedMediaExtensions[contentType]}`;
+        await fs.writeFile(path.join(uploadedImagesDirectory, fileName), req.body, { flag: 'wx' });
+        res.status(201).json({ success: true, mediaUrl: `/uploads/${fileName}` });
+    } catch (error) {
+        console.error('Mahsulot 3D mediani yuklab bo‘lmadi:', error);
+        res.status(500).json({ success: false, message: '3D mediani serverga saqlab bo‘lmadi.' });
     }
 });
 
@@ -385,6 +677,9 @@ async function forwardNetlifyFunction(handler, req, res) {
 }
 
 app.post('/api/click-pro-start', (req, res) => forwardNetlifyFunction(clickProStartFunction.handler, req, res));
+app.post(['/api/manage-admin-staff', '/.netlify/functions/manage-admin-staff'], (req, res) =>
+    forwardNetlifyFunction(manageAdminStaffFunction.handler, req, res)
+);
 app.post('/.netlify/functions/click-merchant-callback', (req, res) =>
     forwardNetlifyFunction(clickMerchantCallbackFunction.handler, req, res)
 );

@@ -473,9 +473,20 @@ if (section) {
         );
     });
 
-    onAuthStateChanged(auth, function (user) {
+    onAuthStateChanged(auth, async function (user) {
         currentUser = user;
-        if (user?.email?.toLowerCase() !== adminEmail) {
+        let canManagePosts = user?.email?.toLowerCase() === adminEmail;
+        if (user && !canManagePosts) {
+            try {
+                const token = await user.getIdTokenResult();
+                canManagePosts = Array.isArray(token.claims.adminSections) &&
+                    token.claims.adminSections.includes('content-manager');
+            } catch (error) {
+                console.error('Post ruxsati tekshirilmadi:', error);
+            }
+        }
+        if (currentUser !== user) return;
+        if (!canManagePosts) {
             setStatus('Post boshqaruvi uchun admin hisobiga kiring.', true);
             return;
         }
