@@ -5,4 +5,4 @@ node_modules/
 firebase-functions/.env*
 .vercel
 public/
-uploads/
+/uploads/

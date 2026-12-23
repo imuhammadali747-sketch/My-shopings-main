@@ -15,7 +15,8 @@ const excluded = new Set([
     'public',
     'scripts',
     'tests',
-    'test-results'
+    'test-results',
+    'uploads'
 ]);
 const excludedFiles = new Set([
     '.env',
@@ -40,6 +41,4 @@ for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
 }
 
 const packagedUploads = path.join(root, 'deployment-assets', 'uploads');
-if (fs.existsSync(packagedUploads)) {
-    fs.cpSync(packagedUploads, path.join(output, 'uploads'), { recursive: true });
-}
+fs.cpSync(packagedUploads, path.join(output, 'uploads'), { recursive: true });
