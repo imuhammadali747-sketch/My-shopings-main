@@ -17,6 +17,12 @@ test('routes product detail URLs before the homepage fallback', function () {
     assert.equal(config.rewrites[productRouteIndex].destination, '/product.html');
 });
 
+test('uses stable product IDs in product detail links', function () {
+    const storefront = fs.readFileSync(path.join(root, 'storefront.js'), 'utf8');
+
+    assert.match(storefront, /detailLink\.href = getProductDetailUrl\(card\.dataset\.productId\);/);
+});
+
 test('includes product images in the static build', function () {
     execFileSync(process.execPath, [path.join(root, 'scripts', 'build-vercel.js')], {
         cwd: root

@@ -1172,7 +1172,7 @@ function createProductActions(card) {
     if (!document.body.classList.contains('product-detail-body')) {
         const detailLink = document.createElement('a');
         detailLink.className = 'product-detail-link';
-        detailLink.href = getProductDetailUrl(card.dataset.productDisplayId || card.dataset.productId);
+        detailLink.href = getProductDetailUrl(card.dataset.productId);
         detailLink.target = '_blank';
         detailLink.rel = 'noopener noreferrer';
         detailLink.setAttribute('aria-label', 'Mahsulot batafsillarini ko‘rish');

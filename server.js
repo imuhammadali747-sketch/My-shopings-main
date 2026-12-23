@@ -512,10 +512,9 @@ app.get('/api/products/:productId', async (req, res) => {
     try {
         const database = await readDatabase();
         const product = database.products.find(item =>
-            item && (
-                item.id === req.params.productId ||
-                String(item.displayId) === req.params.productId
-            ) && item.active !== false
+            item && item.id === req.params.productId && item.active !== false
+        ) || database.products.find(item =>
+            item && String(item.displayId) === req.params.productId && item.active !== false
         );
         if (!product) {
             return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
