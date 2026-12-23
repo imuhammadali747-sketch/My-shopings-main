@@ -8,6 +8,7 @@ const excluded = new Set([
     '.vercel',
     '.vscode',
     'api',
+    'deployment-assets',
     'firebase-functions',
     'netlify',
     'node_modules',
@@ -36,4 +37,9 @@ for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     const source = path.join(root, entry.name);
     const destination = path.join(output, entry.name);
     fs.cpSync(source, destination, { recursive: true });
+}
+
+const packagedUploads = path.join(root, 'deployment-assets', 'uploads');
+if (fs.existsSync(packagedUploads)) {
+    fs.cpSync(packagedUploads, path.join(output, 'uploads'), { recursive: true });
 }
