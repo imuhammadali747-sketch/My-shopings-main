@@ -1,0 +1,7 @@
+.env
+.env.*
+firebase-functions/.env*
+*.pem
+*.key
+*service-account*.json
+firebase-adminsdk-*.json
