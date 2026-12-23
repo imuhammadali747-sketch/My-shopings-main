@@ -6,6 +6,17 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 
+test('routes product detail URLs before the homepage fallback', function () {
+    const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+    const productRouteIndex = config.rewrites.findIndex(route => route.source === '/product/:productId');
+    const fallbackRouteIndex = config.rewrites.findIndex(route =>
+        route.source === '/(.*)' && route.destination === '/index.html');
+
+    assert.notEqual(productRouteIndex, -1, 'Expected a product detail rewrite');
+    assert.ok(productRouteIndex < fallbackRouteIndex, 'Product rewrite must precede the homepage fallback');
+    assert.equal(config.rewrites[productRouteIndex].destination, '/product.html');
+});
+
 test('includes product images in the static build', function () {
     execFileSync(process.execPath, [path.join(root, 'scripts', 'build-vercel.js')], {
         cwd: root

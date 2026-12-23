@@ -13,6 +13,10 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/product/:productId",
+      "destination": "/product.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
