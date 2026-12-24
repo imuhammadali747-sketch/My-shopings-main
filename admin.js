@@ -531,6 +531,26 @@ async function getAdminApiHeaders(extraHeaders = {}) {
     return headers;
 }
 
+async function encodeAdminImage(file) {
+    const bitmap = await createImageBitmap(file);
+    const maxDimension = 1200;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    let quality = 0.72;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    while (dataUrl.length > 700 * 1024 && quality > 0.4) {
+        quality -= 0.1;
+        dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+    return dataUrl;
+}
+
 async function saveProductToFirestore(product) {
     const reference = doc(db, 'products', product.id);
     const existing = await getDoc(reference);
@@ -555,30 +575,13 @@ async function uploadAdminImage(file, section) {
         throw new Error('Rasm bo‘sh yoki hajmi 5 MB dan katta.');
     }
 
-    if (isLocalAdminPreview()) {
-        const localEndpoint = getAdminLocalBackendUrl('/api/uploads/images');
-        const response = await fetch(localEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': file.type },
-            body: file
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success || !result.imageUrl) {
-            throw new Error(result.message || 'Rasmni yuklab bo‘lmadi.');
-        }
-        return result.imageUrl;
-    }
-
     if (section !== 'products' && section !== 'warehouse') {
         throw new Error('Rasm uchun bo‘lim ruxsati noto‘g‘ri.');
     }
-    if (!canOpenAdminSection(section)) {
+    if (!isLocalAdminPreview() && !canOpenAdminSection(section)) {
         throw new Error('Rasm yuklash uchun tanlangan bo‘lim ruxsati kerak.');
     }
-    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
-    const imageRef = storageRef(storage, `admin-uploads/${section}/${crypto.randomUUID()}-${safeFileName}`);
-    const uploaded = await uploadBytes(imageRef, file, { contentType: file.type });
-    return getDownloadURL(uploaded.ref);
+    return encodeAdminImage(file);
 }
 
 async function uploadAdminMedia(file, type) {
