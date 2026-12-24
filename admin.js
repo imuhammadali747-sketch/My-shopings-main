@@ -531,19 +531,20 @@ async function getAdminApiHeaders(extraHeaders = {}) {
     return headers;
 }
 
-async function saveProductToVercel(product) {
-    const response = await fetch(
-        `https://my-shopings-main.vercel.app/api/products/${encodeURIComponent(product.id)}`,
+async function saveProductToFirestore(product) {
+    const reference = doc(db, 'products', product.id);
+    const existing = await getDoc(reference);
+    const existingData = existing.exists() ? existing.data() : {};
+    await setDoc(
+        reference,
         {
-            method: 'PUT',
-            headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(product)
-        }
+            ...existingData,
+            ...product,
+            createdAt: existingData.createdAt || serverTimestamp(),
+            updatedAt: serverTimestamp()
+        },
+        { merge: true }
     );
-    const result = await response.json();
-    if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Mahsulot Vercel bazasiga saqlanmadi.');
-    }
 }
 
 async function uploadAdminImage(file, section) {
@@ -2329,7 +2330,7 @@ document.querySelector('#product-editor-form').addEventListener('submit', async 
         }
         if (isLocalAdminPreview()) {
             setProductStatus('Mahsulot Vercel bazasiga saqlanmoqda...', false);
-            await saveProductToVercel(product);
+            await saveProductToFirestore(product);
         }
         setProductStatus(productEditingId ? 'Mahsulot saqlandi.' : 'Mahsulot qo‘shildi.', false);
         resetProductEditor();
