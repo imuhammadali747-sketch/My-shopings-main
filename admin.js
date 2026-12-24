@@ -2956,7 +2956,7 @@ async function manageAdminStaff(data) {
     const { hostname, protocol } = window.location;
     const endpoint = protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname)
         ? `http://${hostname}:3000/api/manage-admin-staff`
-        : '/.netlify/functions/manage-admin-staff';
+        : '/api/manage-admin-staff';
     const response = await fetch(endpoint, {
         method: 'POST',
         headers: {

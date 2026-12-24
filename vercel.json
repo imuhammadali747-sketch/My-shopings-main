@@ -5,6 +5,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/api/manage-admin-staff",
+      "destination": "/api/manage-admin-staff.js"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index.js"
     },
