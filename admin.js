@@ -2374,7 +2374,7 @@ function renderOrderRows(orders, target, emptyColspan) {
         if (target.id === 'admin-orders-list') {
             const scheduleControls = createOrderScheduleControls(order);
             row.append(
-                createTableCell(order.id.slice(0, 8)),
+                createTableCell(order.id || '—'),
                 createTableCell(order.name || '—'),
                 createTableCell(order.phone || '—'),
                 createTableCell(itemNames),
@@ -2386,7 +2386,7 @@ function renderOrderRows(orders, target, emptyColspan) {
             );
         } else {
             row.append(
-                createTableCell(order.id.slice(0, 8)),
+                createTableCell(order.id || '—'),
                 createTableCell(order.name || '—'),
                 createTableCell(itemNames),
                 createTableCell(total),
