@@ -1149,90 +1149,6 @@ th {
     overflow-wrap: anywhere;
 }
 
-.notification-center {
-    display: grid;
-    gap: 20px;
-}
-
-.notification-panel-heading,
-.notification-list-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.notification-panel-heading h3,
-.notification-list-heading h4,
-.notification-settings h4 {
-    margin: 0;
-    font-size: 15px;
-}
-
-.notification-panel-heading p {
-    margin: 7px 0 0;
-    color: #78849a;
-    font-size: 13px;
-}
-
-.notification-panel-heading h3 i {
-    margin-right: 7px;
-    color: #e85d04;
-}
-
-.notification-filter {
-    display: grid;
-    gap: 5px;
-    color: #68758a;
-    font-size: 12px;
-}
-
-.notification-filter select {
-    min-height: 36px;
-    padding: 0 9px;
-    border: 1px solid #d6deea;
-    border-radius: 7px;
-    color: #172033;
-    background: #fff;
-    font: inherit;
-}
-
-.notification-settings {
-    display: grid;
-    gap: 14px;
-    padding: 16px;
-    border: 1px solid #e6ebf2;
-    border-radius: 10px;
-    background: #f8f9fc;
-}
-
-.notification-settings-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 18px;
-}
-
-.notification-settings-grid label {
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    color: #46536a;
-    font-size: 13px;
-    line-height: 1.45;
-}
-
-.notification-settings-grid input {
-    flex: 0 0 auto;
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: #e85d04;
-}
-
-.notification-settings-grid label span {
-    color: #8994a8;
-}
-
 .pro-settings-panel {
     display: grid;
     gap: 16px;
@@ -2362,32 +2278,6 @@ th {
     text-align: center;
 }
 
-.notification-save,
-.notification-mark-all,
-.notification-item button {
-    min-height: 36px;
-    padding: 7px 12px;
-    border: 1px solid #d6deea;
-    border-radius: 7px;
-    color: #334155;
-    background: #fff;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.notification-save {
-    justify-self: start;
-    border-color: #e85d04;
-    color: #fff;
-    background: #e85d04;
-}
-
-.notification-save:hover {
-    background: #c94f03;
-}
-
 .notification-status {
     margin: 0;
     color: #78849a;
@@ -2396,84 +2286,6 @@ th {
 
 .notification-status.is-error {
     color: #b42318;
-}
-
-.notification-telegram-note {
-    margin: -8px 0 0;
-    color: #8994a8;
-    font-size: 12px;
-}
-
-.notification-list-heading {
-    align-items: center;
-    padding-top: 4px;
-}
-
-.notification-list {
-    display: grid;
-    gap: 12px;
-}
-
-.notification-item {
-    display: grid;
-    gap: 10px;
-    padding: 16px 18px;
-    border: 1px solid #e8edf5;
-    border-left: 4px solid #cbd5e1;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(23, 32, 51, 0.08);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.notification-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 30px rgba(23, 32, 51, 0.12);
-}
-
-.notification-item.is-unread {
-    border-left-color: #e85d04;
-    background: linear-gradient(135deg, #fffaf5 0%, #fff 78%);
-    box-shadow: 0 8px 24px rgba(232, 93, 4, 0.12);
-}
-
-.notification-item-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.notification-item h5 {
-    margin: 0;
-    color: #172033;
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.notification-item time,
-.notification-item p {
-    color: #78849a;
-    font-size: 12px;
-}
-
-.notification-item p {
-    margin: 0;
-    overflow-wrap: anywhere;
-    line-height: 1.6;
-}
-
-.notification-item button {
-    justify-self: start;
-}
-
-.notification-empty {
-    padding: 24px;
-    border: 1px dashed #d6deea;
-    border-radius: 8px;
-    color: #8994a8;
-    font-size: 13px;
-    text-align: center;
 }
 
 .admin-access {
@@ -2623,19 +2435,6 @@ th {
 
     .panel-grid {
         grid-template-columns: 1fr;
-    }
-
-    .notification-panel-heading {
-        flex-direction: column;
-    }
-
-    .notification-settings-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .notification-list-heading {
-        align-items: flex-start;
-        flex-direction: column;
     }
 
     .pro-plan-editors {

@@ -3166,10 +3166,6 @@ function activateAdminSession(user, permissions, isBoss, includeCloud) {
 function denyAdminAccess(error) {
     if (error) console.error('Admin ruxsatlari tekshirilmadi:', error);
     window.clearInterval(productRequestsTimer);
-    if (unsubscribeNotifications) {
-        unsubscribeNotifications();
-        unsubscribeNotifications = undefined;
-    }
     unsubscribeAdminRatings.forEach(function (unsubscribe) { unsubscribe(); });
     unsubscribeAdminRatings.length = 0;
     unsubscribeAdminRecords.forEach(function (unsubscribe) { unsubscribe(); });
