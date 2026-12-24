@@ -1843,6 +1843,306 @@ th {
     text-align: center;
 }
 
+.product-request-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.product-request-filters button,
+.product-request-actions button {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #334155;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.product-request-filters button[aria-pressed="true"] {
+    border-color: #e85d04;
+    color: #fff;
+    background: #e85d04;
+}
+
+.product-request-list {
+    display: grid;
+    gap: 12px;
+}
+
+.product-request-card {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #e6ebf2;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.product-request-preview {
+    display: grid;
+    overflow: hidden;
+    width: 120px;
+    height: 100px;
+    place-items: center;
+    border-radius: 9px;
+    color: #64748b;
+    background: #f1f5f9;
+    font-size: 12px;
+}
+
+.product-request-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-request-details {
+    min-width: 0;
+}
+
+.product-request-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.product-request-heading h3 {
+    margin: 0;
+    color: #172033;
+    font-size: 16px;
+}
+
+.product-request-state {
+    padding: 4px 9px;
+    border-radius: 999px;
+    color: #8a5700;
+    background: #fff4d6;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.product-request-state.is-accepted {
+    color: #137333;
+    background: #dcfce7;
+}
+
+.product-request-state.is-rejected {
+    color: #b42318;
+    background: #fee4e2;
+}
+
+.product-request-info {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.product-request-edit-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(140px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.product-request-edit-fields label {
+    display: grid;
+    gap: 4px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.product-request-edit-fields input {
+    min-width: 0;
+    width: 100%;
+    height: 38px;
+    padding: 7px 9px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+}
+
+.product-request-edit-fields .product-request-image-editor {
+    grid-column: 1 / -1;
+}
+
+.product-request-image-editor input {
+    height: auto;
+    padding: 7px;
+}
+
+.product-request-requester {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.product-request-info p,
+.product-request-reason {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.product-request-actions {
+    display: grid;
+    justify-items: stretch;
+    gap: 8px;
+}
+
+.product-request-actions .product-request-approve {
+    border-color: #15803d;
+    color: #fff;
+    background: #15803d;
+}
+
+.product-request-actions .product-request-reject {
+    border-color: #b42318;
+    color: #b42318;
+}
+
+.product-request-reject-editor {
+    display: grid;
+    gap: 8px;
+    min-width: 220px;
+}
+
+.product-request-reject-editor[hidden] {
+    display: none;
+}
+
+.product-request-reject-editor textarea {
+    min-height: 76px;
+    padding: 9px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.product-request-reason {
+    grid-column: 2 / -1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #8f1d14;
+    background: #fff3f1;
+}
+
+.product-request-empty {
+    margin: 0;
+    padding: 24px;
+    border: 1px dashed #d6deea;
+    border-radius: 10px;
+    color: #64748b;
+    text-align: center;
+}
+
+.product-category-manager {
+    display: grid;
+    gap: 12px;
+}
+
+.product-category-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.product-category-heading h3,
+.product-category-heading p {
+    margin: 0;
+}
+
+.product-category-heading p {
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.product-category-form {
+    display: flex;
+    gap: 8px;
+}
+
+.product-category-form input {
+    width: 220px;
+    height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.product-category-form button {
+    height: 40px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    background: #15803d;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.product-category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.product-category-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 7px 6px 12px;
+    border: 1px solid #fed7aa;
+    border-radius: 999px;
+    color: #9a3412;
+    background: #fff7ed;
+}
+
+.product-category-chip strong {
+    font-size: 13px;
+}
+
+.product-category-chip button {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: #fb923c;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.product-category-empty {
+    margin: 0;
+    color: #64748b;
+}
+
 .warehouse-filters {
     display: grid;
     grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(180px, 1fr));
@@ -2302,6 +2602,25 @@ th {
 
     .product-admin-card {
         grid-template-columns: 1fr;
+    }
+
+    .product-request-card {
+        grid-template-columns: 1fr;
+    }
+
+    .product-request-preview {
+        width: 100%;
+        height: 180px;
+    }
+
+    .product-request-actions,
+    .product-request-reject-editor {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .product-request-reason {
+        grid-column: auto;
     }
 
     .warehouse-card {

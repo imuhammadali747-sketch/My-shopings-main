@@ -26,13 +26,14 @@ import {
 
 const adminEmail = 'imuhammadali747@gmail.com';
 const allAdminSectionIds = [
-    'dashboard', 'ratings', 'orders', 'products', 'warehouse', 'users',
+    'dashboard', 'ratings', 'orders', 'products', 'product-requests', 'warehouse', 'users',
     'pro', 'promotions', 'shorts', 'content-manager', 'system'
 ];
 const adminSectionLabels = {
     ratings: 'Reyting statistikasi',
     orders: 'Zakazlar ro‘yxati',
     products: 'Mahsulotlar',
+    'product-requests': 'Mahsulot qo‘shish so‘rovlari',
     warehouse: 'Ombor',
     users: 'Foydalanuvchilar',
     pro: 'Pro sahifa sozlamasi',
@@ -72,6 +73,9 @@ const adminStaffList = document.querySelector('#admin-staff-list');
 const adminStaffStatus = document.querySelector('#admin-staff-status');
 const adminStaffSaveButton = document.querySelector('#admin-staff-save');
 const adminStaffCancelButton = document.querySelector('#admin-staff-cancel');
+const productRequestList = document.querySelector('#product-request-list');
+const productRequestListStatus = document.querySelector('#product-request-list-status');
+const productRequestFilters = document.querySelectorAll('[data-product-request-filter]');
 const notificationList = document.querySelector('#notification-list');
 const notificationListStatus = document.querySelector('#notification-list-status');
 const notificationSettingsStatus = document.querySelector('#notification-settings-status');
@@ -95,6 +99,9 @@ let localOrdersTimer;
 let currentAdminSections = new Set();
 let isAdminBoss = false;
 let activeAdminUser = null;
+let productRequests = [];
+let productRequestFilter = 'all';
+let productRequestsTimer;
 
 function canOpenAdminSection(sectionId) {
     return isAdminBoss ||
@@ -506,7 +513,22 @@ function getAdminLocalBackendUrl(path) {
         ['5500', '5501', '5502'].includes(port)) {
         return `http://${hostname}:3000${path}`;
     }
-    return null;
+    return path;
+}
+
+function isLocalAdminPreview() {
+    const { hostname, port, protocol } = window.location;
+    return protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(hostname) &&
+        ['5500', '5501', '5502'].includes(port);
+}
+
+async function getAdminApiHeaders(extraHeaders = {}) {
+    const headers = { ...extraHeaders };
+    if (activeAdminUser) {
+        headers.Authorization = `Bearer ${await activeAdminUser.getIdToken()}`;
+    }
+    return headers;
 }
 
 async function uploadAdminImage(file, section) {
@@ -517,8 +539,8 @@ async function uploadAdminImage(file, section) {
         throw new Error('Rasm bo‘sh yoki hajmi 5 MB dan katta.');
     }
 
-    const localEndpoint = getAdminLocalBackendUrl('/api/uploads/images');
-    if (localEndpoint) {
+    if (isLocalAdminPreview()) {
+        const localEndpoint = getAdminLocalBackendUrl('/api/uploads/images');
         const response = await fetch(localEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': file.type },
@@ -554,8 +576,8 @@ async function uploadAdminMedia(file, type) {
         throw new Error(`${label} fayli bo‘sh yoki hajmi ${isVideo ? '100 MB' : '50 MB'} dan katta.`);
     }
 
-    const localEndpoint = getAdminLocalBackendUrl('/api/uploads/media');
-    if (localEndpoint) {
+    if (isLocalAdminPreview()) {
+        const localEndpoint = getAdminLocalBackendUrl('/api/uploads/media');
         const response = await fetch(localEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': contentType },
@@ -685,8 +707,10 @@ function fillProductEditor(product) {
     form.elements.displayId.value = String(product.displayId || '');
     form.elements.displayId.readOnly = false;
     form.elements.name.value = product.name || '';
+    ensureProductCategoryOption(product.category || '');
     form.elements.category.value = product.category || '';
     form.elements.price.value = String(product.price || '');
+    ensureProductUnitOption(product.unit || '');
     form.elements.unit.value = product.unit || '';
     form.elements.imageUrl.value = product.imageUrl || '';
     form.elements.imageFile.value = '';
@@ -761,7 +785,10 @@ function createProductAdminCard(product) {
         deleteButton.disabled = true;
         setProductStatus('Mahsulot o‘chirilmoqda...', false);
         try {
-            const response = await fetch(endpoint, { method: 'DELETE' });
+            const response = await fetch(endpoint, {
+                method: 'DELETE',
+                headers: await getAdminApiHeaders()
+            });
             const result = await response.json();
             if (!response.ok || !result.success) {
                 throw new Error(result.message || 'Mahsulot o‘chirilmadi.');
@@ -821,6 +848,533 @@ async function loadAdminProducts() {
         setProductStatus('Lokal backend ishga tushganini tekshiring.', true);
     }
 }
+
+let adminCategories = ['Umumiy', 'Santexnika'];
+let adminUnits = ['dona', 'kg', 'metr'];
+
+function ensureProductCategoryOption(category) {
+    const select = document.querySelector('#product-editor-form').elements.category;
+    if (!category) return;
+    if (!Array.from(select.options).some(option => option.value === category)) {
+        select.add(new Option(category, category));
+    }
+}
+
+function updateProductCategorySelect() {
+    const select = document.querySelector('#product-editor-form').elements.category;
+    const selectedCategory = select.value;
+    select.replaceChildren(...adminCategories.map(category =>
+        new Option(category, category)
+    ));
+    if (selectedCategory && adminCategories.includes(selectedCategory)) {
+        select.value = selectedCategory;
+    }
+    if (!select.value && adminCategories.length) {
+        select.value = adminCategories.includes('Umumiy')
+            ? 'Umumiy'
+            : adminCategories[0];
+    }
+}
+
+function ensureProductUnitOption(unit) {
+    const select = document.querySelector('#product-editor-form').elements.unit;
+    if (!unit) return;
+    if (!Array.from(select.options).some(option => option.value === unit)) {
+        select.add(new Option(unit, unit));
+    }
+}
+
+function updateProductUnitSelect() {
+    const select = document.querySelector('#product-editor-form').elements.unit;
+    const selectedUnit = select.value;
+    select.replaceChildren(new Option('Tanlang', ''));
+    adminUnits.forEach(unit => select.add(new Option(unit, unit)));
+    if (selectedUnit && adminUnits.includes(selectedUnit)) {
+        select.value = selectedUnit;
+    }
+}
+
+function renderAdminCategories() {
+    const list = document.querySelector('#product-category-list');
+    list.replaceChildren();
+    if (!adminCategories.length) {
+        const empty = document.createElement('p');
+        empty.className = 'product-category-empty';
+        empty.textContent = 'Kategoriya yo‘q.';
+        list.appendChild(empty);
+        return;
+    }
+    adminCategories.forEach(function (category) {
+        const chip = document.createElement('span');
+        chip.className = 'product-category-chip';
+        const name = document.createElement('strong');
+        name.textContent = category;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `${category} kategoriyasini o‘chirish`);
+        remove.addEventListener('click', function () {
+            deleteAdminCategory(category);
+        });
+        chip.append(name, remove);
+        list.appendChild(chip);
+    });
+}
+
+async function loadAdminCategories() {
+    const endpoint = getAdminLocalBackendUrl('/api/categories');
+    if (!endpoint) return;
+    try {
+        const response = await fetch(endpoint);
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.categories)) {
+            throw new Error(result.message || 'Kategoriyalar yuklanmadi.');
+        }
+        adminCategories = result.categories;
+        updateProductCategorySelect();
+        renderAdminCategories();
+    } catch (error) {
+        console.error('Kategoriyalar yuklanmadi:', error);
+        document.querySelector('#product-category-status').textContent =
+            error.message || 'Kategoriyalar yuklanmadi.';
+    }
+}
+
+async function deleteAdminCategory(category) {
+    if (!window.confirm(`"${category}" kategoriyasini o‘chirasizmi?`)) return;
+    const endpoint = getAdminLocalBackendUrl(
+        `/api/categories/${encodeURIComponent(category)}`
+    );
+    if (!endpoint) return;
+    try {
+        const response = await fetch(endpoint, {
+            method: 'DELETE',
+            headers: await getAdminApiHeaders()
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Kategoriya o‘chirilmadi.');
+        }
+        adminCategories = result.categories;
+        updateProductCategorySelect();
+        renderAdminCategories();
+        document.querySelector('#product-category-status').textContent =
+            'Kategoriya o‘chirildi.';
+    } catch (error) {
+        document.querySelector('#product-category-status').textContent =
+            error.message || 'Kategoriya o‘chirilmadi.';
+    }
+}
+
+document.querySelector('#product-category-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const input = form.elements.category;
+    const name = input.value.trim();
+    if (!name) return;
+    const status = document.querySelector('#product-category-status');
+    const endpoint = getAdminLocalBackendUrl('/api/categories');
+    if (!endpoint) {
+        status.textContent = 'Kategoriya qo‘shish uchun lokal backendni ishga tushiring.';
+        return;
+    }
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ name })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Kategoriya qo‘shilmadi.');
+        }
+        adminCategories = result.categories;
+        updateProductCategorySelect();
+        renderAdminCategories();
+        input.value = '';
+        status.textContent = 'Kategoriya qo‘shildi.';
+    } catch (error) {
+        status.textContent = error.message || 'Kategoriya qo‘shilmadi.';
+    }
+});
+
+function renderAdminUnits() {
+    const list = document.querySelector('#product-unit-list');
+    list.replaceChildren();
+    if (!adminUnits.length) {
+        const empty = document.createElement('p');
+        empty.className = 'product-category-empty';
+        empty.textContent = 'O‘lchov birligi yo‘q.';
+        list.appendChild(empty);
+        return;
+    }
+    adminUnits.forEach(function (unit) {
+        const chip = document.createElement('span');
+        chip.className = 'product-category-chip';
+        const name = document.createElement('strong');
+        name.textContent = unit;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `${unit} o‘lchov birligini o‘chirish`);
+        remove.addEventListener('click', function () {
+            deleteAdminUnit(unit);
+        });
+        chip.append(name, remove);
+        list.appendChild(chip);
+    });
+}
+
+async function loadAdminUnits() {
+    const endpoint = getAdminLocalBackendUrl('/api/units');
+    if (!endpoint) return;
+    try {
+        const response = await fetch(endpoint);
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.units)) {
+            throw new Error(result.message || 'O‘lchov birliklari yuklanmadi.');
+        }
+        adminUnits = result.units;
+        updateProductUnitSelect();
+        renderAdminUnits();
+    } catch (error) {
+        console.error('O‘lchov birliklari yuklanmadi:', error);
+        document.querySelector('#product-unit-status').textContent =
+            error.message || 'O‘lchov birliklari yuklanmadi.';
+    }
+}
+
+async function deleteAdminUnit(unit) {
+    if (!window.confirm(`"${unit}" o‘lchov birligini o‘chirasizmi?`)) return;
+    const endpoint = getAdminLocalBackendUrl(`/api/units/${encodeURIComponent(unit)}`);
+    if (!endpoint) return;
+    try {
+        const response = await fetch(endpoint, {
+            method: 'DELETE',
+            headers: await getAdminApiHeaders()
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'O‘lchov birligi o‘chirilmadi.');
+        }
+        adminUnits = result.units;
+        updateProductUnitSelect();
+        renderAdminUnits();
+        document.querySelector('#product-unit-status').textContent =
+            'O‘lchov birligi o‘chirildi.';
+    } catch (error) {
+        document.querySelector('#product-unit-status').textContent =
+            error.message || 'O‘lchov birligi o‘chirilmadi.';
+    }
+}
+
+document.querySelector('#product-unit-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const input = form.elements.unit;
+    const name = input.value.trim();
+    if (!name) return;
+    const status = document.querySelector('#product-unit-status');
+    const endpoint = getAdminLocalBackendUrl('/api/units');
+    if (!endpoint) {
+        status.textContent = 'O‘lchov birligini qo‘shish uchun lokal backendni ishga tushiring.';
+        return;
+    }
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ name })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'O‘lchov birligi qo‘shilmadi.');
+        }
+        adminUnits = result.units;
+        updateProductUnitSelect();
+        renderAdminUnits();
+        input.value = '';
+        status.textContent = 'O‘lchov birligi qo‘shildi.';
+    } catch (error) {
+        status.textContent = error.message || 'O‘lchov birligi qo‘shilmadi.';
+    }
+});
+
+function formatProductRequestDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat('uz-UZ', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+    }).format(date);
+}
+
+function getProductRequestStatusLabel(status) {
+    if (status === 'accepted') return 'Qabul qilindi';
+    if (status === 'rejected') return 'Rad etildi';
+    return 'Kutilmoqda';
+}
+
+function renderProductRequests() {
+    productRequestList.replaceChildren();
+    const visibleRequests = productRequestFilter === 'all'
+        ? productRequests
+        : productRequests.filter(request => request.status === productRequestFilter);
+    productRequestListStatus.textContent = `${visibleRequests.length} ta so‘rov`;
+
+    if (!visibleRequests.length) {
+        const empty = document.createElement('p');
+        empty.className = 'product-request-empty';
+        empty.textContent = productRequestFilter === 'all'
+            ? 'Hozircha mahsulot qo‘shish so‘rovlari yo‘q.'
+            : 'Bu holatda so‘rov topilmadi.';
+        productRequestList.appendChild(empty);
+        return;
+    }
+
+    visibleRequests.forEach(function (request) {
+        const card = document.createElement('article');
+        card.className = 'product-request-card';
+
+        const preview = document.createElement('div');
+        preview.className = 'product-request-preview';
+        const image = document.createElement('img');
+        image.src = getAdminLocalBackendUrl(request.imageUrl) || request.imageUrl || '';
+        image.alt = `${request.name || 'Mahsulot'} rasmi`;
+        image.loading = 'lazy';
+        image.addEventListener('error', function () {
+            preview.textContent = 'Rasm topilmadi';
+        }, { once: true });
+        preview.appendChild(image);
+
+        const details = document.createElement('div');
+        details.className = 'product-request-details';
+        const heading = document.createElement('div');
+        heading.className = 'product-request-heading';
+        const title = document.createElement('h3');
+        title.textContent = request.name || 'Nomsiz mahsulot';
+        const badge = document.createElement('span');
+        badge.className = `product-request-state is-${request.status || 'pending'}`;
+        badge.textContent = getProductRequestStatusLabel(request.status);
+        heading.append(title, badge);
+
+        const lines = [
+            `Kodi: ${request.code || '—'}`,
+            `Birligi: ${request.unit || '—'} · Kategoriya: ${request.category || '—'}`,
+            `Sotuv narxi: ${new Intl.NumberFormat('uz-UZ').format(Number(request.price) || 0)} so‘m`,
+            `Xodim: ${request.employeeName || 'Telegram xodimi'}`,
+            `Yuborilgan: ${formatProductRequestDate(request.createdAt)}`
+        ];
+        const info = document.createElement('div');
+        info.className = 'product-request-info';
+        let editFields = null;
+        if (request.status === 'pending') {
+            editFields = document.createElement('div');
+            editFields.className = 'product-request-edit-fields';
+            const fieldDefinitions = [
+                ['code', 'Mahsulot kodi', request.code || '', 'text'],
+                ['name', 'Mahsulot nomi', request.name || '', 'text'],
+                ['category', 'Kategoriya', request.category || '', 'text'],
+                ['unit', 'O‘lchov birligi', request.unit || '', 'text'],
+                ['price', 'Sotuv narxi', String(request.price || ''), 'number']
+            ];
+            fieldDefinitions.forEach(function ([fieldName, labelText, value, inputType]) {
+                const label = document.createElement('label');
+                label.textContent = labelText;
+                const input = document.createElement('input');
+                input.type = inputType;
+                input.name = fieldName;
+                input.value = value;
+                input.required = true;
+                input.maxLength = fieldName === 'code' ? 100 : fieldName === 'name' ? 150 : fieldName === 'category' ? 100 : fieldName === 'unit' ? 30 : 0;
+                if (inputType === 'number') {
+                    input.min = '1';
+                    input.step = '1';
+                }
+                label.appendChild(input);
+                editFields.appendChild(label);
+            });
+            const imageLabel = document.createElement('label');
+            imageLabel.className = 'product-request-image-editor';
+            imageLabel.textContent = 'Mahsulot rasmi';
+            const imageInput = document.createElement('input');
+            imageInput.type = 'file';
+            imageInput.name = 'imageFile';
+            imageInput.accept = '.jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif';
+            imageInput.setAttribute('aria-label', 'To‘g‘ri mahsulot rasmini tanlash');
+            imageLabel.appendChild(imageInput);
+            editFields.appendChild(imageLabel);
+            const requester = document.createElement('p');
+            requester.className = 'product-request-requester';
+            requester.textContent = `Xodim: ${request.employeeName || 'Telegram xodimi'} · Yuborilgan: ${formatProductRequestDate(request.createdAt)}`;
+            editFields.appendChild(requester);
+        } else {
+            lines.forEach(function (line) {
+                const paragraph = document.createElement('p');
+                paragraph.textContent = line;
+                info.appendChild(paragraph);
+            });
+        }
+        details.append(heading, editFields || info);
+
+        card.append(preview, details);
+        if (request.status === 'pending') {
+            const actions = document.createElement('div');
+            actions.className = 'product-request-actions';
+            const approveButton = document.createElement('button');
+            approveButton.type = 'button';
+            approveButton.className = 'product-request-approve';
+            approveButton.textContent = 'Qabul qilish';
+            approveButton.addEventListener('click', function () {
+                const edited = {};
+                let invalid = false;
+                editFields.querySelectorAll('input').forEach(function (input) {
+                    if (input.type === 'file') return;
+                    const value = input.value.trim();
+                    if (!value) invalid = true;
+                    edited[input.name] = input.name === 'price' ? Number(value) : value;
+                });
+                if (invalid) {
+                    productRequestListStatus.textContent = 'Tahrirlangan mahsulot maydonlari to‘liq emas.';
+                    return;
+                }
+                const imageInput = editFields.querySelector('input[name="imageFile"]');
+                reviewProductRequest(request, 'approve', card, '', edited, imageInput?.files?.[0] || null);
+            });
+
+            const rejectToggle = document.createElement('button');
+            rejectToggle.type = 'button';
+            rejectToggle.className = 'product-request-reject';
+            rejectToggle.textContent = 'Rad etish';
+
+            const rejectEditor = document.createElement('div');
+            rejectEditor.className = 'product-request-reject-editor';
+            rejectEditor.hidden = true;
+            const reason = document.createElement('textarea');
+            reason.maxLength = 500;
+            reason.required = true;
+            reason.placeholder = 'Rad etish sababini yozing...';
+            reason.setAttribute('aria-label', 'Rad etish sababi');
+            const rejectConfirm = document.createElement('button');
+            rejectConfirm.type = 'button';
+            rejectConfirm.className = 'product-request-reject';
+            rejectConfirm.textContent = 'Sabab bilan rad etish';
+            rejectConfirm.addEventListener('click', function () {
+                reviewProductRequest(request, 'reject', card, reason.value);
+            });
+            rejectToggle.addEventListener('click', function () {
+                rejectEditor.hidden = !rejectEditor.hidden;
+                if (!rejectEditor.hidden) reason.focus();
+            });
+            rejectEditor.append(reason, rejectConfirm);
+            actions.append(approveButton, rejectToggle, rejectEditor);
+            card.appendChild(actions);
+        } else if (request.status === 'rejected' && request.rejectionReason) {
+            const rejection = document.createElement('p');
+            rejection.className = 'product-request-reason';
+            rejection.textContent = `Rad etish sababi: ${request.rejectionReason}`;
+            card.appendChild(rejection);
+        }
+        productRequestList.appendChild(card);
+    });
+}
+
+async function loadProductRequests() {
+    const endpoint = getAdminLocalBackendUrl('/api/admin/product-requests');
+    if (!endpoint) {
+        productRequestListStatus.textContent = 'So‘rovlar hozircha lokal backend orqali ishlaydi.';
+        return;
+    }
+
+    try {
+        const headers = {};
+        if (activeAdminUser) {
+            headers.Authorization = `Bearer ${await activeAdminUser.getIdToken()}`;
+        }
+        const response = await fetch(endpoint, {
+            headers
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.requests)) {
+            throw new Error(result.message || 'Mahsulot so‘rovlari yuklanmadi.');
+        }
+        productRequests = result.requests;
+        renderProductRequests();
+    } catch (error) {
+        console.error('Mahsulot so‘rovlari yuklanmadi:', error);
+        productRequestListStatus.textContent = error.message || 'Mahsulot so‘rovlari yuklanmadi.';
+    }
+}
+
+async function reviewProductRequest(request, action, card, reason = '', edited = null, imageFile = null) {
+    const endpoint = getAdminLocalBackendUrl(
+        `/api/admin/product-requests/${encodeURIComponent(request.id)}/${action}`
+    );
+    if (!endpoint) {
+        productRequestListStatus.textContent = 'So‘rovni boshqarish uchun lokal backend kerak.';
+        return;
+    }
+    if (action === 'reject' && !reason.trim()) {
+        productRequestListStatus.textContent = 'Rad etish sababini kiriting.';
+        return;
+    }
+    if (!activeAdminUser && !getAdminLocalBackendUrl('/api/admin/product-requests')) {
+        productRequestListStatus.textContent = 'Amal bajarish uchun admin hisobiga kiring.';
+        return;
+    }
+
+    card.querySelectorAll('button, textarea').forEach(element => {
+        element.disabled = true;
+    });
+    productRequestListStatus.textContent = action === 'approve'
+        ? 'So‘rov qabul qilinmoqda...'
+        : 'So‘rov rad etilmoqda...';
+    try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (activeAdminUser) {
+            headers.Authorization = `Bearer ${await activeAdminUser.getIdToken()}`;
+        }
+        if (action === 'approve' && imageFile) {
+            productRequestListStatus.textContent = 'To‘g‘ri rasm yuklanmoqda...';
+            const uploadedImageUrl = await uploadAdminImage(imageFile, 'products');
+            edited.imageUrl = uploadedImageUrl;
+        }
+        const body = action === 'reject'
+            ? { reason: reason.trim() }
+            : edited
+                ? { edited }
+                : {};
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'So‘rov holatini o‘zgartirib bo‘lmadi.');
+        }
+        await loadProductRequests();
+        productRequestListStatus.textContent = result.notificationSent
+            ? 'So‘rov saqlandi, xodimga Telegram xabari yuborildi.'
+            : 'So‘rov saqlandi, lekin xodimga Telegram xabari yuborilmadi.';
+    } catch (error) {
+        console.error('Mahsulot so‘rovi ko‘rib chiqilmadi:', error);
+        productRequestListStatus.textContent = error.message || 'So‘rov ko‘rib chiqilmadi.';
+        card.querySelectorAll('button, textarea').forEach(element => {
+            element.disabled = false;
+        });
+    }
+}
+
+productRequestFilters.forEach(function (button) {
+    button.addEventListener('click', function () {
+        productRequestFilter = button.dataset.productRequestFilter;
+        productRequestFilters.forEach(filterButton => {
+            filterButton.setAttribute('aria-pressed', String(filterButton === button));
+        });
+        renderProductRequests();
+    });
+});
 
 const warehouseBranches = {
     '1-filial': '1-filial · Yangi hayot',
@@ -1610,7 +2164,7 @@ document.querySelector('#product-editor-form').addEventListener('submit', async 
         product.images = [...new Set(extraImages)];
         const response = await fetch(endpoint, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(product)
         });
         const result = await response.json();
@@ -2565,6 +3119,7 @@ adminStaffCancelButton.addEventListener('click', function () {
 });
 
 function activateAdminSession(user, permissions, isBoss, includeCloud) {
+    window.clearInterval(productRequestsTimer);
     isAdminBoss = isBoss;
     currentAdminSections = new Set(permissions);
     sectionButtons.forEach(function (button) {
@@ -2586,6 +3141,13 @@ function activateAdminSession(user, permissions, isBoss, includeCloud) {
         unsubscribeNotifications = undefined;
     }
     startAdminRecords(includeCloud);
+    if (canOpenAdminSection('product-requests')) {
+        loadProductRequests();
+        productRequestsTimer = window.setInterval(loadProductRequests, 5000);
+    } else {
+        productRequests = [];
+        productRequestList.replaceChildren();
+    }
     if (includeCloud && canOpenAdminSection('ratings')) {
         startAdminRatings();
     } else {
@@ -2593,12 +3155,17 @@ function activateAdminSession(user, permissions, isBoss, includeCloud) {
         unsubscribeAdminRatings.length = 0;
     }
     if (canOpenAdminSection('warehouse')) loadWarehouseItems();
+    if (canOpenAdminSection('products')) {
+        loadAdminCategories();
+        loadAdminUnits();
+    }
     if (includeCloud && canOpenAdminSection('pro')) loadProSettings();
     if (includeCloud && canOpenAdminSection('promotions')) startAdminPromotions();
 }
 
 function denyAdminAccess(error) {
     if (error) console.error('Admin ruxsatlari tekshirilmadi:', error);
+    window.clearInterval(productRequestsTimer);
     if (unsubscribeNotifications) {
         unsubscribeNotifications();
         unsubscribeNotifications = undefined;

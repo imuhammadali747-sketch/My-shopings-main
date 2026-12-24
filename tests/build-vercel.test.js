@@ -23,6 +23,16 @@ test('uses stable product IDs in product detail links', function () {
     assert.match(storefront, /detailLink\.href = getProductDetailUrl\(card\.dataset\.productId\);/);
 });
 
+test('includes category and unit filters below the product search', function () {
+    const catalog = fs.readFileSync(path.join(root, 'Mahsulotlar', 'mahsulotlar.html'), 'utf8');
+
+    assert.match(catalog, /id="product-filter-toggle"/);
+    assert.match(catalog, /id="product-category-filter"/);
+    assert.match(catalog, /id="product-unit-filter"/);
+    assert.match(catalog, /id="product-active-filters"/);
+    assert.match(catalog, /api\/units/);
+});
+
 test('includes product images in the static build', function () {
     execFileSync(process.execPath, [path.join(root, 'scripts', 'build-vercel.js')], {
         cwd: root

@@ -21,6 +21,7 @@
                 <button type="button" data-admin-section="ratings" data-admin-icon="fa-star"> <i class="fa-solid fa-star" aria-hidden="true"></i>Reyting statistikasi</button>
                 <button type="button" data-admin-section="orders" data-admin-icon="fa-box"> <i class="fa-solid fa-box" aria-hidden="true"></i>Zakazlar ro‘yxati</button>
                 <button type="button" data-admin-section="products" data-admin-icon="fa-box-open"> <i class="fa-solid fa-box-open" aria-hidden="true"></i>Mahsulotlar</button>
+                <button type="button" data-admin-section="product-requests" data-admin-icon="fa-inbox"> <i class="fa-solid fa-inbox" aria-hidden="true"></i>Mahsulot qo‘shish so‘rovlari</button>
                 <button type="button" data-admin-section="warehouse" data-admin-icon="fa-warehouse"> <i class="fa-solid fa-warehouse" aria-hidden="true"></i>Ombor</button>
                 <button type="button" data-admin-section="users" data-admin-icon="fa-users"> <i class="fa-solid fa-users" aria-hidden="true"></i>Foydalanuvchilar</button>
                 <button type="button" data-admin-section="pro" data-admin-icon="fa-crown"> <i class="fa-solid fa-crown" aria-hidden="true"></i>Pro sahifa sozlamasi</button>
@@ -184,6 +185,7 @@
                                     Kategoriya
                                     <select name="category" required>
                                         <option value="Umumiy">Umumiy</option>
+                                        <option value="Santexnika">Santexnika</option>
                                     </select>
                                 </label>
                                 <label>
@@ -194,9 +196,6 @@
                                     O‘lchov birligi
                                     <select name="unit" required>
                                         <option value="">Tanlang</option>
-                                        <option value="dona">Dona</option>
-                                        <option value="metr">Metr</option>
-                                        <option value="kg">Kg</option>
                                     </select>
                                 </label>
                                 <div class="product-field-wide product-image-field">
@@ -247,12 +246,57 @@
                             <p class="notification-status" id="product-editor-status" role="status" aria-live="polite"></p>
                         </form>
                     </section>
+                    <section class="admin-panel product-category-manager">
+                        <div class="product-category-heading">
+                            <div>
+                                <h3><i class="fa-solid fa-tags" aria-hidden="true"></i> Mahsulot kategoriyalari</h3>
+                                <p>Saytdagi filtrda ko‘rinadigan kategoriyalarni qo‘shing yoki o‘chiring.</p>
+                            </div>
+                            <form id="product-category-form" class="product-category-form">
+                                <input type="text" name="category" maxlength="100" placeholder="Masalan: Santexnika" required>
+                                <button type="submit">Kategoriya qo‘shish</button>
+                            </form>
+                        </div>
+                        <p class="notification-status" id="product-category-status" role="status" aria-live="polite"></p>
+                        <div class="product-category-list" id="product-category-list"></div>
+                    </section>
+                    <section class="admin-panel product-category-manager">
+                        <div class="product-category-heading">
+                            <div>
+                                <h3><i class="fa-solid fa-ruler-combined" aria-hidden="true"></i> O‘lchov birliklari</h3>
+                                <p>Mahsulot qo‘shishda va filtrda ko‘rinadigan birliklarni boshqaring.</p>
+                            </div>
+                            <form id="product-unit-form" class="product-category-form">
+                                <input type="text" name="unit" maxlength="30" placeholder="Masalan: litr" required>
+                                <button type="submit">Birlik qo‘shish</button>
+                            </form>
+                        </div>
+                        <p class="notification-status" id="product-unit-status" role="status" aria-live="polite"></p>
+                        <div class="product-category-list" id="product-unit-list"></div>
+                    </section>
                     <section class="admin-panel">
                         <div class="product-list-heading">
                             <h3><i class="fa-solid fa-list" aria-hidden="true"></i> Mahsulotlar ro‘yxati</h3>
                             <p id="product-list-status">Mahsulotlar yuklanmoqda...</p>
                         </div>
                         <div class="product-admin-list" id="product-admin-list"></div>
+                    </section>
+                </section>
+
+                <section class="admin-view" id="product-requests" aria-labelledby="product-requests-title" hidden>
+                    <div class="section-heading">
+                        <h2 id="product-requests-title"><i class="fa-solid fa-inbox" aria-hidden="true"></i> Mahsulot qo‘shish so‘rovlari</h2>
+                        <p>Telegramdan yuborilgan mahsulotlarni tekshirib, qabul qiling yoki rad eting</p>
+                    </div>
+                    <section class="admin-panel">
+                        <div class="product-request-filters" role="group" aria-label="So‘rov holati bo‘yicha filtrlash">
+                            <button type="button" data-product-request-filter="all" aria-pressed="true">Barchasi</button>
+                            <button type="button" data-product-request-filter="pending" aria-pressed="false">Kutilmoqda</button>
+                            <button type="button" data-product-request-filter="accepted" aria-pressed="false">Qabul qilingan</button>
+                            <button type="button" data-product-request-filter="rejected" aria-pressed="false">Rad etilgan</button>
+                        </div>
+                        <p class="notification-status" id="product-request-list-status" role="status" aria-live="polite">So‘rovlar yuklanmoqda...</p>
+                        <div class="product-request-list" id="product-request-list" aria-live="polite"></div>
                     </section>
                 </section>
 
@@ -638,6 +682,7 @@
                                     <label><input type="checkbox" name="sections" value="ratings"> Reyting statistikasi</label>
                                     <label><input type="checkbox" name="sections" value="orders"> Zakazlar ro‘yxati</label>
                                     <label><input type="checkbox" name="sections" value="products"> Mahsulotlar</label>
+                                    <label><input type="checkbox" name="sections" value="product-requests"> Mahsulot qo‘shish so‘rovlari</label>
                                     <label><input type="checkbox" name="sections" value="warehouse"> Ombor</label>
                                     <label><input type="checkbox" name="sections" value="users"> Foydalanuvchilar</label>
                                     <label><input type="checkbox" name="sections" value="pro"> Pro sahifa sozlamasi</label>

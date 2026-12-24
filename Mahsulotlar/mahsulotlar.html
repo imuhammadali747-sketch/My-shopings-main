@@ -159,7 +159,25 @@
         <div class="search-box">
             <span class="search-icon">🔎</span>
             <input type="text" id="productSearch" placeholder="Mahsulot qidiring...">
+            <button class="product-filter-toggle" id="product-filter-toggle" type="button" aria-expanded="false" aria-controls="product-filter-panel">
+                Filtrlar <span id="product-filter-count" hidden>0</span>
+            </button>
+            <div class="product-filter-panel" id="product-filter-panel" hidden>
+                <label>
+                    Kategoriya
+                    <select id="product-category-filter">
+                        <option value="">Barcha kategoriyalar</option>
+                    </select>
+                </label>
+                <label>
+                    O‘lchov birligi
+                    <select id="product-unit-filter">
+                        <option value="">Barcha birliklar</option>
+                    </select>
+                </label>
+            </div>
         </div>
+        <div class="product-active-filters" id="product-active-filters" aria-label="Tanlangan filtrlar"></div>
         <p class="search-results-title" id="search-results-title" aria-live="polite"></p>
 
         <div class="product-grid">
@@ -177,6 +195,7 @@
             card.dataset.productDisplayId = String(product.displayId || product.id);
             card.dataset.productPrice = String(product.price);
             card.dataset.productUnit = product.unit || 'dona';
+            card.dataset.productCategory = product.category || 'Umumiy';
             if (product.visualFrontUrl) card.dataset.visualFront = product.visualFrontUrl;
             if (product.visualBackUrl) card.dataset.visualBack = product.visualBackUrl;
 
@@ -246,6 +265,12 @@
 
             const searchInput = document.getElementById('productSearch');
             const cards = Array.from(document.querySelectorAll('.product-card'));
+            const filterToggle = document.getElementById('product-filter-toggle');
+            const filterPanel = document.getElementById('product-filter-panel');
+            const filterCount = document.getElementById('product-filter-count');
+            const categoryFilter = document.getElementById('product-category-filter');
+            const unitFilter = document.getElementById('product-unit-filter');
+            const activeFilters = document.getElementById('product-active-filters');
 
             if (!searchInput) return;
             const section = searchInput.closest('.products');
@@ -271,21 +296,130 @@
             noResults.textContent = 'Hech qanday mahsulot topilmadi.';
             section.appendChild(noResults);
 
-            searchInput.addEventListener('input', function () {
-                const query = normalizeText(this.value.trim());
+            let categories = [...new Set(cards.map(card =>
+                card.dataset.productCategory || 'Umumiy'
+            ))].filter(Boolean);
+            try {
+                const { hostname, port, protocol } = window.location;
+                const isLocalPreview = protocol === 'http:' &&
+                    ['localhost', '127.0.0.1'].includes(hostname) &&
+                    ['5500', '5501', '5502'].includes(port);
+                const apiBase = isLocalPreview ? `http://${hostname}:3000` : '';
+                const categoryResponse = await fetch(`${apiBase}/api/categories`);
+                if (categoryResponse.ok) {
+                    const categoryResult = await categoryResponse.json();
+                    if (Array.isArray(categoryResult.categories)) {
+                        categories = categoryResult.categories
+                            .map(category => String(category).trim())
+                            .filter(Boolean);
+                    }
+                }
+            } catch (error) {
+                console.warn('Kategoriya ro‘yxatini backenddan olib bo‘lmadi:', error);
+            }
+            categories = [...new Set(categories)]
+                .sort((left, right) => left.localeCompare(right, 'uz'));
+            let units = [...new Set(cards.map(card =>
+                card.dataset.productUnit || 'dona'
+            ))].filter(Boolean);
+            try {
+                const { hostname, port, protocol } = window.location;
+                const isLocalPreview = protocol === 'http:' &&
+                    ['localhost', '127.0.0.1'].includes(hostname) &&
+                    ['5500', '5501', '5502'].includes(port);
+                const apiBase = isLocalPreview ? `http://${hostname}:3000` : '';
+                const unitResponse = await fetch(`${apiBase}/api/units`);
+                if (unitResponse.ok) {
+                    const unitResult = await unitResponse.json();
+                    if (Array.isArray(unitResult.units)) {
+                        units = unitResult.units
+                            .map(unit => String(unit).trim())
+                            .filter(Boolean);
+                    }
+                }
+            } catch (error) {
+                console.warn('O‘lchov birligi ro‘yxatini backenddan olib bo‘lmadi:', error);
+            }
+            units = [...new Set(units)]
+                .sort((left, right) => left.localeCompare(right, 'uz'));
+
+            categories.forEach(function (category) {
+                categoryFilter.add(new Option(category, category));
+            });
+            units.forEach(function (unit) {
+                unitFilter.add(new Option(unit, unit));
+            });
+
+            function getSelectedFilterCount() {
+                return Number(Boolean(categoryFilter.value)) + Number(Boolean(unitFilter.value));
+            }
+
+            function createActiveFilterChip(type, value) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'product-active-filter';
+                const label = document.createElement('span');
+                label.textContent = type === 'category'
+                    ? `Kategoriya: ${value}`
+                    : `Birlik: ${value}`;
+                const close = document.createElement('span');
+                close.className = 'product-active-filter-close';
+                close.setAttribute('aria-hidden', 'true');
+                close.textContent = '×';
+                chip.append(label, close);
+                chip.setAttribute('aria-label', `${label.textContent} filtrini olib tashlash`);
+                chip.addEventListener('click', function () {
+                    if (type === 'category') categoryFilter.value = '';
+                    else unitFilter.value = '';
+                    applyProductFilters();
+                });
+                activeFilters.appendChild(chip);
+            }
+
+            function applyProductFilters() {
+                const query = normalizeText(searchInput.value.trim());
                 let visibleCount = 0;
 
                 cards.forEach(function (card) {
                     const text = normalizeText(card.textContent);
-                    const isMatch = text.includes(query);
+                    const categoryMatch = !categoryFilter.value ||
+                        card.dataset.productCategory === categoryFilter.value;
+                    const unitMatch = !unitFilter.value ||
+                        card.dataset.productUnit?.toLowerCase() === unitFilter.value.toLowerCase();
+                    const isMatch = text.includes(query) && categoryMatch && unitMatch;
                     card.style.display = isMatch ? '' : 'none';
                     if (isMatch) visibleCount++;
                 });
 
-                section.classList.toggle('has-search-results', query.length > 0);
-                resultsTitle.textContent = query ? `Qidiruv natijalari: ${visibleCount} ta mahsulot` : '';
+                const selectedCount = getSelectedFilterCount();
+                filterCount.hidden = selectedCount === 0;
+                filterCount.textContent = String(selectedCount);
+                activeFilters.replaceChildren();
+                if (categoryFilter.value) createActiveFilterChip('category', categoryFilter.value);
+                if (unitFilter.value) createActiveFilterChip('unit', unitFilter.value);
+
+                const hasActiveSearch = query.length > 0 || selectedCount > 0;
+                section.classList.toggle('has-search-results', hasActiveSearch);
+                resultsTitle.textContent = hasActiveSearch
+                    ? `Qidiruv natijalari: ${visibleCount} ta mahsulot`
+                    : '';
                 noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+            }
+
+            filterToggle.addEventListener('click', function () {
+                const willOpen = filterPanel.hidden;
+                filterPanel.hidden = !willOpen;
+                filterToggle.setAttribute('aria-expanded', String(willOpen));
             });
+            document.addEventListener('click', function (event) {
+                if (filterPanel.hidden) return;
+                if (filterPanel.contains(event.target) || filterToggle.contains(event.target)) return;
+                filterPanel.hidden = true;
+                filterToggle.setAttribute('aria-expanded', 'false');
+            });
+            categoryFilter.addEventListener('change', applyProductFilters);
+            unitFilter.addEventListener('change', applyProductFilters);
+            searchInput.addEventListener('input', applyProductFilters);
 
             const initialQuery = new URLSearchParams(window.location.search).get('q');
             if (initialQuery) {

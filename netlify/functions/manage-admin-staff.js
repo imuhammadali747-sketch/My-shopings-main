@@ -5,6 +5,7 @@ const ADMIN_SECTIONS = new Set([
     'ratings',
     'orders',
     'products',
+    'product-requests',
     'warehouse',
     'users',
     'pro',

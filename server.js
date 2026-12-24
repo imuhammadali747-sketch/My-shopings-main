@@ -11,10 +11,20 @@ const submitOrderFunction = require('./netlify/functions/submit-order');
 const manageAdminStaffFunction = require('./netlify/functions/manage-admin-staff');
 const clickProStartFunction = require('./netlify/functions/click-pro-start');
 const clickMerchantCallbackFunction = require('./netlify/functions/click-merchant-callback');
+const { getFirebaseAdmin } = require('./netlify/functions/_shared/firebase-admin');
+const { createApprovedProduct, parseProductRequestCaption } = require('./product-request-helpers');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const uploadedImagesDirectory = path.join(__dirname, 'uploads');
+const maxTelegramProductImageSize = 5 * 1024 * 1024;
+const allowedProductRequesterIds = new Set(
+    (process.env.TELEGRAM_PRODUCT_REQUEST_ALLOWED_IDS || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean)
+);
+const productRequestsEnabled = allowedProductRequesterIds.size > 0;
 const uploadedImageExtensions = {
     'image/jpeg': '.jpg',
     'image/png': '.png',
@@ -86,7 +96,14 @@ async function readDatabase() {
     if (!database || typeof database !== 'object' || Array.isArray(database)) {
         throw new Error('db.json noto‘g‘ri formatda.');
     }
+    if (!Array.isArray(database.categories)) {
+        database.categories = ['Umumiy', 'Santexnika'];
+    }
+    if (!Array.isArray(database.units)) {
+        database.units = ['dona', 'kg', 'metr'];
+    }
     if (!Array.isArray(database.products)) database.products = [];
+    if (!Array.isArray(database.productRequests)) database.productRequests = [];
     if (!Array.isArray(database.warehouseItems)) database.warehouseItems = [];
     return database;
 }
@@ -97,6 +114,21 @@ async function writeDatabase(database) {
     await fs.rename(temporaryFile, databaseFile);
 }
 
+const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+
+async function getVercelFirestore() {
+    if (!isVercelRuntime && !process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return null;
+    const firebase = getFirebaseAdmin();
+    return firebase.firestore();
+}
+
+async function getFirestoreCatalogValues(settingId, fallback) {
+    const firestore = await getVercelFirestore();
+    if (!firestore) return fallback;
+    const snapshot = await firestore.collection('catalogSettings').doc(settingId).get();
+    const values = snapshot.exists ? snapshot.data()?.values : null;
+    return Array.isArray(values) ? values : fallback;
+}
 async function saveLocalOrder(data, orderId) {
     const database = await readDatabase();
     if (!Array.isArray(database.orders)) database.orders = [];
@@ -138,6 +170,99 @@ async function saveLocalOrder(data, orderId) {
 
 function isLocalRequest(req) {
     return new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']).has(req.socket.remoteAddress);
+}
+
+async function requireProductRequestAdmin(req, res, next) {
+    if (isLocalRequest(req)) {
+        req.productRequestAdmin = { uid: 'local-admin', email: 'local-admin' };
+        return next();
+    }
+
+    const authorization = req.get('authorization') || '';
+    const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!tokenMatch) {
+        return res.status(401).json({ success: false, message: 'Admin hisobiga kiring.' });
+    }
+
+    try {
+        const firebase = getFirebaseAdmin();
+        const decodedToken = await firebase.auth().verifyIdToken(tokenMatch[1], true);
+        const isBoss = decodedToken.email?.toLowerCase() === 'imuhammadali747@gmail.com';
+        const hasPermission = Array.isArray(decodedToken.adminSections) &&
+            decodedToken.adminSections.includes('product-requests');
+        if (!isBoss && !hasPermission) {
+            return res.status(403).json({ success: false, message: 'Mahsulot so‘rovlarini boshqarish ruxsati yo‘q.' });
+        }
+        req.productRequestAdmin = decodedToken;
+        return next();
+    } catch (error) {
+        if ([
+            'auth/id-token-expired',
+            'auth/id-token-revoked',
+            'auth/argument-error',
+            'auth/invalid-id-token'
+        ].includes(error.code)) {
+            return res.status(401).json({ success: false, message: 'Firebase sessiyasi eskirgan. Qayta kiring.' });
+        }
+        console.error('Mahsulot so‘rovi admini tekshirilmadi:', error.message);
+        return res.status(503).json({ success: false, message: 'Admin tekshiruvi hozircha ishlamayapti.' });
+    }
+}
+
+async function requireAdminSection(sectionId, req, res, next) {
+    if (isLocalRequest(req)) {
+        req.adminContext = { uid: 'local-admin', email: 'local-admin' };
+        return next();
+    }
+    const authorization = req.get('authorization') || '';
+    const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!tokenMatch) {
+        return res.status(401).json({ success: false, message: 'Admin hisobiga kiring.' });
+    }
+    try {
+        const firebase = getFirebaseAdmin();
+        const decodedToken = await firebase.auth().verifyIdToken(tokenMatch[1], true);
+        const isBoss = decodedToken.email?.toLowerCase() === 'imuhammadali747@gmail.com';
+        const hasPermission = Array.isArray(decodedToken.adminSections) &&
+            decodedToken.adminSections.includes(sectionId);
+        if (!isBoss && !hasPermission) {
+            return res.status(403).json({ success: false, message: 'Bu bo‘limni boshqarish ruxsati yo‘q.' });
+        }
+        req.adminContext = decodedToken;
+        return next();
+    } catch (error) {
+        return res.status(401).json({ success: false, message: 'Admin sessiyasi noto‘g‘ri yoki eskirgan.' });
+    }
+}
+
+async function authorizeAdminSectionRequest(req, sectionId) {
+    if (isLocalRequest(req)) return { uid: 'local-admin', email: 'local-admin' };
+    const authorization = req.get('authorization') || '';
+    const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!tokenMatch) {
+        const error = new Error('Admin hisobiga kiring.');
+        error.statusCode = 401;
+        throw error;
+    }
+    const firebase = getFirebaseAdmin();
+    const decodedToken = await firebase.auth().verifyIdToken(tokenMatch[1], true);
+    const isBoss = decodedToken.email?.toLowerCase() === 'imuhammadali747@gmail.com';
+    const hasPermission = Array.isArray(decodedToken.adminSections) &&
+        decodedToken.adminSections.includes(sectionId);
+    if (!isBoss && !hasPermission) {
+        const error = new Error('Bu bo‘limni boshqarish ruxsati yo‘q.');
+        error.statusCode = 403;
+        throw error;
+    }
+    return decodedToken;
+}
+
+let productRequestMutationQueue = Promise.resolve();
+
+function serializeProductRequestMutation(operation) {
+    const result = productRequestMutationQueue.then(operation);
+    productRequestMutationQueue = result.catch(() => {});
+    return result;
 }
 
 function validateProduct(product, id) {
@@ -242,6 +367,16 @@ function setProductLikeUser(userIds, userId, liked) {
 
 app.get('/api/products', async (req, res) => {
     try {
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (firestore) {
+                const snapshot = await firestore.collection('products').get();
+                const products = snapshot.docs
+                    .map(doc => ({ id: doc.id, ...doc.data() }))
+                    .filter(product => req.query.includeInactive === 'true' || product.active !== false);
+                return res.json({ products });
+            }
+        }
         const database = await readDatabase();
         res.json({
             products: database.products.filter(product =>
@@ -251,6 +386,510 @@ app.get('/api/products', async (req, res) => {
     } catch (error) {
         console.error('Mahsulotlar backenddan o‘qilmadi:', error);
         res.status(500).json({ success: false, message: 'Mahsulotlar backenddan o‘qilmadi.' });
+    }
+});
+
+app.get('/api/admin/product-requests', requireProductRequestAdmin, async (req, res) => {
+    const filter = typeof req.query.status === 'string' ? req.query.status : 'all';
+    const allowedStatuses = new Set(['all', 'pending', 'accepted', 'rejected']);
+    if (!allowedStatuses.has(filter)) {
+        return res.status(400).json({ success: false, message: 'So‘rov holati noto‘g‘ri.' });
+    }
+
+    try {
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const snapshot = await firestore.collection('productRequests').get();
+            const requests = snapshot.docs
+                .map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(request => filter === 'all' || request.status === filter)
+                .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)));
+            return res.json({ success: true, requests });
+        }
+        const database = await readDatabase();
+        const requests = database.productRequests
+            .filter(request => filter === 'all' || request.status === filter)
+            .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)));
+        res.json({ success: true, requests });
+    } catch (error) {
+        console.error('Mahsulot so‘rovlari yuklanmadi:', error.message);
+        res.status(500).json({ success: false, message: 'Mahsulot so‘rovlari yuklanmadi.' });
+    }
+});
+
+app.post('/api/admin/product-requests/:requestId/approve', requireProductRequestAdmin, async (req, res) => {
+    const edited = req.body?.edited;
+    const approvedRequestData = edited && typeof edited === 'object' ? {
+        code: typeof edited.code === 'string' ? edited.code.trim() : undefined,
+        name: typeof edited.name === 'string' ? edited.name.trim() : undefined,
+        category: typeof edited.category === 'string' ? edited.category.trim() : undefined,
+        unit: typeof edited.unit === 'string' ? edited.unit.trim() : undefined,
+        price: Number(edited.price),
+        imageUrl: typeof edited.imageUrl === 'string' ? edited.imageUrl.trim() : undefined
+    } : null;
+    if (approvedRequestData) {
+        if (!/^[a-zA-Z0-9_-]{1,100}$/.test(approvedRequestData.code || '') ||
+            !approvedRequestData.name || approvedRequestData.name.length > 150 ||
+            !approvedRequestData.category || approvedRequestData.category.length > 100 ||
+            !approvedRequestData.unit || approvedRequestData.unit.length > 30 ||
+            !Number.isSafeInteger(approvedRequestData.price) || approvedRequestData.price <= 0 ||
+            (approvedRequestData.imageUrl !== undefined &&
+                (approvedRequestData.imageUrl.length === 0 || approvedRequestData.imageUrl.length > 2048))) {
+            return res.status(400).json({
+                success: false,
+                message: 'Tahrirlangan mahsulot kodi, nomi, kategoriyasi, birligi yoki narxi noto‘g‘ri.'
+            });
+        }
+    }
+
+    if (isVercelRuntime) {
+        try {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const requestRef = firestore.collection('productRequests').doc(req.params.requestId);
+            const requestSnapshot = await requestRef.get();
+            if (!requestSnapshot.exists) {
+                return res.status(404).json({ success: false, message: 'Mahsulot so‘rovi topilmadi.' });
+            }
+            const request = { id: requestSnapshot.id, ...requestSnapshot.data() };
+            if (request.status !== 'pending') {
+                return res.status(409).json({ success: false, message: 'Bu so‘rov avval ko‘rib chiqilgan.' });
+            }
+            if (approvedRequestData) Object.assign(request, approvedRequestData);
+            const productSnapshot = await firestore.collection('products').doc(request.code).get();
+            if (productSnapshot.exists) {
+                return res.status(409).json({ success: false, message: 'Bu mahsulot kodi bazada allaqachon mavjud.' });
+            }
+            const productsSnapshot = await firestore.collection('products').get();
+            const existingProducts = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            let product;
+            try {
+                product = createApprovedProduct(request, existingProducts, request.imageUrl);
+            } catch (error) {
+                return res.status(400).json({ success: false, message: error.message });
+            }
+            const now = new Date().toISOString();
+            await firestore.collection('products').doc(request.code).set({
+                ...product,
+                createdAt: product.createdAt || now,
+                updatedAt: now
+            });
+            await requestRef.set({
+                ...request,
+                status: 'accepted',
+                reviewedAt: now,
+                reviewedBy: req.productRequestAdmin?.uid || 'admin'
+            }, { merge: true });
+            const notificationSent = await notifyProductRequester(
+                request,
+                `✅ Mahsulot so‘rovingiz qabul qilindi.\n${request.code} — ${request.name}`
+            );
+            return res.json({ success: true, product, notificationSent });
+        } catch (error) {
+            console.error('Vercel so‘rovi qabul qilinmadi:', error.message);
+            return res.status(error.statusCode || 500).json({
+                success: false,
+                message: error.message || 'So‘rovni qabul qilib bo‘lmadi.'
+            });
+        }
+    }
+
+    try {
+        const result = await serializeProductRequestMutation(async () => {
+            const database = await readDatabase();
+            const request = database.productRequests.find(item => item.id === req.params.requestId);
+            if (!request) {
+                const error = new Error('Mahsulot so‘rovi topilmadi.');
+                error.statusCode = 404;
+                throw error;
+            }
+            if (request.status !== 'pending') {
+                const error = new Error('Bu so‘rov avval ko‘rib chiqilgan.');
+                error.statusCode = 409;
+                throw error;
+            }
+            if (approvedRequestData) {
+                ['code', 'name', 'category', 'unit', 'price', 'imageUrl'].forEach(function (field) {
+                    if (approvedRequestData[field] !== undefined) {
+                        request[field] = approvedRequestData[field];
+                    }
+                });
+            }
+            const duplicateRequest = database.productRequests.find(item =>
+                item.id !== request.id &&
+                String(item.code).toLowerCase() === String(request.code).toLowerCase() &&
+                ['pending', 'accepted'].includes(item.status)
+            );
+            if (duplicateRequest) {
+                const error = new Error('Bu mahsulot kodi boshqa so‘rovda yoki bazada allaqachon mavjud.');
+                error.statusCode = 409;
+                throw error;
+            }
+
+            let product;
+            try {
+                product = createApprovedProduct(request, database.products, request.imageUrl);
+            } catch (error) {
+                error.statusCode = 409;
+                throw error;
+            }
+            database.products.push(product);
+            request.status = 'accepted';
+            request.reviewedAt = new Date().toISOString();
+            request.reviewedBy = req.productRequestAdmin.uid;
+            await writeDatabase(database);
+            return { product, request: { ...request } };
+        });
+
+        const notificationSent = await notifyProductRequester(
+            result.request,
+            `✅ Mahsulot so‘rovingiz qabul qilindi.\n${result.request.code} — ${result.request.name}`
+        );
+        res.json({ success: true, product: result.product, notificationSent });
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message });
+        }
+        console.error('Mahsulot so‘rovi qabul qilinmadi:', error.message);
+        res.status(500).json({ success: false, message: 'So‘rovni qabul qilib bo‘lmadi.' });
+    }
+});
+
+app.post('/api/admin/product-requests/:requestId/reject', requireProductRequestAdmin, async (req, res) => {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!reason || reason.length > 500) {
+        return res.status(400).json({ success: false, message: 'Rad etish sababini kiriting (500 belgigacha).' });
+    }
+
+    if (isVercelRuntime) {
+        try {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const requestRef = firestore.collection('productRequests').doc(req.params.requestId);
+            const snapshot = await requestRef.get();
+            if (!snapshot.exists) {
+                return res.status(404).json({ success: false, message: 'Mahsulot so‘rovi topilmadi.' });
+            }
+            const request = { id: snapshot.id, ...snapshot.data() };
+            if (request.status !== 'pending') {
+                return res.status(409).json({ success: false, message: 'Bu so‘rov avval ko‘rib chiqilgan.' });
+            }
+            const now = new Date().toISOString();
+            await requestRef.set({
+                ...request,
+                status: 'rejected',
+                rejectionReason: reason,
+                reviewedAt: now,
+                reviewedBy: req.productRequestAdmin?.uid || 'admin'
+            }, { merge: true });
+            const notificationSent = await notifyProductRequester(
+                request,
+                `❌ Mahsulot so‘rovingiz rad etildi.\n${request.code} — ${request.name}\nSabab: ${reason}`
+            );
+            return res.json({ success: true, notificationSent });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({
+                success: false,
+                message: error.message || 'So‘rovni rad qilib bo‘lmadi.'
+            });
+        }
+    }
+
+    try {
+        const request = await serializeProductRequestMutation(async () => {
+            const database = await readDatabase();
+            const existingRequest = database.productRequests.find(item => item.id === req.params.requestId);
+            if (!existingRequest) {
+                const error = new Error('Mahsulot so‘rovi topilmadi.');
+                error.statusCode = 404;
+                throw error;
+            }
+            if (existingRequest.status !== 'pending') {
+                const error = new Error('Bu so‘rov avval ko‘rib chiqilgan.');
+                error.statusCode = 409;
+                throw error;
+            }
+
+            existingRequest.status = 'rejected';
+            existingRequest.rejectionReason = reason;
+            existingRequest.reviewedAt = new Date().toISOString();
+            existingRequest.reviewedBy = req.productRequestAdmin.uid;
+            await writeDatabase(database);
+            return { ...existingRequest };
+        });
+
+        const notificationSent = await notifyProductRequester(
+            request,
+            `❌ Mahsulot so‘rovingiz rad etildi.\n${request.code} — ${request.name}\nSabab: ${reason}`
+        );
+        res.json({ success: true, notificationSent });
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ success: false, message: error.message });
+        }
+        console.error('Mahsulot so‘rovi rad etilmadi:', error.message);
+        res.status(500).json({ success: false, message: 'So‘rovni rad qilib bo‘lmadi.' });
+    }
+});
+
+app.get('/api/categories', async (req, res) => {
+    try {
+        if (isVercelRuntime) {
+            const categories = await getFirestoreCatalogValues('categories', ['Umumiy', 'Santexnika']);
+            return res.json({ success: true, categories });
+        }
+        const database = await readDatabase();
+        res.json({
+            success: true,
+            categories: database.categories
+                .filter(category => typeof category === 'string' && category.trim())
+                .map(category => category.trim())
+        });
+    } catch (error) {
+        console.error('Kategoriyalar yuklanmadi:', error.message);
+        res.status(500).json({ success: false, message: 'Kategoriyalar yuklanmadi.' });
+    }
+});
+
+app.post('/api/categories', async (req, res) => {
+    if (!isLocalRequest(req) && !isVercelRuntime) {
+        return res.status(403).json({ success: false, message: 'Kategoriyalarni faqat lokal admin saqlashi mumkin.' });
+    }
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 100) {
+        return res.status(400).json({ success: false, message: 'Kategoriya nomini kiriting (100 belgigacha).' });
+    }
+
+    if (isVercelRuntime) {
+        try {
+            await authorizeAdminSectionRequest(req, 'products');
+            const categories = await getFirestoreCatalogValues('categories', ['Umumiy', 'Santexnika']);
+            if (categories.some(category => String(category).trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+                return res.status(409).json({ success: false, message: 'Bu kategoriya allaqachon mavjud.' });
+            }
+            const nextCategories = [...categories, name];
+            const firestore = await getVercelFirestore();
+            await firestore.collection('catalogSettings').doc('categories').set({ values: nextCategories }, { merge: true });
+            return res.status(201).json({ success: true, categories: nextCategories });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({
+                success: false,
+                message: error.message || 'Kategoriyani qo‘shib bo‘lmadi.'
+            });
+        }
+    }
+
+    try {
+        const database = await readDatabase();
+        const exists = database.categories.some(category =>
+            String(category).trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+        );
+        if (exists) {
+            return res.status(409).json({ success: false, message: 'Bu kategoriya allaqachon mavjud.' });
+        }
+        database.categories.push(name);
+        await writeDatabase(database);
+        res.status(201).json({ success: true, categories: database.categories });
+    } catch (error) {
+        console.error('Kategoriya qo‘shilmadi:', error.message);
+        res.status(500).json({ success: false, message: 'Kategoriyani qo‘shib bo‘lmadi.' });
+    }
+});
+
+app.delete('/api/categories/:categoryName', async (req, res) => {
+    if (!isLocalRequest(req) && !isVercelRuntime) {
+        return res.status(403).json({ success: false, message: 'Kategoriyalarni faqat lokal admin o‘chirishi mumkin.' });
+    }
+    const name = decodeURIComponent(req.params.categoryName).trim();
+    if (!name) {
+        return res.status(400).json({ success: false, message: 'Kategoriya nomi noto‘g‘ri.' });
+    }
+
+    if (isVercelRuntime) {
+        try {
+            await authorizeAdminSectionRequest(req, 'products');
+            const firestore = await getVercelFirestore();
+            const categories = await getFirestoreCatalogValues('categories', ['Umumiy', 'Santexnika']);
+            const productsSnapshot = await firestore.collection('products')
+                .where('category', '==', name)
+                .limit(1)
+                .get();
+            if (!productsSnapshot.empty) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Bu kategoriya mahsulotlarda ishlatilgan, avval mahsulotlarni boshqa kategoriyaga o‘tkazing.'
+                });
+            }
+            const nextCategories = categories.filter(category =>
+                String(category).trim().toLocaleLowerCase() !== name.toLocaleLowerCase()
+            );
+            if (nextCategories.length === categories.length) {
+                return res.status(404).json({ success: false, message: 'Kategoriya topilmadi.' });
+            }
+            await firestore.collection('catalogSettings').doc('categories').set({ values: nextCategories }, { merge: true });
+            return res.json({ success: true, categories: nextCategories });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({
+                success: false,
+                message: error.message || 'Kategoriyani o‘chirib bo‘lmadi.'
+            });
+        }
+    }
+
+    try {
+        const database = await readDatabase();
+        const usedByProduct = database.products.some(product =>
+            String(product.category || '').trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+        );
+        if (usedByProduct) {
+            return res.status(409).json({
+                success: false,
+                message: 'Bu kategoriya mahsulotlarda ishlatilgan, avval mahsulotlarni boshqa kategoriyaga o‘tkazing.'
+            });
+        }
+        const nextCategories = database.categories.filter(category =>
+            String(category).trim().toLocaleLowerCase() !== name.toLocaleLowerCase()
+        );
+        if (nextCategories.length === database.categories.length) {
+            return res.status(404).json({ success: false, message: 'Kategoriya topilmadi.' });
+        }
+        database.categories = nextCategories;
+        await writeDatabase(database);
+        res.json({ success: true, categories: database.categories });
+    } catch (error) {
+        console.error('Kategoriya o‘chirilmadi:', error.message);
+        res.status(500).json({ success: false, message: 'Kategoriyani o‘chirib bo‘lmadi.' });
+    }
+});
+
+app.get('/api/units', async (req, res) => {
+    try {
+        if (isVercelRuntime) {
+            const units = await getFirestoreCatalogValues('units', ['dona', 'kg', 'metr']);
+            return res.json({ success: true, units });
+        }
+        const database = await readDatabase();
+        res.json({
+            success: true,
+            units: database.units
+                .filter(unit => typeof unit === 'string' && unit.trim())
+                .map(unit => unit.trim())
+        });
+    } catch (error) {
+        console.error('O‘lchov birliklari yuklanmadi:', error.message);
+        res.status(500).json({ success: false, message: 'O‘lchov birliklari yuklanmadi.' });
+    }
+});
+
+app.post('/api/units', async (req, res) => {
+    if (!isLocalRequest(req) && !isVercelRuntime) {
+        return res.status(403).json({ success: false, message: 'Birliklarni faqat lokal admin saqlashi mumkin.' });
+    }
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 30) {
+        return res.status(400).json({ success: false, message: 'Birlik nomini kiriting (30 belgigacha).' });
+    }
+
+    if (isVercelRuntime) {
+        try {
+            await authorizeAdminSectionRequest(req, 'products');
+            const units = await getFirestoreCatalogValues('units', ['dona', 'kg', 'metr']);
+            if (units.some(unit => String(unit).trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+                return res.status(409).json({ success: false, message: 'Bu o‘lchov birligi allaqachon mavjud.' });
+            }
+            const nextUnits = [...units, name];
+            const firestore = await getVercelFirestore();
+            await firestore.collection('catalogSettings').doc('units').set({ values: nextUnits }, { merge: true });
+            return res.status(201).json({ success: true, units: nextUnits });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({
+                success: false,
+                message: error.message || 'O‘lchov birligini qo‘shib bo‘lmadi.'
+            });
+        }
+    }
+
+    try {
+        const database = await readDatabase();
+        const exists = database.units.some(unit =>
+            String(unit).trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+        );
+        if (exists) {
+            return res.status(409).json({ success: false, message: 'Bu o‘lchov birligi allaqachon mavjud.' });
+        }
+        database.units.push(name);
+        await writeDatabase(database);
+        res.status(201).json({ success: true, units: database.units });
+    } catch (error) {
+        console.error('O‘lchov birligi qo‘shilmadi:', error.message);
+        res.status(500).json({ success: false, message: 'O‘lchov birligini qo‘shib bo‘lmadi.' });
+    }
+});
+
+app.delete('/api/units/:unitName', async (req, res) => {
+    if (!isLocalRequest(req) && !isVercelRuntime) {
+        return res.status(403).json({ success: false, message: 'Birliklarni faqat lokal admin o‘chirishi mumkin.' });
+    }
+    const name = decodeURIComponent(req.params.unitName).trim();
+    if (!name) {
+        return res.status(400).json({ success: false, message: 'O‘lchov birligi noto‘g‘ri.' });
+    }
+
+    if (isVercelRuntime) {
+        try {
+            await authorizeAdminSectionRequest(req, 'products');
+            const firestore = await getVercelFirestore();
+            const units = await getFirestoreCatalogValues('units', ['dona', 'kg', 'metr']);
+            const productsSnapshot = await firestore.collection('products')
+                .where('unit', '==', name)
+                .limit(1)
+                .get();
+            if (!productsSnapshot.empty) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Bu birlik mahsulotlarda ishlatilgan, avval mahsulotlarni boshqa birlikka o‘tkazing.'
+                });
+            }
+            const nextUnits = units.filter(unit =>
+                String(unit).trim().toLocaleLowerCase() !== name.toLocaleLowerCase()
+            );
+            if (nextUnits.length === units.length) {
+                return res.status(404).json({ success: false, message: 'O‘lchov birligi topilmadi.' });
+            }
+            await firestore.collection('catalogSettings').doc('units').set({ values: nextUnits }, { merge: true });
+            return res.json({ success: true, units: nextUnits });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({
+                success: false,
+                message: error.message || 'O‘lchov birligini o‘chirib bo‘lmadi.'
+            });
+        }
+    }
+
+    try {
+        const database = await readDatabase();
+        const usedByProduct = database.products.some(product =>
+            String(product.unit || '').trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+        );
+        if (usedByProduct) {
+            return res.status(409).json({
+                success: false,
+                message: 'Bu birlik mahsulotlarda ishlatilgan, avval mahsulotlarni boshqa birlikka o‘tkazing.'
+            });
+        }
+        const nextUnits = database.units.filter(unit =>
+            String(unit).trim().toLocaleLowerCase() !== name.toLocaleLowerCase()
+        );
+        if (nextUnits.length === database.units.length) {
+            return res.status(404).json({ success: false, message: 'O‘lchov birligi topilmadi.' });
+        }
+        database.units = nextUnits;
+        await writeDatabase(database);
+        res.json({ success: true, units: database.units });
+    } catch (error) {
+        console.error('O‘lchov birligi o‘chirilmadi:', error.message);
+        res.status(500).json({ success: false, message: 'O‘lchov birligini o‘chirib bo‘lmadi.' });
     }
 });
 
@@ -510,6 +1149,26 @@ app.get('/api/products/:productId', async (req, res) => {
     }
 
     try {
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (firestore) {
+                let snapshot = await firestore.collection('products').doc(req.params.productId).get();
+                if (!snapshot.exists) {
+                    const displaySnapshot = await firestore.collection('products')
+                        .where('displayId', '==', Number(req.params.productId))
+                        .limit(1)
+                        .get();
+                    if (!displaySnapshot.empty) snapshot = displaySnapshot.docs[0];
+                }
+                if (!snapshot.exists || snapshot.data?.().active === false) {
+                    return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
+                }
+                const product = snapshot.id
+                    ? { id: snapshot.id, ...snapshot.data() }
+                    : snapshot.data();
+                return res.json({ product });
+            }
+        }
         const database = await readDatabase();
         const product = database.products.find(item =>
             item && item.id === req.params.productId && item.active !== false
@@ -527,6 +1186,39 @@ app.get('/api/products/:productId', async (req, res) => {
 });
 
 app.put('/api/products/:productId', async (req, res) => {
+    if (isVercelRuntime) {
+        try {
+            await authorizeAdminSectionRequest(req, 'products');
+        } catch (error) {
+            return res.status(error.statusCode || 401).json({
+                success: false,
+                message: error.message || 'Admin ruxsati tekshirilmadi.'
+            });
+        }
+        const product = validateProduct(req.body, req.params.productId);
+        if (!product) {
+            return res.status(400).json({ success: false, message: 'Mahsulot ma’lumotlari noto‘g‘ri.' });
+        }
+        try {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const reference = firestore.collection('products').doc(product.id);
+            const snapshot = await reference.get();
+            const existing = snapshot.exists ? snapshot.data() : {};
+            const savedProduct = {
+                ...existing,
+                ...product,
+                createdAt: existing.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            await reference.set(savedProduct, { merge: true });
+            return res.json({ success: true, product: savedProduct });
+        } catch (error) {
+            console.error('Mahsulot Firestorega saqlanmadi:', error);
+            return res.status(500).json({ success: false, message: 'Mahsulot saqlanmadi.' });
+        }
+    }
+
     if (!isLocalRequest(req)) {
         return res.status(403).json({ success: false, message: 'Mahsulotlarni faqat lokal serverda saqlash mumkin.' });
     }
@@ -562,6 +1254,29 @@ app.put('/api/products/:productId', async (req, res) => {
 });
 
 app.delete('/api/products/:productId', async (req, res) => {
+    if (isVercelRuntime) {
+        try {
+            await authorizeAdminSectionRequest(req, 'products');
+        } catch (error) {
+            return res.status(error.statusCode || 401).json({
+                success: false,
+                message: error.message || 'Admin ruxsati tekshirilmadi.'
+            });
+        }
+        if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+            return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
+        }
+        try {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            await firestore.collection('products').doc(req.params.productId).delete();
+            return res.json({ success: true });
+        } catch (error) {
+            console.error('Mahsulot Firestoredan o‘chirilmadi:', error);
+            return res.status(500).json({ success: false, message: 'Mahsulot o‘chirilmadi.' });
+        }
+    }
+
     if (!isLocalRequest(req)) {
         return res.status(403).json({ success: false, message: 'Mahsulotlarni faqat lokal serverda o‘chirish mumkin.' });
     }
@@ -814,6 +1529,355 @@ const transporter = nodemailer.createTransport({
 // Telegram bot
 const bot = process.env.TELEGRAM_BOT_TOKEN ? new TelegramBot(process.env.TELEGRAM_BOT_TOKEN) : null;
 
+app.get('/api/telegram/image/:fileId', async (req, res) => {
+    if (!bot) return res.status(503).json({ success: false, message: 'Telegram bot sozlanmagan.' });
+    try {
+        const fileLink = await bot.getFileLink(req.params.fileId);
+        const response = await axios.get(fileLink, { responseType: 'stream', timeout: 15000 });
+        if (response.headers['content-type']) {
+            res.setHeader('Content-Type', response.headers['content-type']);
+        }
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        response.data.pipe(res);
+    } catch (error) {
+        console.error('Telegram rasm olib bo‘lmadi:', error.message);
+        res.status(404).json({ success: false, message: 'Telegram rasmi topilmadi.' });
+    }
+});
+
+app.post('/api/telegram/webhook', async (req, res) => {
+    const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (secret && req.get('x-telegram-bot-api-secret-token') !== secret) {
+        return res.status(403).json({ success: false, message: 'Noto‘g‘ri Telegram webhook secret.' });
+    }
+    if (!bot) return res.status(503).json({ success: false, message: 'Telegram bot sozlanmagan.' });
+
+    const message = req.body?.message;
+    if (!message || message.chat?.type !== 'private' || !message.from) {
+        return res.json({ success: true });
+    }
+    if (message.text && /^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)) {
+        await bot.sendMessage(message.chat.id, [
+            `Telegram user ID: ${message.from.id}`,
+            '',
+            'Mahsulot rasmini caption sifatida quyidagi format bilan yuboring:',
+            '',
+            '📦 YANGI MAHSULOT',
+            '',
+            '🆔 Code: 147',
+            '📌 Name: anker gayka 10x60',
+            '📂 Category: Umumiy',
+            '📏 Unit: Dona',
+            '💰 Sales narxi: 1300'
+        ].join('\n'));
+        return res.json({ success: true });
+    }
+
+    const allowedIds = (process.env.TELEGRAM_PRODUCT_REQUEST_ALLOWED_IDS || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean);
+    if (!allowedIds.includes(String(message.from.id))) {
+        await bot.sendMessage(message.chat.id, 'Bu bot orqali mahsulot yuborish uchun ruxsatingiz yo‘q.');
+        return res.json({ success: false });
+    }
+
+    const parsed = parseProductRequestCaption(message.caption);
+    const photo = Array.isArray(message.photo) ? message.photo[message.photo.length - 1] : null;
+    if (!photo || !parsed) {
+        await bot.sendMessage(message.chat.id, 'Mahsulot rasmi va caption andozasi birga yuborilishi kerak.');
+        return res.json({ success: false });
+    }
+
+    try {
+        const employeeName = [message.from.first_name, message.from.last_name]
+            .filter(Boolean)
+            .join(' ') || message.from.username || 'Telegram xodimi';
+        const request = {
+            id: randomUUID(),
+            ...parsed,
+            imageFileId: photo.file_id,
+            imageUrl: `/api/telegram/image/${encodeURIComponent(photo.file_id)}`,
+            employeeName,
+            employeeTelegramId: String(message.from.id),
+            employeeChatId: String(message.chat.id),
+            status: 'pending',
+            createdAt: new Date().toISOString()
+        };
+
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const snapshot = await firestore.collection('products').doc(parsed.code).get();
+            if (snapshot.exists) throw new Error('Bu mahsulot kodi bazada allaqachon mavjud.');
+            await firestore.collection('productRequests').doc(request.id).set(request);
+        } else {
+            const database = await readDatabase();
+            database.productRequests.push(request);
+            await writeDatabase(database);
+        }
+        await bot.sendMessage(message.chat.id, `✅ So‘rovingiz adminga yuborildi.\n${parsed.code} — ${parsed.name}`);
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('Telegram webhook so‘rovini saqlamadi:', error.message);
+        await bot.sendMessage(message.chat.id, error.message || 'So‘rov saqlanmadi.');
+        return res.status(400).json({ success: false, message: error.message });
+    }
+});
+
+async function notifyProductRequester(request, text) {
+    if (!request.employeeChatId) return false;
+    return sendTelegramMessage(request.employeeChatId, text);
+}
+
+async function sendTelegramMessage(chatId, text) {
+    if (!bot) return false;
+    try {
+        await bot.sendMessage(chatId, text);
+        return true;
+    } catch (error) {
+        console.error('Telegram xabari yuborilmadi:', error.code || 'Telegram API xatosi');
+        return false;
+    }
+}
+
+if (bot) {
+    const pendingTelegramProductPhotos = new Map();
+    const pendingTelegramProductText = new Map();
+
+    bot.on('message', async function (message) {
+        if (message.chat?.type !== 'private' || !message.from) return;
+        console.log(`Telegram xabari qabul qilindi: sender=${message.from.id}, chat=${message.chat.id}, photo=${Array.isArray(message.photo)}, caption=${Boolean(message.caption)}`);
+        if (message.text && /^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)) {
+            const senderId = String(message.from.id);
+            const isAllowed = allowedProductRequesterIds.has(senderId);
+            await sendTelegramMessage(message.chat.id, [
+                `Telegram user ID: ${senderId}`,
+                '',
+                isAllowed
+                    ? '✅ Sizga mahsulot yuborish ruxsati berilgan.'
+                    : '❌ Sizga mahsulot yuborish ruxsati berilmagan.',
+                '',
+                'Mahsulot yuborish uchun rasmga quyidagi andozani caption sifatida kiriting:',
+                '',
+                '📦 YANGI MAHSULOT',
+                '',
+                '🆔 Code: 147',
+                '📌 Name: anker gayka 10x60',
+                '📂 Category: Umumiy',
+                '📏 Unit: Dona',
+                '💰 Sales narxi: 1300'
+            ].join('\n'));
+            if (!productRequestsEnabled) return;
+            if (!isAllowed) return;
+            return;
+        }
+        if (!productRequestsEnabled) {
+            await sendTelegramMessage(message.chat.id, 'Mahsulot so‘rovlari hozircha sozlanmagan. Admin bilan bog‘laning.');
+            return;
+        }
+        if (!allowedProductRequesterIds.has(String(message.from.id))) {
+            await sendTelegramMessage(message.chat.id, 'Bu bot orqali mahsulot yuborish uchun ruxsatingiz yo‘q.');
+            return;
+        }
+        if (message.text) {
+            const parsedText = parseProductRequestCaption(message.text);
+            if (parsedText) {
+                pendingTelegramProductText.set(String(message.chat.id), {
+                    parsed: parsedText,
+                    employeeName: [message.from.first_name, message.from.last_name]
+                        .filter(Boolean)
+                        .join(' ') || message.from.username || 'Telegram xodimi'
+                });
+                await sendTelegramMessage(message.chat.id, 'Ma’lumotlar qabul qilindi. Endi mahsulot rasmini yuboring.');
+                return;
+            }
+        }
+        if (message.text && pendingTelegramProductPhotos.has(String(message.chat.id))) {
+            const pending = pendingTelegramProductPhotos.get(String(message.chat.id));
+            pendingTelegramProductPhotos.delete(String(message.chat.id));
+            const parsed = parseProductRequestCaption(message.text);
+            if (!parsed) {
+                await sendTelegramMessage(message.chat.id, 'Ma’lumotlar andozaga mos emas. Rasmni qayta yuboring va barcha maydonlarni to‘liq caption text sifatida birga yuboring.');
+                return;
+            }
+            try {
+                const request = await serializeProductRequestMutation(async () => {
+                    const database = await readDatabase();
+                    const duplicateProduct = database.products.some(product =>
+                        product && String(product.id).toLowerCase() === parsed.code.toLowerCase()
+                    );
+                    const duplicateRequest = database.productRequests.some(item =>
+                        item &&
+                        String(item.code).toLowerCase() === parsed.code.toLowerCase() &&
+                        ['pending', 'accepted'].includes(item.status)
+                    );
+                    if (duplicateProduct || duplicateRequest) {
+                        throw new Error('Bu mahsulot kodi avval yuborilgan yoki bazada mavjud.');
+                    }
+                    const createdAt = new Date().toISOString();
+                    const employeeName = pending.employeeName;
+                    const productRequest = {
+                        id: randomUUID(),
+                        ...parsed,
+                        imageUrl: pending.imageUrl,
+                        employeeName,
+                        employeeTelegramId: String(message.from.id),
+                        employeeChatId: String(message.chat.id),
+                        status: 'pending',
+                        createdAt
+                    };
+                    database.productRequests.push(productRequest);
+                    await writeDatabase(database);
+                    return productRequest;
+                });
+                await sendTelegramMessage(
+                    message.chat.id,
+                    `✅ So‘rovingiz adminga yuborildi.\n${request.code} — ${request.name}`
+                );
+            } catch (error) {
+                console.error('Telegram mahsulot so‘rovi saqlanmadi:', error.message);
+                await sendTelegramMessage(message.chat.id, error.message || 'So‘rov saqlanmadi. Keyinroq qayta urinib ko‘ring.');
+            }
+            return;
+        }
+        if (Array.isArray(message.photo) && message.photo.length && !message.caption) {
+            try {
+                await fs.mkdir(uploadedImagesDirectory, { recursive: true });
+                const photo = message.photo[message.photo.length - 1];
+                const downloadedPath = await bot.downloadFile(photo.file_id, uploadedImagesDirectory);
+                const photoStats = await fs.stat(downloadedPath);
+                if (photoStats.size === 0 || photoStats.size > maxTelegramProductImageSize) {
+                    await fs.unlink(downloadedPath);
+                    await sendTelegramMessage(message.chat.id, 'Mahsulot rasmi bo‘sh yoki 5 MB dan katta.');
+                    return;
+                }
+                const employeeName = [message.from.first_name, message.from.last_name]
+                    .filter(Boolean)
+                    .join(' ') || message.from.username || 'Telegram xodimi';
+                const pendingText = pendingTelegramProductText.get(String(message.chat.id));
+                if (pendingText) {
+                    pendingTelegramProductText.delete(String(message.chat.id));
+                    const parsed = pendingText.parsed;
+                    try {
+                        const request = await serializeProductRequestMutation(async () => {
+                            const database = await readDatabase();
+                            const duplicateProduct = database.products.some(product =>
+                                product && String(product.id).toLowerCase() === parsed.code.toLowerCase()
+                            );
+                            const duplicateRequest = database.productRequests.some(item =>
+                                item &&
+                                String(item.code).toLowerCase() === parsed.code.toLowerCase() &&
+                                ['pending', 'accepted'].includes(item.status)
+                            );
+                            if (duplicateProduct || duplicateRequest) {
+                                throw new Error('Bu mahsulot kodi avval yuborilgan yoki bazada mavjud.');
+                            }
+                            const createdAt = new Date().toISOString();
+                            const productRequest = {
+                                id: randomUUID(),
+                                ...parsed,
+                                imageUrl: `/uploads/${encodeURIComponent(path.basename(downloadedPath))}`,
+                                employeeName: pendingText.employeeName,
+                                employeeTelegramId: String(message.from.id),
+                                employeeChatId: String(message.chat.id),
+                                status: 'pending',
+                                createdAt
+                            };
+                            database.productRequests.push(productRequest);
+                            await writeDatabase(database);
+                            return productRequest;
+                        });
+                        await sendTelegramMessage(
+                            message.chat.id,
+                            `✅ So‘rovingiz adminga yuborildi.\n${request.code} — ${request.name}`
+                        );
+                    } catch (error) {
+                        console.error('Telegram mahsulot so‘rovi saqlanmadi:', error.message);
+                        await sendTelegramMessage(message.chat.id, error.message || 'So‘rov saqlanmadi. Keyinroq qayta urinib ko‘ring.');
+                    }
+                    return;
+                }
+                pendingTelegramProductPhotos.set(String(message.chat.id), {
+                    imageUrl: `/uploads/${encodeURIComponent(path.basename(downloadedPath))}`,
+                    employeeName
+                });
+                await sendTelegramMessage(message.chat.id, 'Rasm qabul qilindi. Endi mahsulot ma’lumotlarini quyidagi formatda yozib yuboring:\n\n🆔 Code: 147\n📌 Name: anker gayka 10x60\n📂 Category: Umumiy\n📏 Unit: Dona\n💰 Sales narxi: 1300');
+            } catch (error) {
+                console.error('Telegram mahsulot rasmi saqlanmadi:', error.message);
+                await sendTelegramMessage(message.chat.id, 'Rasm saqlanmadi. Keyinroq qayta yuboring.');
+            }
+            return;
+        }
+
+        if (!Array.isArray(message.photo) || !message.photo.length || !message.caption) {
+            await sendTelegramMessage(message.chat.id, 'Mahsulot rasmi va to‘ldirilgan andozani caption sifatida birga yuboring. Andozani ko‘rish uchun /start bosing.');
+            return;
+        }
+
+        const parsed = parseProductRequestCaption(message.caption);
+        if (!parsed) {
+            await sendTelegramMessage(message.chat.id, 'Ma’lumotlar andozaga mos emas. /start ni bosib, barcha maydonlarni to‘ldirib qayta yuboring.');
+            return;
+        }
+
+        try {
+            const request = await serializeProductRequestMutation(async () => {
+                const database = await readDatabase();
+                const duplicateProduct = database.products.some(product =>
+                    product && String(product.id).toLowerCase() === parsed.code.toLowerCase()
+                );
+                const duplicateRequest = database.productRequests.some(item =>
+                    item &&
+                    String(item.code).toLowerCase() === parsed.code.toLowerCase() &&
+                    ['pending', 'accepted'].includes(item.status)
+                );
+                if (duplicateProduct || duplicateRequest) {
+                    throw new Error('Bu mahsulot kodi avval yuborilgan yoki bazada mavjud.');
+                }
+
+                await fs.mkdir(uploadedImagesDirectory, { recursive: true });
+                const photo = message.photo[message.photo.length - 1];
+                const downloadedPath = await bot.downloadFile(photo.file_id, uploadedImagesDirectory);
+                const photoStats = await fs.stat(downloadedPath);
+                if (photoStats.size === 0 || photoStats.size > maxTelegramProductImageSize) {
+                    await fs.unlink(downloadedPath);
+                    throw new Error('Mahsulot rasmi bo‘sh yoki 5 MB dan katta.');
+                }
+                const createdAt = new Date().toISOString();
+                const employeeName = [message.from.first_name, message.from.last_name]
+                    .filter(Boolean)
+                    .join(' ') || message.from.username || 'Telegram xodimi';
+                const productRequest = {
+                    id: randomUUID(),
+                    ...parsed,
+                    imageUrl: `/uploads/${encodeURIComponent(path.basename(downloadedPath))}`,
+                    employeeName,
+                    employeeTelegramId: String(message.from.id),
+                    employeeChatId: String(message.chat.id),
+                    status: 'pending',
+                    createdAt
+                };
+                database.productRequests.push(productRequest);
+                await writeDatabase(database);
+                return productRequest;
+            });
+
+            await sendTelegramMessage(
+                message.chat.id,
+                `✅ So‘rovingiz adminga yuborildi.\n${request.code} — ${request.name}`
+            );
+        } catch (error) {
+            console.error('Telegram mahsulot so‘rovi saqlanmadi:', error.message);
+            await sendTelegramMessage(message.chat.id, error.message || 'So‘rov saqlanmadi. Keyinroq qayta urinib ko‘ring.');
+        }
+    });
+
+    bot.on('polling_error', function (error) {
+        console.error('Telegram bot polling xatosi:', error.code || 'Telegram API xatosi');
+    });
+}
+
 async function sendEskizSms(phone, message) {
     if (!process.env.ESKIZ_EMAIL || !process.env.ESKIZ_PASSWORD) {
         return { success: false, message: 'Eskiz credentials missing' };
@@ -960,6 +2024,13 @@ app.post(['/contact', '/api/contact'], async (req, res) => {
 });
 
 if (require.main === module) {
+    if (bot) {
+        bot.startPolling().catch(error => {
+            console.error('Telegram bot ishga tushmadi:', error.code || 'Telegram API xatosi');
+        });
+    } else {
+        console.warn('Telegram bot ishlamaydi: TELEGRAM_BOT_TOKEN sozlanmagan.');
+    }
     app.listen(PORT, () => {
         console.log(`Server ${PORT} portda ishlamoqda`);
     });

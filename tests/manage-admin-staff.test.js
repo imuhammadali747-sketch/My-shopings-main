@@ -79,14 +79,14 @@ test('saves validated roles as custom claims and preserves unrelated claims', as
         action: 'save',
         email: 'EMPLOYEE@example.com',
         roleName: 'Mahsulotlar',
-        sections: ['products', 'warehouse', 'products']
+        sections: ['products', 'product-requests', 'warehouse', 'products']
     }));
 
     assert.equal(result.statusCode, 200);
     assert.deepEqual(firebase.targetUser.customClaims, {
         theme: 'dark',
         adminRole: 'Mahsulotlar',
-        adminSections: ['products', 'warehouse']
+        adminSections: ['products', 'product-requests', 'warehouse']
     });
 });
 

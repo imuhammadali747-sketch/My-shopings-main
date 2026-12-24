@@ -116,6 +116,17 @@ service cloud.firestore {
       allow write: if hasAdminSection('products');
     }
 
+    match /catalogSettings/{settingId} {
+      allow read: if true;
+      allow write: if hasAdminSection('products');
+    }
+
+    match /productRequests/{requestId} {
+      allow read: if hasAdminSection('product-requests');
+      allow create: if false;
+      allow update, delete: if hasAdminSection('product-requests');
+    }
+
     match /warehouseItems/{itemId} {
       allow read, write: if hasAdminSection('warehouse');
     }

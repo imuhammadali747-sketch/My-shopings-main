@@ -6,3 +6,4 @@ firebase-functions/.env*
 .vercel
 public/
 /uploads/
+.env*

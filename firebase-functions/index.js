@@ -21,6 +21,7 @@ const adminSections = [
     'ratings',
     'orders',
     'products',
+    'product-requests',
     'warehouse',
     'users',
     'pro',

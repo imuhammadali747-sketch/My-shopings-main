@@ -30,7 +30,14 @@ Cloud Functions deployment may require the Firebase project to use the Blaze bil
 - Google sign-in remains available. Phone registration and login both verify ownership of the +998 phone number by SMS; an already registered number must use **Kirish** instead of registering again.
 - Authentication uses Firebase on both local and deployed pages. User accounts are created in Firebase Authentication after SMS verification or Google sign-in.
 - Product cards include a 3D action, add-to-cart, share, and account-based like toggle. The cement M-400 3D action opens its existing viewer; other products report when a model is unavailable. Like status and counts use the `getProductLikeSummary` and `toggleProductLike` callable functions, so deploy Cloud Functions after pulling this change. A Firebase account can like each product once and can remove its like.
-- Products currently remain in the page markup, while checkout orders use the existing Firebase callable function. `db.json` is not used by the app. Moving products into Firestore is a separate follow-up; once the storefront reads products from Firestore, adding a product there will not require a Netlify redeploy.
+- The product catalog is served from `db.json` by the local Node API; product edits are currently local-only. Checkout orders use the existing Firebase callable function. Moving products into Firestore is a separate follow-up; once the storefront reads products from Firestore, adding a product there will not require a redeploy.
+
+## Telegram product requests (local backend)
+
+- The local Node backend receives Telegram updates using long polling when started with `npm start`. Set `TELEGRAM_BOT_TOKEN`, `FIREBASE_SERVICE_ACCOUNT_JSON`, and the comma-separated employee Telegram numeric IDs in `TELEGRAM_PRODUCT_REQUEST_ALLOWED_IDS` in the private local `.env`; product requests stay disabled until at least one employee ID is configured. Never add secrets to browser code or commit them.
+- An employee must open a private chat with the bot, send `/start`, then send a product photo with a caption containing `Code`, `Name`, `Category`, `Unit`, and `Sales narxi` on separate lines. Photos over 5 MB are rejected.
+- Requests are stored in the existing `db.json` under `productRequests`; downloaded photos are saved under `uploads`. An authorized admin with the `product-requests` section can approve or reject them. Approval adds the product to `db.json` and Telegram sends the result to the employee.
+- This receiver and product approval flow currently requires the local backend to remain running; it is not the Vercel backend. Vercel support requires a webhook and persistent database/storage integration as a separate step.
 
 ## What creates notifications
 
