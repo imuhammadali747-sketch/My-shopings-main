@@ -15,7 +15,9 @@ const ADMIN_SECTIONS = new Set([
 ]);
 
 function json(response, statusCode, body) {
-    response.status(statusCode).json(body);
+    response.statusCode = statusCode;
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify(body));
 }
 
 function parseBody(request) {
