@@ -2014,6 +2014,7 @@ function renderAdminOrders() {
     document.querySelector('#admin-order-count').textContent = String(adminOrders.length);
     renderOrderRows(adminOrders.slice(0, 5), document.querySelector('#admin-recent-orders'), 6);
     renderOrderRows(adminOrders, document.querySelector('#admin-orders-list'), 9);
+    renderTopSellingProducts();
     renderAdminUsers();
 
     const now = new Date();
@@ -2055,6 +2056,146 @@ function renderAdminOrders() {
         monthlyData,
         `Bu oy ${monthlyData[monthlyData.length - 1].count} ta zakaz`
     );
+}
+
+function renderTopSellingProducts() {
+    const target = document.querySelector('#admin-top-selling-products');
+    const dashboardTarget = document.querySelector('#admin-dashboard-top-products');
+    const totals = new Map();
+
+    adminOrders.forEach(function (order) {
+        if (order.status === 'cancelled' || !Array.isArray(order.items)) return;
+        order.items.forEach(function (item) {
+            const name = typeof item?.name === 'string' ? item.name.trim() : '';
+            const quantity = Number(item?.quantity);
+            if (!name || !Number.isFinite(quantity) || quantity <= 0) return;
+
+            const key = item.id || name;
+            const current = totals.get(key);
+            totals.set(key, {
+                name,
+                quantity: (current?.quantity || 0) + quantity
+            });
+        });
+    });
+
+    const products = Array.from(totals.values())
+        .sort((left, right) => right.quantity - left.quantity);
+
+    target.replaceChildren();
+    dashboardTarget.replaceChildren();
+    if (products.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = 'Hozircha sotilgan mahsulotlar yo‘q.';
+        target.appendChild(empty);
+        dashboardTarget.appendChild(empty.cloneNode(true));
+        return;
+    }
+
+    products.slice(0, 3).forEach(function (product) {
+        const row = document.createElement('div');
+        row.className = 'dashboard-top-product';
+        const name = document.createElement('span');
+        name.textContent = product.name;
+        const quantity = document.createElement('strong');
+        quantity.textContent = `${new Intl.NumberFormat('uz-UZ').format(product.quantity)} dona`;
+        row.append(name, quantity);
+        dashboardTarget.appendChild(row);
+    });
+
+    const chart = document.createElement('div');
+    chart.className = 'top-selling-chart';
+    chart.setAttribute('aria-label', 'Eng ko‘p sotilgan mahsulotlar statistikasi');
+
+    const totalQuantity = products.reduce(function (sum, product) {
+        return sum + product.quantity;
+    }, 0);
+    const summary = document.createElement('p');
+    summary.className = 'stat-chart-summary';
+    summary.textContent = `Barcha ${products.length} mahsulotdan jami ${new Intl.NumberFormat('uz-UZ').format(totalQuantity)} dona sotilgan`;
+
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    const svgWidth = Math.max(1200, products.length * 120);
+    const svgHeight = 250;
+    const plotLeft = 45;
+    const plotRight = 20;
+    const plotTop = 28;
+    const plotBottom = 55;
+    const plotWidth = svgWidth - plotLeft - plotRight;
+    const plotHeight = svgHeight - plotTop - plotBottom;
+    const maxQuantity = products[0].quantity;
+
+    const lineChart = document.createElementNS(svgNamespace, 'svg');
+    lineChart.classList.add('top-selling-line-chart');
+    lineChart.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+    lineChart.setAttribute('width', String(svgWidth));
+    lineChart.setAttribute('height', String(svgHeight));
+    lineChart.setAttribute('role', 'img');
+    lineChart.setAttribute('aria-label', 'Barcha mahsulotlarning sotilgan dona soni chiziqli grafikasi');
+
+    const grid = document.createElementNS(svgNamespace, 'g');
+    grid.classList.add('top-selling-grid');
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (ratio) {
+        const y = plotTop + plotHeight * (1 - ratio);
+        const line = document.createElementNS(svgNamespace, 'line');
+        line.setAttribute('x1', String(plotLeft));
+        line.setAttribute('y1', String(y));
+        line.setAttribute('x2', String(svgWidth - plotRight));
+        line.setAttribute('y2', String(y));
+        grid.appendChild(line);
+
+        const value = document.createElementNS(svgNamespace, 'text');
+        value.setAttribute('x', String(plotLeft - 8));
+        value.setAttribute('y', String(y + 4));
+        value.setAttribute('text-anchor', 'end');
+        value.textContent = String(Math.round(maxQuantity * ratio));
+        grid.appendChild(value);
+    });
+    lineChart.appendChild(grid);
+
+    const points = products.map(function (product, index) {
+        const x = products.length === 1
+            ? plotLeft + plotWidth / 2
+            : plotLeft + (plotWidth / (products.length - 1)) * index;
+        const y = plotTop + plotHeight * (1 - product.quantity / maxQuantity);
+        return { product, x, y };
+    });
+
+    const polyline = document.createElementNS(svgNamespace, 'polyline');
+    polyline.classList.add('top-selling-line');
+    polyline.setAttribute('points', points.map(point => `${point.x},${point.y}`).join(' '));
+    lineChart.appendChild(polyline);
+
+    points.forEach(function (point) {
+        const group = document.createElementNS(svgNamespace, 'g');
+        group.classList.add('top-selling-point');
+
+        const circle = document.createElementNS(svgNamespace, 'circle');
+        circle.setAttribute('cx', String(point.x));
+        circle.setAttribute('cy', String(point.y));
+        circle.setAttribute('r', '5');
+
+        const quantity = document.createElementNS(svgNamespace, 'text');
+        quantity.classList.add('top-selling-point-value');
+        quantity.setAttribute('x', String(point.x));
+        quantity.setAttribute('y', String(point.y - 12));
+        quantity.setAttribute('text-anchor', 'middle');
+        quantity.textContent = `${new Intl.NumberFormat('uz-UZ').format(point.product.quantity)} dona`;
+
+        const label = document.createElementNS(svgNamespace, 'text');
+        label.classList.add('top-selling-point-label');
+        label.setAttribute('x', String(point.x));
+        label.setAttribute('y', String(svgHeight - 20));
+        label.setAttribute('text-anchor', 'middle');
+        label.textContent = point.product.name;
+
+        group.append(circle, quantity, label);
+        lineChart.appendChild(group);
+    });
+
+    chart.append(summary, lineChart);
+    target.appendChild(chart);
 }
 
 async function loadLocalAdminOrders() {
@@ -2408,8 +2549,6 @@ function startAdminRatings() {
             document.querySelector('#admin-rating-count').textContent = String(stats.count || 0);
             document.querySelector('#admin-rating-average').textContent =
                 stats.count ? Number(stats.average).toFixed(1) : '—';
-            document.querySelector('#admin-dashboard-rating').textContent =
-                stats.count ? Number(stats.average).toFixed(1) : '—';
             document.querySelectorAll('[data-star-count]').forEach(function (element) {
                 element.textContent = String(stats.scoreCounts?.[element.dataset.starCount] || 0);
             });
@@ -2422,7 +2561,7 @@ function startAdminRatings() {
     ));
 
     unsubscribeAdminRatings.push(onSnapshot(
-        query(collection(db, 'productRatingStats'), orderBy('average', 'desc'), limit(5)),
+        query(collection(db, 'productRatingStats'), orderBy('average', 'desc'), limit(3)),
         function (snapshot) {
             const list = document.querySelector('#admin-top-rated-products');
             list.replaceChildren();

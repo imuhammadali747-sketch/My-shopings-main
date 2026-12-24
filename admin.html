@@ -66,7 +66,12 @@
                     <div class="metric-grid">
                         <article class="metric-card"><span><i class="fa-solid fa-box" aria-hidden="true"></i> Jami zakazlar</span><strong id="admin-order-count">—</strong><small>Ma’lumot kutilmoqda</small></article>
                         <article class="metric-card"><span><i class="fa-solid fa-users" aria-hidden="true"></i> Jami foydalanuvchilar</span><strong id="admin-user-count">—</strong><small>Ma’lumot kutilmoqda</small></article>
-                        <article class="metric-card"><span><i class="fa-solid fa-star" aria-hidden="true"></i> Umumiy reyting</span><strong id="admin-dashboard-rating">—</strong><small>Ma’lumot kutilmoqda</small></article>
+                        <article class="metric-card metric-card-top-products">
+                            <span><i class="fa-solid fa-trophy" aria-hidden="true"></i> Eng ko‘p sotilgan top 3</span>
+                            <div class="dashboard-top-products" id="admin-dashboard-top-products">
+                                <p class="empty-state">Mahsulotlar statistikasi yuklanmoqda...</p>
+                            </div>
+                        </article>
                     </div>
                     <div class="panel-grid">
                         <section class="admin-panel">
@@ -81,6 +86,12 @@
                             <div class="stat-chart empty-state" id="admin-monthly-orders">Zakazlar yuklanmoqda...</div>
                         </section>
                     </div>
+                    <section class="admin-panel">
+                        <h3><i class="fa-solid fa-fire" aria-hidden="true"></i> Eng ko‘p sotilgan mahsulotlar</h3>
+                        <div class="top-selling-products" id="admin-top-selling-products">
+                            <p class="empty-state">Mahsulotlar statistikasi yuklanmoqda...</p>
+                        </div>
+                    </section>
                     <section class="admin-panel">
                         <h3><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Oxirgi zakazlar</h3>
                         <div class="table-wrap">

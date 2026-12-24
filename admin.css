@@ -633,7 +633,7 @@ body {
 .metric-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 24px;
 }
 
 .metric-card,
@@ -670,10 +670,100 @@ body {
     font-size: 12px;
 }
 
+.metric-card-top-products {
+    min-height: 126px;
+}
+
+.dashboard-top-products {
+    display: grid;
+    gap: 7px;
+}
+
+.dashboard-top-product {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: #58657b;
+    font-size: 12px;
+}
+
+.dashboard-top-product span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-top-product strong {
+    flex-shrink: 0;
+    color: #172033;
+    font-size: 13px;
+}
+
 .panel-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+}
+
+.top-selling-products {
+    display: grid;
+    gap: 12px;
+}
+
+.top-selling-chart {
+    display: grid;
+    gap: 10px;
+}
+
+.top-selling-chart .stat-chart-summary {
+    margin: 0;
+}
+
+.top-selling-line-chart {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    overflow-x: auto;
+    border: 1px solid #edf0f5;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.top-selling-grid line {
+    stroke: #e8edf4;
+    stroke-width: 1;
+}
+
+.top-selling-grid text {
+    fill: #8994a8;
+    font-size: 10px;
+}
+
+.top-selling-line {
+    fill: none;
+    stroke: #e85d04;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.top-selling-point circle {
+    fill: #fff;
+    stroke: #e85d04;
+    stroke-width: 3;
+}
+
+.top-selling-point-value {
+    fill: #172033;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.top-selling-point-label {
+    fill: #58657b;
+    font-size: 11px;
 }
 
 .admin-panel {
@@ -870,6 +960,28 @@ th {
 
 .rating-list strong {
     color: #172033;
+}
+
+#admin-top-rated-products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#admin-top-rated-products li {
+    display: grid;
+    align-content: space-between;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #edf0f5;
+    border-radius: 10px;
+}
+
+#admin-top-rated-products li:last-child {
+    border-bottom: 1px solid #edf0f5;
+}
+
+#admin-top-rated-products strong {
+    white-space: nowrap;
 }
 
 .admin-review-list {
@@ -2391,10 +2503,6 @@ th {
 }
 
 @media (max-width: 1000px) {
-    .metric-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .system-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
