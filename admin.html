@@ -640,41 +640,6 @@
                         <h2 id="system-title"><i class="fa-solid fa-gear" aria-hidden="true"></i> Tizim boshqaruvi</h2>
                         <p>Sayt va administrator sozlamalari</p>
                     </div>
-                    <section class="admin-panel notification-center" aria-labelledby="notification-center-title">
-                        <div class="notification-panel-heading">
-                            <div>
-                                <h3 id="notification-center-title"><i class="fa-solid fa-bell" aria-hidden="true"></i> Xabarnomalar</h3>
-                                <p>Yangi zakaz, foydalanuvchi, mahsulot tugashi, reyting va bosh sahifa xabarlari.</p>
-                            </div>
-                            <label class="notification-filter">
-                                Ko‘rsatish
-                                <select id="notification-filter">
-                                    <option value="all">Barchasi</option>
-                                    <option value="unread">O‘qilmagan</option>
-                                    <option value="read">O‘qilgan</option>
-                                </select>
-                            </label>
-                        </div>
-                        <div class="notification-settings">
-                            <h4>Xabarnoma sozlamalari</h4>
-                            <div class="notification-settings-grid">
-                                <label><input type="checkbox" data-notification-setting="newOrder" checked> Yangi zakaz kelganda</label>
-                                <label><input type="checkbox" data-notification-setting="newUser" checked> Yangi foydalanuvchi ro‘yxatdan o‘tganda</label>
-                                <label><input type="checkbox" data-notification-setting="newRating" checked> Yangi izoh yoki reyting kelganda</label>
-                                <label><input type="checkbox" data-notification-setting="newMessage" checked> Bosh sahifadan yangi xabar kelganda</label>
-                                <label><input type="checkbox" data-notification-setting="telegramEnabled" checked> Telegramga ham yuborish</label>
-                            </div>
-                            <button class="notification-save" id="save-notification-settings" type="button">Sozlamalarni saqlash</button>
-                            <p class="notification-status" id="notification-settings-status" role="status" aria-live="polite"></p>
-                            <p class="notification-telegram-note">Telegram uchun bot va guruh maxfiy kalitlari Firebase Functions’da sozlangan bo‘lishi kerak.</p>
-                        </div>
-                        <div class="notification-list-heading">
-                            <h4>Kelgan xabarlar</h4>
-                            <button type="button" class="notification-mark-all" id="mark-all-notifications-read">Barchasini o‘qilgan qilish</button>
-                        </div>
-                        <p class="notification-status" id="notification-list-status" role="status" aria-live="polite">Xabarnomalar yuklanmoqda...</p>
-                        <div class="notification-list" id="notification-list" aria-live="polite"></div>
-                    </section>
                     <div class="system-grid">
                         <section class="admin-panel admin-staff-panel" id="admin-staff-panel" aria-labelledby="admin-staff-title" hidden>
                             <h3 id="admin-staff-title"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Adminlar va xodimlar</h3>

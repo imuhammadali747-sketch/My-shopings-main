@@ -76,19 +76,6 @@ const adminStaffCancelButton = document.querySelector('#admin-staff-cancel');
 const productRequestList = document.querySelector('#product-request-list');
 const productRequestListStatus = document.querySelector('#product-request-list-status');
 const productRequestFilters = document.querySelectorAll('[data-product-request-filter]');
-const notificationList = document.querySelector('#notification-list');
-const notificationListStatus = document.querySelector('#notification-list-status');
-const notificationSettingsStatus = document.querySelector('#notification-settings-status');
-const notificationFilter = document.querySelector('#notification-filter');
-const notificationSettings = {
-    newOrder: true,
-    newUser: true,
-    newRating: true,
-    newMessage: true,
-    telegramEnabled: true
-};
-let notifications = [];
-let unsubscribeNotifications;
 const unsubscribeAdminRatings = [];
 const unsubscribeAdminRecords = [];
 let adminOrders = [];
@@ -228,145 +215,6 @@ function restoreAdminSection() {
     } catch (error) {
         console.error('Admin bo‘limi holati tiklanmadi:', error);
     }
-}
-
-function setNotificationStatus(element, message, isError) {
-    element.textContent = message;
-    element.classList.toggle('is-error', Boolean(isError));
-}
-
-function renderNotifications() {
-    const filter = notificationFilter.value;
-    const visibleNotifications = notifications.filter(function (notification) {
-        if (filter === 'unread') return !notification.read;
-        if (filter === 'read') return notification.read;
-        return true;
-    });
-
-    notificationList.replaceChildren();
-    if (visibleNotifications.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'notification-empty';
-        empty.textContent = filter === 'all' ? 'Hozircha xabarnoma yo‘q.' : 'Bu holatda xabarnoma topilmadi.';
-        notificationList.appendChild(empty);
-        return;
-    }
-
-    visibleNotifications.forEach(function (notification) {
-        const item = document.createElement('article');
-        item.className = `notification-item${notification.read ? '' : ' is-unread'}`;
-        const header = document.createElement('div');
-        header.className = 'notification-item-header';
-        const title = document.createElement('h5');
-        title.textContent = notification.title || 'Yangi xabarnoma';
-        const time = document.createElement('time');
-        if (notification.createdAt?.toDate) {
-            const date = notification.createdAt.toDate();
-            time.dateTime = date.toISOString();
-            time.textContent = date.toLocaleString('uz-UZ');
-        } else {
-            time.textContent = 'Hozirgina';
-        }
-        header.append(title, time);
-
-        const body = document.createElement('p');
-        body.textContent = notification.body || '';
-        const toggleRead = document.createElement('button');
-        toggleRead.type = 'button';
-        toggleRead.textContent = notification.read ? 'O‘qilmagan qilish' : 'O‘qilgan qilish';
-        toggleRead.addEventListener('click', async function () {
-            toggleRead.disabled = true;
-            try {
-                await updateDoc(doc(db, 'notifications', notification.id), {
-                    read: !notification.read,
-                    readAt: serverTimestamp()
-                });
-            } catch (error) {
-                console.error('Xabarnoma holati saqlanmadi:', error);
-                setNotificationStatus(notificationListStatus, 'Xabarnoma holatini saqlab bo‘lmadi.', true);
-                toggleRead.disabled = false;
-            }
-        });
-        item.append(header, body, toggleRead);
-        notificationList.appendChild(item);
-    });
-}
-
-async function loadNotificationSettings() {
-    try {
-        const snapshot = await getDoc(doc(db, 'notificationSettings', 'admin'));
-        const savedSettings = snapshot.exists() ? snapshot.data() : {};
-        Object.keys(notificationSettings).forEach(function (key) {
-            const value = typeof savedSettings[key] === 'boolean' ? savedSettings[key] : notificationSettings[key];
-            const input = document.querySelector(`[data-notification-setting="${key}"]`);
-            input.checked = value;
-        });
-        setNotificationStatus(notificationSettingsStatus, '', false);
-    } catch (error) {
-        console.error('Xabarnoma sozlamalari yuklanmadi:', error);
-        setNotificationStatus(notificationSettingsStatus, 'Sozlamalarni yuklab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
-    }
-}
-
-async function saveNotificationSettings() {
-    const button = document.querySelector('#save-notification-settings');
-    const settings = {};
-    Object.keys(notificationSettings).forEach(function (key) {
-        settings[key] = document.querySelector(`[data-notification-setting="${key}"]`).checked;
-    });
-    button.disabled = true;
-    setNotificationStatus(notificationSettingsStatus, 'Sozlamalar saqlanmoqda...', false);
-
-    try {
-        await setDoc(doc(db, 'notificationSettings', 'admin'), settings, { merge: true });
-        setNotificationStatus(notificationSettingsStatus, 'Xabarnoma sozlamalari saqlandi.', false);
-    } catch (error) {
-        console.error('Xabarnoma sozlamalari saqlanmadi:', error);
-        setNotificationStatus(notificationSettingsStatus, 'Sozlamalarni saqlab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
-    } finally {
-        button.disabled = false;
-    }
-}
-
-async function markAllNotificationsRead() {
-    const button = document.querySelector('#mark-all-notifications-read');
-    button.disabled = true;
-    try {
-        const unread = await getDocs(query(collection(db, 'notifications'), where('read', '==', false)));
-        const documents = unread.docs;
-        for (let index = 0; index < documents.length; index += 450) {
-            const batch = writeBatch(db);
-            documents.slice(index, index + 450).forEach(function (notification) {
-                batch.update(notification.ref, { read: true, readAt: serverTimestamp() });
-            });
-            await batch.commit();
-        }
-        setNotificationStatus(notificationListStatus, `${documents.length} ta xabarnoma o‘qilgan qilindi.`, false);
-    } catch (error) {
-        console.error('Barcha xabarnomalar o‘qilgan qilinmadi:', error);
-        setNotificationStatus(notificationListStatus, 'Xabarnomalarni yangilab bo‘lmadi.', true);
-    } finally {
-        button.disabled = false;
-    }
-}
-
-function startAdminNotifications() {
-    loadNotificationSettings();
-    if (unsubscribeNotifications) unsubscribeNotifications();
-    unsubscribeNotifications = onSnapshot(
-        query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(100)),
-        function (snapshot) {
-            notifications = snapshot.docs.map(function (item) {
-                return { id: item.id, ...item.data() };
-            });
-            setNotificationStatus(notificationListStatus, `${notifications.filter(item => !item.read).length} ta o‘qilmagan xabarnoma.`, false);
-            renderNotifications();
-        },
-        function (error) {
-            console.error('Xabarnomalar yuklanmadi:', error);
-            setNotificationStatus(notificationListStatus, 'Xabarnomalarni yuklab bo‘lmadi. Firestore ruxsatlarini tekshiring.', true);
-        }
-    );
 }
 
 function formatTimestamp(timestamp) {
@@ -2647,10 +2495,6 @@ function startAdminRatings() {
     ));
 }
 
-notificationFilter.addEventListener('change', renderNotifications);
-document.querySelector('#save-notification-settings').addEventListener('click', saveNotificationSettings);
-document.querySelector('#mark-all-notifications-read').addEventListener('click', markAllNotificationsRead);
-
 const defaultProPlans = [
     { id: 'free', name: 'FREE', price: 0, discount: 0, period: 'oyiga', badge: 'BEPUL', featured: false, benefits: 'Har qanday xariddan oldin foydalanish\nMahsulot narxi 0% chegirma' },
     { id: 'bronze', name: 'BRONZE', price: 19000, discount: 1, period: 'oyiga', badge: 'BRONZE', featured: false, benefits: '1% mahsulot chegirmasi\nBronze mijozlar uchun maxsus narxlar' },
@@ -3296,12 +3140,6 @@ function activateAdminSession(user, permissions, isBoss, includeCloud) {
     shell.hidden = false;
     restoreAdminSection();
 
-    if (includeCloud && isAdminBoss) {
-        startAdminNotifications();
-    } else if (unsubscribeNotifications) {
-        unsubscribeNotifications();
-        unsubscribeNotifications = undefined;
-    }
     startAdminRecords(includeCloud);
     if (canOpenAdminSection('product-requests')) {
         loadProductRequests();
