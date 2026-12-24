@@ -42,3 +42,8 @@ for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
 
 const packagedUploads = path.join(root, 'deployment-assets', 'uploads');
 fs.cpSync(packagedUploads, path.join(output, 'uploads'), { recursive: true });
+
+const liveUploads = path.join(root, 'uploads');
+if (fs.existsSync(liveUploads)) {
+    fs.cpSync(liveUploads, path.join(output, 'uploads'), { recursive: true });
+}
