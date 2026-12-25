@@ -367,15 +367,13 @@ function setProductLikeUser(userIds, userId, liked) {
 
 app.get('/api/products', async (req, res) => {
     try {
-        if (isVercelRuntime) {
-            const firestore = await getVercelFirestore();
-            if (firestore) {
-                const snapshot = await firestore.collection('products').get();
-                const products = snapshot.docs
-                    .map(doc => ({ id: doc.id, ...doc.data() }))
-                    .filter(product => req.query.includeInactive === 'true' || product.active !== false);
-                return res.json({ products });
-            }
+        const firestore = await getVercelFirestore();
+        if (firestore) {
+            const snapshot = await firestore.collection('products').get();
+            const products = snapshot.docs
+                .map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(product => req.query.includeInactive === 'true' || product.active !== false);
+            return res.json({ products });
         }
         const database = await readDatabase();
         res.json({
@@ -1149,25 +1147,23 @@ app.get('/api/products/:productId', async (req, res) => {
     }
 
     try {
-        if (isVercelRuntime) {
-            const firestore = await getVercelFirestore();
-            if (firestore) {
-                let snapshot = await firestore.collection('products').doc(req.params.productId).get();
-                if (!snapshot.exists) {
-                    const displaySnapshot = await firestore.collection('products')
-                        .where('displayId', '==', Number(req.params.productId))
-                        .limit(1)
-                        .get();
-                    if (!displaySnapshot.empty) snapshot = displaySnapshot.docs[0];
-                }
-                if (!snapshot.exists || snapshot.data?.().active === false) {
-                    return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
-                }
-                const product = snapshot.id
-                    ? { id: snapshot.id, ...snapshot.data() }
-                    : snapshot.data();
-                return res.json({ product });
+        const firestore = await getVercelFirestore();
+        if (firestore) {
+            let snapshot = await firestore.collection('products').doc(req.params.productId).get();
+            if (!snapshot.exists) {
+                const displaySnapshot = await firestore.collection('products')
+                    .where('displayId', '==', Number(req.params.productId))
+                    .limit(1)
+                    .get();
+                if (!displaySnapshot.empty) snapshot = displaySnapshot.docs[0];
             }
+            if (!snapshot.exists || snapshot.data?.().active === false) {
+                return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
+            }
+            const product = snapshot.id
+                ? { id: snapshot.id, ...snapshot.data() }
+                : snapshot.data();
+            return res.json({ product });
         }
         const database = await readDatabase();
         const product = database.products.find(item =>
