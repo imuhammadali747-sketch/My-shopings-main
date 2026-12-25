@@ -1715,6 +1715,19 @@
       "active": true,
       "createdAt": "2026-12-25T06:25:27.604Z",
       "updatedAt": "2026-12-25T06:25:27.604Z"
+    },
+    {
+      "id": "copilot-firebase-project-debug",
+      "name": "Firebase project debug",
+      "category": "Umumiy",
+      "price": 1000,
+      "unit": "dona",
+      "imageUrl": "/uploads/test.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "active": true,
+      "createdAt": "2026-12-25T06:31:05.485Z",
+      "updatedAt": "2026-12-25T06:31:05.485Z"
     }
   ],
   "users": [
