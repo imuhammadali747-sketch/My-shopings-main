@@ -117,7 +117,9 @@ async function writeDatabase(database) {
 const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 
 async function getVercelFirestore() {
-    if (!isVercelRuntime && !process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return null;
+    if (!isVercelRuntime &&
+        !process.env.FIREBASE_SERVICE_ACCOUNT_JSON &&
+        !process.env.FIREBASE_SERVICE_ACCOUNT_JSON_) return null;
     const firebase = getFirebaseAdmin();
     return firebase.firestore();
 }
