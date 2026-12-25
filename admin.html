@@ -649,9 +649,27 @@
                                     Xodim emaili
                                     <input type="email" name="email" maxlength="254" autocomplete="off" required>
                                 </label>
-                                <label>
-                                    Status / rol nomi
-                                    <input type="text" name="roleName" maxlength="30" placeholder="Masalan: Omborchi" required>
+                                <fieldset class="admin-staff-mode">
+                                    <legend>Status / rol nomi</legend>
+                                    <label><input type="radio" name="roleMode" value="role" checked> Rol</label>
+                                    <label><input type="radio" name="roleMode" value="status"> Status</label>
+                                </fieldset>
+                                <label id="admin-staff-role-label">
+                                    Rol nomi
+                                    <select name="roleName" id="admin-staff-role" required>
+                                        <option value="">Rolni tanlang</option>
+                                        <option value="Boshliq">Boshliq</option>
+                                        <option value="Mahsulot boshqaruvchisi">Mahsulot boshqaruvchisi</option>
+                                        <option value="Zakaz boshqaruvchisi">Zakaz boshqaruvchisi</option>
+                                        <option value="Omborchi">Omborchi</option>
+                                        <option value="Kontent menejeri">Kontent menejeri</option>
+                                        <option value="Reyting moderatori">Reyting moderatori</option>
+                                        <option value="Pro menejeri">Pro menejeri</option>
+                                    </select>
+                                </label>
+                                <label id="admin-staff-custom-role-label" hidden>
+                                    Status nomi
+                                    <input type="text" name="customRoleName" maxlength="30" placeholder="Masalan: Yetkazib beruvchi">
                                 </label>
                                 <fieldset class="admin-staff-permissions">
                                     <legend>Ruxsat beriladigan bo‘limlar</legend>

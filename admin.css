@@ -1051,8 +1051,58 @@ th {
     font-weight: 700;
 }
 
+#admin-staff-role-label[hidden],
+#admin-staff-custom-role-label[hidden] {
+    display: none !important;
+}
+
+.admin-staff-mode {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.admin-staff-mode legend {
+    margin-bottom: 7px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-staff-mode label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #475569;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-staff-mode label:has(input:checked) {
+    border-color: #f97316;
+    color: #c2410c;
+    background: #fff7ed;
+}
+
+.admin-staff-mode input {
+    width: 16px;
+    height: 16px;
+    accent-color: #f97316;
+}
+
 .admin-staff-form input[type="email"],
-.admin-staff-form input[type="text"] {
+.admin-staff-form input[type="text"],
+.admin-staff-form select {
     width: 100%;
     min-height: 40px;
     padding: 9px 11px;
@@ -1061,6 +1111,10 @@ th {
     color: #172033;
     background: #fff;
     font: inherit;
+}
+
+.admin-staff-form select {
+    cursor: pointer;
 }
 
 .admin-staff-form input[readonly] {

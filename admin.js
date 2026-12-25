@@ -73,6 +73,10 @@ const adminStaffList = document.querySelector('#admin-staff-list');
 const adminStaffStatus = document.querySelector('#admin-staff-status');
 const adminStaffSaveButton = document.querySelector('#admin-staff-save');
 const adminStaffCancelButton = document.querySelector('#admin-staff-cancel');
+const adminStaffRoleSelect = document.querySelector('#admin-staff-role');
+const adminStaffRoleLabel = document.querySelector('#admin-staff-role-label');
+const adminStaffCustomRoleLabel = document.querySelector('#admin-staff-custom-role-label');
+const adminStaffCustomRoleInput = adminStaffForm.elements.customRoleName;
 const productRequestList = document.querySelector('#product-request-list');
 const productRequestListStatus = document.querySelector('#product-request-list-status');
 const productRequestFilters = document.querySelectorAll('[data-product-request-filter]');
@@ -89,6 +93,16 @@ let activeAdminUser = null;
 let productRequests = [];
 let productRequestFilter = 'all';
 let productRequestsTimer;
+
+const adminRoleTemplates = {
+    'Boshliq': Object.keys(adminSectionLabels),
+    'Mahsulot boshqaruvchisi': ['products', 'product-requests'],
+    'Zakaz boshqaruvchisi': ['orders', 'users'],
+    'Omborchi': ['warehouse'],
+    'Kontent menejeri': ['promotions', 'shorts', 'content-manager'],
+    'Reyting moderatori': ['ratings'],
+    'Pro menejeri': ['pro']
+};
 
 function canOpenAdminSection(sectionId) {
     return isAdminBoss ||
@@ -2989,12 +3003,53 @@ function setAdminStaffStatus(message, isError) {
     adminStaffStatus.classList.toggle('is-error', Boolean(isError));
 }
 
+function setAdminStaffPermissions(sections) {
+    const selectedSections = new Set(sections);
+    adminStaffForm.querySelectorAll('input[name="sections"]').forEach(function (checkbox) {
+        checkbox.checked = selectedSections.has(checkbox.value);
+    });
+}
+
+function updateAdminStaffRoleFields() {
+    const isRoleMode = adminStaffForm.elements.roleMode.value === 'role';
+    adminStaffRoleLabel.hidden = !isRoleMode;
+    adminStaffRoleLabel.style.display = isRoleMode ? '' : 'none';
+    adminStaffRoleSelect.required = isRoleMode;
+    adminStaffRoleSelect.disabled = !isRoleMode;
+    adminStaffCustomRoleLabel.hidden = isRoleMode;
+    adminStaffCustomRoleLabel.style.display = isRoleMode ? 'none' : '';
+    adminStaffCustomRoleInput.required = !isRoleMode;
+    adminStaffCustomRoleInput.disabled = isRoleMode;
+    if (isRoleMode) adminStaffCustomRoleInput.value = '';
+    else adminStaffRoleSelect.value = '';
+}
+
+adminStaffForm.querySelectorAll('input[name="roleMode"]').forEach(function (radio) {
+    radio.addEventListener('change', updateAdminStaffRoleFields);
+});
+
+adminStaffRoleSelect.addEventListener('change', function () {
+    const sections = adminRoleTemplates[adminStaffRoleSelect.value] || [];
+    setAdminStaffPermissions(sections);
+});
+
 function resetAdminStaffForm() {
     adminStaffForm.reset();
     adminStaffForm.dataset.editingUid = '';
     adminStaffForm.elements.email.readOnly = false;
     adminStaffSaveButton.textContent = 'Xodim qo‘shish';
     adminStaffCancelButton.hidden = true;
+    adminStaffForm.elements.roleMode.value = 'role';
+    adminStaffRoleSelect.value = '';
+    adminStaffCustomRoleLabel.hidden = true;
+    adminStaffCustomRoleLabel.style.display = 'none';
+    adminStaffRoleLabel.hidden = false;
+    adminStaffRoleLabel.style.display = '';
+    adminStaffRoleSelect.required = true;
+    adminStaffRoleSelect.disabled = false;
+    adminStaffCustomRoleInput.required = false;
+    adminStaffCustomRoleInput.disabled = true;
+    setAdminStaffPermissions([]);
 }
 
 function renderAdminStaff(staff) {
@@ -3032,10 +3087,12 @@ function renderAdminStaff(staff) {
                 adminStaffForm.dataset.editingUid = member.uid;
                 adminStaffForm.elements.email.value = member.email;
                 adminStaffForm.elements.email.readOnly = true;
-                adminStaffForm.elements.roleName.value = member.roleName;
-                adminStaffForm.querySelectorAll('input[name="sections"]').forEach(function (checkbox) {
-                    checkbox.checked = member.sections.includes(checkbox.value);
-                });
+                const hasTemplate = Object.hasOwn(adminRoleTemplates, member.roleName);
+                adminStaffForm.elements.roleMode.value = hasTemplate ? 'role' : 'status';
+                adminStaffRoleSelect.value = hasTemplate ? member.roleName : '';
+                adminStaffCustomRoleInput.value = hasTemplate ? '' : member.roleName;
+                updateAdminStaffRoleFields();
+                setAdminStaffPermissions(member.sections);
                 adminStaffSaveButton.textContent = 'Saqlash';
                 adminStaffCancelButton.hidden = false;
                 setAdminStaffStatus('', false);
@@ -3090,6 +3147,14 @@ adminStaffForm.addEventListener('submit', async function (event) {
     }
 
     const formData = new FormData(adminStaffForm);
+    const roleMode = String(formData.get('roleMode') || 'role');
+    const roleName = roleMode === 'status'
+        ? String(formData.get('customRoleName') || '').trim()
+        : String(formData.get('roleName') || '');
+    if (!roleName) {
+        setAdminStaffStatus('Rol nomini tanlang yoki kiriting.', true);
+        return;
+    }
     const sections = Array.from(adminStaffForm.querySelectorAll('input[name="sections"]:checked'))
         .map(checkbox => checkbox.value);
     if (sections.length === 0) {
@@ -3104,7 +3169,7 @@ adminStaffForm.addEventListener('submit', async function (event) {
         await manageAdminStaff({
             action: 'save',
             email: String(formData.get('email') || '').trim(),
-            roleName: String(formData.get('roleName') || '').trim(),
+            roleName,
             sections
         });
         resetAdminStaffForm();
