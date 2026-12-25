@@ -382,7 +382,7 @@ function isLocalAdminPreview() {
     const { hostname, port, protocol } = window.location;
     return protocol === 'http:' &&
         ['localhost', '127.0.0.1'].includes(hostname) &&
-        ['5500', '5501', '5502'].includes(port);
+        ['3000', '5500', '5501', '5502'].includes(port);
 }
 
 async function getAdminApiHeaders(extraHeaders = {}) {
@@ -442,6 +442,19 @@ async function uploadAdminImage(file, section) {
     }
     if (!isLocalAdminPreview() && !canOpenAdminSection(section)) {
         throw new Error('Rasm yuklash uchun tanlangan bo‘lim ruxsati kerak.');
+    }
+    if (isLocalAdminPreview()) {
+        const localEndpoint = getAdminLocalBackendUrl('/api/uploads/images');
+        const response = await fetch(localEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': file.type },
+            body: file
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.imageUrl) {
+            throw new Error(result.message || 'Rasm yuklanmadi.');
+        }
+        return result.imageUrl;
     }
     return encodeAdminImage(file);
 }
