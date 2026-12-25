@@ -1634,6 +1634,22 @@
       "active": true,
       "createdAt": "2026-12-24T13:59:09.737Z",
       "updatedAt": "2026-12-24T13:59:09.737Z"
+    },
+    {
+      "id": "316",
+      "name": "azbiz 100",
+      "category": "Umumiy",
+      "price": 180000,
+      "unit": "dona",
+      "imageUrl": "/uploads/cc88425e-5003-4e5f-ab1b-75f3f1366d8e.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 107,
+      "images": [],
+      "order": 106,
+      "active": true,
+      "createdAt": "2026-12-25T05:37:58.232Z",
+      "updatedAt": "2026-12-25T05:37:58.232Z"
     }
   ],
   "users": [
