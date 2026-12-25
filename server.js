@@ -127,7 +127,6 @@ async function getVercelFirestore() {
 async function saveProductToFirestore(product) {
     const firestore = await getVercelFirestore();
     if (!firestore) return null;
-    console.log('Firebase write project:', firestore.projectId);
 
     const reference = firestore.collection('products').doc(product.id);
     const snapshot = await reference.get();
