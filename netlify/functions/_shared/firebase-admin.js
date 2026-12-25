@@ -4,8 +4,8 @@ function getFirebaseAdmin() {
     if (admin.apps.length) return admin;
 
     const serviceAccountJson =
-        process.env.FIREBASE_SERVICE_ACCOUNT_JSON_ ||
-        process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+        process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+        process.env.FIREBASE_SERVICE_ACCOUNT_JSON_;
     if (!serviceAccountJson) {
         throw new Error('Firebase service account sozlanmagan.');
     }
