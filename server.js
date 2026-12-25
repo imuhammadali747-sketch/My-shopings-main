@@ -117,6 +117,7 @@ async function writeDatabase(database) {
 const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 
 async function getVercelFirestore() {
+    console.log('Firebase env:', Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON), Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON_));
     if (!isVercelRuntime &&
         !process.env.FIREBASE_SERVICE_ACCOUNT_JSON &&
         !process.env.FIREBASE_SERVICE_ACCOUNT_JSON_) return null;
@@ -127,6 +128,7 @@ async function getVercelFirestore() {
 async function saveProductToFirestore(product) {
     const firestore = await getVercelFirestore();
     if (!firestore) return null;
+    console.log('Firebase write project:', firestore.app.options.projectId);
 
     const reference = firestore.collection('products').doc(product.id);
     const snapshot = await reference.get();

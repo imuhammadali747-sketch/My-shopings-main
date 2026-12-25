@@ -1650,6 +1650,71 @@
       "active": true,
       "createdAt": "2026-12-25T05:37:58.232Z",
       "updatedAt": "2026-12-25T05:37:58.232Z"
+    },
+    {
+      "id": "copilot-firebase-sync-test",
+      "name": "Firebase sync test",
+      "category": "Umumiy",
+      "price": 1000,
+      "unit": "dona",
+      "imageUrl": "/uploads/test.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "active": true,
+      "createdAt": "2026-12-25T06:11:11.283Z",
+      "updatedAt": "2026-12-25T06:11:11.283Z"
+    },
+    {
+      "id": "copilot-firebase-project-test",
+      "name": "Firebase project test",
+      "category": "Umumiy",
+      "price": 1000,
+      "unit": "dona",
+      "imageUrl": "/uploads/test.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "active": true,
+      "createdAt": "2026-12-25T06:19:01.845Z",
+      "updatedAt": "2026-12-25T06:19:01.845Z"
+    },
+    {
+      "id": "copilot-firebase-env-test",
+      "name": "Firebase env test",
+      "category": "Umumiy",
+      "price": 1000,
+      "unit": "dona",
+      "imageUrl": "/uploads/test.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "active": true,
+      "createdAt": "2026-12-25T06:21:20.443Z",
+      "updatedAt": "2026-12-25T06:21:20.443Z"
+    },
+    {
+      "id": "copilot-firebase-env-test-2",
+      "name": "Firebase env test 2",
+      "category": "Umumiy",
+      "price": 1000,
+      "unit": "dona",
+      "imageUrl": "/uploads/test.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "active": true,
+      "createdAt": "2026-12-25T06:23:38.325Z",
+      "updatedAt": "2026-12-25T06:23:38.325Z"
+    },
+    {
+      "id": "copilot-firebase-direct-test",
+      "name": "Firebase direct test",
+      "category": "Umumiy",
+      "price": 1000,
+      "unit": "dona",
+      "imageUrl": "/uploads/test.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "active": true,
+      "createdAt": "2026-12-25T06:25:27.604Z",
+      "updatedAt": "2026-12-25T06:25:27.604Z"
     }
   ],
   "users": [
