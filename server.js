@@ -122,6 +122,31 @@ async function getVercelFirestore() {
     return firebase.firestore();
 }
 
+async function saveProductToFirestore(product) {
+    const firestore = await getVercelFirestore();
+    if (!firestore) return null;
+
+    const reference = firestore.collection('products').doc(product.id);
+    const snapshot = await reference.get();
+    const existing = snapshot.exists ? snapshot.data() : {};
+    const now = new Date().toISOString();
+    const savedProduct = {
+        ...existing,
+        ...product,
+        createdAt: existing.createdAt || now,
+        updatedAt: now
+    };
+    await reference.set(savedProduct, { merge: true });
+    return savedProduct;
+}
+
+async function deleteProductFromFirestore(productId) {
+    const firestore = await getVercelFirestore();
+    if (!firestore) return false;
+    await firestore.collection('products').doc(productId).delete();
+    return true;
+}
+
 async function getFirestoreCatalogValues(settingId, fallback) {
     const firestore = await getVercelFirestore();
     if (!firestore) return fallback;
@@ -902,14 +927,24 @@ app.post('/api/products/import', async (req, res) => {
     }
 
     try {
+        const firestore = await getVercelFirestore();
         const database = await readDatabase();
-        const existingIds = new Set(database.products.filter(Boolean).map(product => product.id));
-        const existingDisplayIds = new Set(database.products
+        const catalogProducts = firestore
+            ? (await firestore.collection('products').get()).docs
+                .map(doc => ({ id: doc.id, ...doc.data() }))
+            : database.products;
+        const existingIds = new Set(catalogProducts.filter(Boolean).map(product => product.id));
+        const existingDisplayIds = new Set(catalogProducts
             .filter(product => product && Number.isInteger(Number(product.displayId)))
             .map(product => Number(product.displayId)));
         const errors = [];
         let created = 0;
         let skipped = 0;
+        const createdProducts = [];
+        const nextOrder = catalogProducts.reduce(
+            (maximum, product) => Math.max(maximum, Number(product.order) || 0),
+            -1
+        ) + 1;
 
         products.forEach((source, index) => {
             const product = source && validateProduct(source, source.id);
@@ -925,18 +960,30 @@ app.post('/api/products/import', async (req, res) => {
             }
 
             const now = new Date().toISOString();
-            database.products.push({
+            const productToCreate = {
                 ...product,
-                order: database.products.length,
+                order: nextOrder + created,
                 createdAt: now,
                 updatedAt: now
-            });
+            };
+            createdProducts.push(productToCreate);
             existingIds.add(product.id);
             existingDisplayIds.add(product.displayId);
             created += 1;
         });
 
-        if (created > 0) await writeDatabase(database);
+        if (created > 0) {
+            if (firestore) {
+                const batch = firestore.batch();
+                createdProducts.forEach(product => {
+                    batch.set(firestore.collection('products').doc(product.id), product);
+                });
+                await batch.commit();
+            }
+
+            database.products.push(...createdProducts);
+            await writeDatabase(database);
+        }
         res.json({ success: true, created, skipped, errors: errors.slice(0, 20) });
     } catch (error) {
         console.error('Excel mahsulotlari backendga import qilinmadi:', error);
@@ -1225,15 +1272,21 @@ app.put('/api/products/:productId', async (req, res) => {
     }
 
     try {
+        const firestoreProduct = await saveProductToFirestore(product);
         const database = await readDatabase();
         const productIndex = database.products.findIndex(item => item && item.id === product.id);
         const existingProduct = productIndex === -1 ? null : database.products[productIndex];
         const savedProduct = {
-            ...existingProduct,
+            ...(firestoreProduct || existingProduct),
             ...product,
-            createdAt: existingProduct?.createdAt || new Date().toISOString(),
+            createdAt: firestoreProduct?.createdAt || existingProduct?.createdAt || new Date().toISOString(),
             updatedAt: new Date().toISOString()
         };
+
+        if (firestoreProduct) {
+            savedProduct.createdAt = firestoreProduct.createdAt;
+            savedProduct.updatedAt = firestoreProduct.updatedAt;
+        }
 
         if (productIndex === -1) {
             database.products.push(savedProduct);
@@ -1281,13 +1334,16 @@ app.delete('/api/products/:productId', async (req, res) => {
     }
 
     try {
+        const deletedFromFirestore = await deleteProductFromFirestore(req.params.productId);
         const database = await readDatabase();
         const productIndex = database.products.findIndex(item => item && item.id === req.params.productId);
-        if (productIndex === -1) {
+        if (productIndex === -1 && !deletedFromFirestore) {
             return res.status(404).json({ success: false, message: 'Mahsulot topilmadi.' });
         }
-        database.products.splice(productIndex, 1);
-        await writeDatabase(database);
+        if (productIndex !== -1) {
+            database.products.splice(productIndex, 1);
+            await writeDatabase(database);
+        }
         res.json({ success: true });
     } catch (error) {
         console.error('Mahsulot backenddan o‘chirilmadi:', error);
