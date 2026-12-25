@@ -1652,20 +1652,20 @@
       "updatedAt": "2026-12-25T06:35:42.383Z"
     },
     {
-      "id": "3375",
-      "name": "EPA Almazniy  105",
-      "category": "Umumiy",
-      "price": 22000,
-      "unit": "dona",
-      "imageUrl": "/uploads/1bd5e7e7-122e-44c0-85bb-f97422a3897d.jpg",
-      "videoUrl": "",
-      "modelUrl": "",
-      "displayId": 108,
       "images": [],
-      "order": 107,
       "active": true,
       "createdAt": "2026-12-25T06:38:11.171Z",
-      "updatedAt": "2026-12-25T06:38:11.171Z"
+      "unit": "dona",
+      "videoUrl": "",
+      "price": 22000,
+      "imageUrl": "/uploads/5b00b2ed-9f06-4274-a9aa-7357116fc124.jpg",
+      "name": "EPA Almazniy  105",
+      "id": "3375",
+      "category": "Umumiy",
+      "displayId": 108,
+      "modelUrl": "",
+      "order": 107,
+      "updatedAt": "2026-12-25T08:52:34.812Z"
     },
     {
       "id": "3376",
@@ -1682,6 +1682,86 @@
       "active": true,
       "createdAt": "2026-12-25T06:39:53.730Z",
       "updatedAt": "2026-12-25T06:39:53.730Z"
+    },
+    {
+      "id": "3377",
+      "name": "EPA Almazniy  180",
+      "category": "Umumiy",
+      "price": 65000,
+      "unit": "dona",
+      "imageUrl": "/uploads/f39d9544-aa88-4b9a-aee1-6efebb63e410.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 110,
+      "images": [],
+      "order": 109,
+      "active": true,
+      "createdAt": "2026-12-25T08:58:31.176Z",
+      "updatedAt": "2026-12-25T08:58:31.176Z"
+    },
+    {
+      "id": "3378",
+      "name": "EPA Almazniy  230",
+      "category": "Umumiy",
+      "price": 80000,
+      "unit": "dona",
+      "imageUrl": "/uploads/343a4917-4bd5-4317-8738-7b56213c2ba7.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 111,
+      "images": [],
+      "order": 110,
+      "active": true,
+      "createdAt": "2026-12-25T09:01:06.138Z",
+      "updatedAt": "2026-12-25T09:01:06.138Z"
+    },
+    {
+      "id": "3379",
+      "name": "EPA Almazniy  gulli  105",
+      "category": "Umumiy",
+      "price": 50000,
+      "unit": "dona",
+      "imageUrl": "/uploads/cbc31c58-5b86-4dac-96f2-3d91c7900f1b.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 112,
+      "images": [],
+      "order": 111,
+      "active": true,
+      "createdAt": "2026-12-25T09:05:39.637Z",
+      "updatedAt": "2026-12-25T09:05:39.637Z"
+    },
+    {
+      "id": "3380",
+      "name": "EPA Almazniy  gulli  115",
+      "category": "Umumiy",
+      "price": 55000,
+      "unit": "dona",
+      "imageUrl": "/uploads/5e48e09a-68a2-48de-a32e-34b05bc6baa4.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 113,
+      "images": [],
+      "order": 112,
+      "active": true,
+      "createdAt": "2026-12-25T09:07:35.037Z",
+      "updatedAt": "2026-12-25T09:07:35.037Z"
+    },
+    {
+      "id": "3381",
+      "name": "EPA Almazniy  gulli  125",
+      "category": "Umumiy",
+      "price": 70000,
+      "unit": "dona",
+      "imageUrl": "/uploads/c6050853-a08b-4d41-9ac9-574e88ff086c.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 114,
+      "images": [],
+      "order": 113,
+      "active": true,
+      "createdAt": "2026-12-25T09:08:26.196Z",
+      "updatedAt": "2026-12-25T09:08:26.196Z"
     }
   ],
   "users": [
@@ -1731,6 +1811,12 @@
     },
     {
       "productId": "102",
+      "userIds": [
+        "qszS188qXeYcLLZKR0iRYCb7ESv1"
+      ]
+    },
+    {
+      "productId": "3375",
       "userIds": [
         "qszS188qXeYcLLZKR0iRYCb7ESv1"
       ]
