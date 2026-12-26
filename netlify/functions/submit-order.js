@@ -47,6 +47,30 @@ async function applyRateLimit(firebase, db, senderKey) {
     });
 }
 
+async function saveOrderWithNumericId(db, order) {
+    const counterRef = db.collection('orderCounters').doc('main');
+
+    return db.runTransaction(async transaction => {
+        const counterSnapshot = await transaction.get(counterRef);
+        let nextNumber = Number(counterSnapshot.get('lastNumber'));
+        if (!Number.isSafeInteger(nextNumber) || nextNumber < 1) {
+            nextNumber = Date.now();
+        }
+
+        let orderRef;
+        let orderSnapshot;
+        do {
+            nextNumber += 1;
+            orderRef = db.collection('orders').doc(String(nextNumber));
+            orderSnapshot = await transaction.get(orderRef);
+        } while (orderSnapshot.exists);
+
+        transaction.set(counterRef, { lastNumber: nextNumber }, { merge: true });
+        transaction.set(orderRef, order);
+        return String(nextNumber);
+    });
+}
+
 async function sendOrderTelegram(order, orderId) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_ORDER_GROUP_ID ||
@@ -150,7 +174,7 @@ exports.handler = async function (event) {
             source: 'netlify',
             createdAt: null
         };
-        let orderId = `LOCAL-${Date.now().toString(36).toUpperCase().slice(-8)}`;
+        let orderId = String(Date.now());
         let savedToFirebase = false;
 
         try {
@@ -158,8 +182,7 @@ exports.handler = async function (event) {
             const db = firebase.firestore();
             await applyRateLimit(firebase, db, email ? `email:${email}` : `ip:${clientIp}`);
             order.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-            const orderRef = await db.collection('orders').add(order);
-            orderId = orderRef.id;
+            orderId = await saveOrderWithNumericId(db, order);
             savedToFirebase = true;
         } catch (firebaseError) {
             if (firebaseError.statusCode === 429) throw firebaseError;

@@ -46,6 +46,10 @@ app.use((req, res, next) => {
     }
     next();
 });
+app.get(['/mahsulotlar', '/xizmatlar', '/biz-haqimizda', '/boglanish'], (req, res) => {
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+});
+app.use(express.static(path.join(__dirname, 'dist')));
 app.use(express.static(__dirname));
 app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -85,7 +89,7 @@ app.get('/product/:productId', (req, res) => {
     if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
         return res.sendStatus(404);
     }
-    res.sendFile(path.join(__dirname, 'product.html'));
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
 
 const databaseFile = path.join(__dirname, 'db.json');
@@ -2075,6 +2079,15 @@ app.post(['/contact', '/api/contact'], async (req, res) => {
         console.error('Error:', error);
         res.status(500).json({ success: false, message: 'Xatolik yuz berdi.' });
     }
+});
+
+app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || !req.accepts('html')) {
+        return next();
+    }
+    return res.sendFile(path.join(__dirname, 'dist', 'index.html'), (error) => {
+        if (error) next(error);
+    });
 });
 
 if (require.main === module) {

@@ -1443,7 +1443,7 @@ async function loadWarehouseItems() {
     } catch (error) {
         console.error('Ombor mahsulotlari yuklanmadi:', error);
         listStatus.textContent = 'Ombor mahsulotlarini yuklab bo‘lmadi.';
-        setWarehouseEditorStatus('Ombor ma’lumotlarini yuklab bo‘lmadi. Firebase ruxsatlarini tekshiring.', true);
+        setWarehouseEditorStatus('Ombor ma’lumotlarini yuklab bo‘lmadi. Ruxsatlarni tekshiring.', true);
     }
 }
 
@@ -1510,7 +1510,7 @@ document.querySelector('#warehouse-editor-form').addEventListener('submit', asyn
         await loadWarehouseItems();
     } catch (error) {
         console.error('Ombor ma’lumoti saqlanmadi:', error);
-        setWarehouseEditorStatus('Ombor ma’lumotini saqlab bo‘lmadi. Firebase ruxsatlarini tekshiring.', true);
+        setWarehouseEditorStatus('Ombor ma’lumotini saqlab bo‘lmadi. Ruxsatlarni tekshiring.', true);
     } finally {
         saveButton.disabled = false;
         cancelButton.disabled = false;

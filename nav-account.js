@@ -58,6 +58,31 @@ function normalizePhone(phone) {
     return `+998${digits}`;
 }
 
+function normalizeUsername(value) {
+    const username = String(value || '')
+        .trim()
+        .toLowerCase()
+        .split('@')[0]
+        .replace(/[^a-z0-9._-]/g, '');
+    if (username.length > 30) {
+        throw new Error('Login 30 ta belgidan oshmasligi kerak.');
+    }
+    const letterCount = (username.match(/[a-z]/g) || []).length;
+    const digitCount = (username.match(/\d/g) || []).length;
+    if (letterCount < 4 || digitCount < 3) {
+        throw new Error('Login kamida 4 ta lotin harf va 3 ta raqamdan iborat bo‘lishi kerak.');
+    }
+    return username;
+}
+
+function getUsernameEmail(username) {
+    return `${username}@yaxshi-niyat.com`;
+}
+
+function getPhoneEmail(phone) {
+    return `${phone}@yaxshi-niyat.com`;
+}
+
 function getFirebaseAuth() {
     if (!firebaseAuthPromise) {
         firebaseAuthPromise = Promise.all([
@@ -79,22 +104,46 @@ function getFirebaseAuth() {
     return firebaseAuthPromise;
 }
 
-function getGoogleAuthErrorMessage(error) {
+function getProviderAuthErrorMessage(error, providerName) {
     switch (error.code) {
         case 'auth/unauthorized-domain':
-            return 'Bu sayt domeniga Firebase’da ruxsat berilmagan. Authorized domains bo‘limiga domenni qo‘shing.';
+            return 'Bu sayt domeniga kirish ruxsati berilmagan. Sayt administratoriga murojaat qiling.';
         case 'auth/popup-blocked':
-            return 'Google oynasi brauzer tomonidan bloklandi. Qalqib chiquvchi oynalarga ruxsat bering.';
+            return `${providerName} oynasi brauzer tomonidan bloklandi. Qalqib chiquvchi oynalarga ruxsat bering.`;
         case 'auth/popup-closed-by-user':
-            return 'Google orqali kirish bekor qilindi.';
+            return `${providerName} orqali kirish bekor qilindi.`;
         case 'auth/operation-not-allowed':
-            return 'Firebase Authentication’da Google provayderi yoqilmagan.';
+            return `${providerName} orqali kirish hozircha yoqilmagan.`;
         case 'auth/network-request-failed':
             return 'Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.';
         case 'auth/account-exists-with-different-credential':
             return 'Bu email boshqa kirish usuli bilan ro‘yxatdan o‘tgan. O‘sha usul bilan kiring.';
         default:
-            return `Google orqali kirishda xatolik: ${error.message || error.code || 'noma’lum xato'}`;
+            return `${providerName} orqali kirishda xatolik: ${error.message || error.code || 'noma’lum xato'}`;
+    }
+
+}
+
+function getCredentialAuthErrorMessage(error) {
+    switch (error.code) {
+        case 'auth/email-already-in-use':
+            return 'Bu login yoki email allaqachon ro‘yxatdan o‘tgan.';
+        case 'auth/invalid-email':
+            return 'Email manzilini to‘g‘ri kiriting.';
+        case 'auth/weak-password':
+            return 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.';
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+            return 'Login yoki parol noto‘g‘ri.';
+        case 'auth/too-many-requests':
+            return 'Juda ko‘p urinish bo‘ldi. Keyinroq qayta urinib ko‘ring.';
+        case 'auth/operation-not-allowed':
+            return 'Email/parol orqali kirish hozircha yoqilmagan.';
+        case 'auth/network-request-failed':
+            return 'Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.';
+        default:
+            return error.message || 'Kirishda xatolik yuz berdi.';
     }
 }
 
@@ -204,11 +253,33 @@ function saveStoredProfile(user, profile) {
 function getProfileDocument(profile, serverTimestamp) {
     return {
         name: typeof profile.name === 'string' ? profile.name.slice(0, 100) : '',
+        surname: typeof profile.surname === 'string' ? profile.surname.slice(0, 100) : '',
+        username: typeof profile.username === 'string' ? profile.username.slice(0, 30) : '',
+        email: typeof profile.email === 'string' ? profile.email.slice(0, 254) : '',
         phone: typeof profile.phone === 'string' ? profile.phone.slice(0, 24) : '',
         address: typeof profile.address === 'string' ? profile.address.slice(0, 200) : '',
         photo: typeof profile.photo === 'string' ? profile.photo.slice(0, 980000) : '',
         updatedAt: serverTimestamp()
     };
+}
+
+async function saveAdminUserRecord(user, profile, client) {
+    const userRef = client.doc(client.db, 'users', user.uid);
+    const existingSnapshot = await client.getDoc(userRef);
+    const document = {
+        name: profile.name || user.displayName || user.email || user.phoneNumber || 'Foydalanuvchi',
+        email: profile.email || '',
+        phone: profile.phone || user.phoneNumber || '',
+        authProvider: profile.username
+            ? 'username-password'
+            : profile.phone && !profile.email
+                ? 'phone-password'
+                : user.providerData?.[0]?.providerId || 'password'
+    };
+    if (!existingSnapshot.exists()) {
+        document.createdAt = client.serverTimestamp();
+    }
+    await client.setDoc(userRef, document, { merge: true });
 }
 
 async function syncAccountProfile(user, client) {
@@ -221,6 +292,9 @@ async function syncAccountProfile(user, client) {
             const profile = {
                 ...localProfile,
                 name: cloudProfile.name,
+                surname: cloudProfile.surname,
+                username: cloudProfile.username,
+                email: cloudProfile.email,
                 phone: cloudProfile.phone,
                 address: cloudProfile.address,
                 photo: cloudProfile.photo
@@ -238,7 +312,7 @@ async function syncAccountProfile(user, client) {
         }
     } catch (error) {
         console.error('Profil Firebase bilan sinxronlanmadi:', error.code || error.message);
-        showAccountToast('Profil Firebase bilan sinxronlanmadi. Internet va ruxsatlarni tekshiring.');
+        showAccountToast('Profil sinxronlanmadi. Internet va ruxsatlarni tekshiring.');
     }
 }
 
@@ -382,6 +456,66 @@ function createAuthDialog() {
     registerTab.setAttribute('aria-selected', 'false');
     tabs.append(loginTab, registerTab);
 
+    const methodTabs = document.createElement('div');
+    methodTabs.className = 'auth-tabs auth-method-tabs';
+    methodTabs.setAttribute('role', 'tablist');
+    methodTabs.setAttribute('aria-label', 'Kirish usuli');
+
+    const phoneMethodTab = document.createElement('button');
+    phoneMethodTab.className = 'auth-tab is-active';
+    phoneMethodTab.type = 'button';
+    phoneMethodTab.textContent = 'Telefon';
+    phoneMethodTab.setAttribute('role', 'tab');
+    phoneMethodTab.setAttribute('aria-selected', 'true');
+
+    const usernameMethodTab = document.createElement('button');
+    usernameMethodTab.className = 'auth-tab';
+    usernameMethodTab.type = 'button';
+    usernameMethodTab.textContent = 'Login';
+    usernameMethodTab.setAttribute('role', 'tab');
+    usernameMethodTab.setAttribute('aria-selected', 'false');
+
+    const emailMethodTab = document.createElement('button');
+    emailMethodTab.className = 'auth-tab';
+    emailMethodTab.type = 'button';
+    emailMethodTab.textContent = 'Email';
+    emailMethodTab.setAttribute('role', 'tab');
+    emailMethodTab.setAttribute('aria-selected', 'false');
+    methodTabs.append(phoneMethodTab, usernameMethodTab, emailMethodTab);
+
+    function createAuthField(labelText, name, type, placeholder, autocomplete) {
+        const label = document.createElement('label');
+        label.className = 'auth-field';
+        label.textContent = labelText;
+        const input = document.createElement('input');
+        input.type = type;
+        input.name = name;
+        input.placeholder = placeholder;
+        input.autocomplete = autocomplete;
+        if (type !== 'password') {
+            label.appendChild(input);
+            return { label, input };
+        }
+
+        const control = document.createElement('div');
+        control.className = 'auth-password-control';
+        const toggle = document.createElement('button');
+        toggle.className = 'auth-password-toggle';
+        toggle.type = 'button';
+        toggle.setAttribute('aria-label', 'Parolni ko‘rsatish');
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        toggle.addEventListener('click', function () {
+            const isVisible = input.type === 'text';
+            input.type = isVisible ? 'password' : 'text';
+            toggle.setAttribute('aria-pressed', String(!isVisible));
+            toggle.setAttribute('aria-label', isVisible ? 'Parolni ko‘rsatish' : 'Parolni yashirish');
+        });
+        control.append(input, toggle);
+        label.appendChild(control);
+        return { label, input };
+    }
+
     const form = document.createElement('form');
     form.className = 'auth-form';
 
@@ -427,6 +561,26 @@ function createAuthDialog() {
     phoneControl.append(phonePrefix, phoneInput);
     phoneLabel.appendChild(phoneControl);
 
+    const phonePasswordField = createAuthField(
+        'Parol',
+        'phone-password',
+        'password',
+        'Kamida 8 ta belgi',
+        'current-password'
+    );
+    phonePasswordField.input.required = true;
+    phonePasswordField.input.minLength = 8;
+
+    const phoneRepeatField = createAuthField(
+        'Parolni takrorlang',
+        'phone-password-repeat',
+        'password',
+        'Parolni qayta kiriting',
+        'new-password'
+    );
+    phoneRepeatField.label.hidden = true;
+    phoneRepeatField.input.minLength = 8;
+
     const addressLabel = document.createElement('label');
     addressLabel.className = 'auth-field auth-address-field';
     addressLabel.hidden = true;
@@ -456,8 +610,188 @@ function createAuthDialog() {
     const submit = document.createElement('button');
     submit.className = 'auth-submit';
     submit.type = 'submit';
-    submit.textContent = 'SMS kodini yuborish';
-    form.append(nameLabel, phoneLabel, addressLabel, codeLabel, submit);
+    submit.textContent = 'Kirish';
+    form.append(nameLabel, phoneLabel, phonePasswordField.label, phoneRepeatField.label, addressLabel, codeLabel, submit);
+
+    const usernameForm = document.createElement('form');
+    usernameForm.className = 'auth-form';
+    usernameForm.hidden = true;
+
+    const usernameLabel = document.createElement('label');
+    usernameLabel.className = 'auth-field';
+    usernameLabel.textContent = 'Login';
+    const usernameControl = document.createElement('div');
+    usernameControl.className = 'auth-phone-control';
+    const usernameInput = document.createElement('input');
+    usernameInput.type = 'text';
+    usernameInput.name = 'username';
+    usernameInput.autocomplete = 'username';
+    usernameInput.placeholder = 'yaxshi_niyat';
+    usernameInput.maxLength = 30;
+    usernameInput.required = true;
+    usernameInput.addEventListener('input', function () {
+        usernameInput.value = usernameInput.value
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]/g, '')
+            .slice(0, 30);
+    });
+    usernameControl.append(usernameInput);
+    usernameLabel.appendChild(usernameControl);
+
+    const usernamePasswordField = createAuthField(
+        'Parol',
+        'username-password',
+        'password',
+        'Kamida 8 ta belgi',
+        'current-password'
+    );
+    usernamePasswordField.input.required = true;
+    usernamePasswordField.input.minLength = 8;
+
+    const usernameRepeatField = createAuthField(
+        'Parolni takrorlang',
+        'username-password-repeat',
+        'password',
+        'Parolni qayta kiriting',
+        'new-password'
+    );
+    usernameRepeatField.label.hidden = true;
+    usernameRepeatField.input.minLength = 8;
+
+    const usernameNameField = createAuthField(
+        'Ism',
+        'username-name',
+        'text',
+        'Ismingiz',
+        'given-name'
+    );
+    usernameNameField.label.hidden = true;
+    usernameNameField.input.maxLength = 100;
+
+    const usernameSurnameField = createAuthField(
+        'Familiya',
+        'username-surname',
+        'text',
+        'Familiyangiz',
+        'family-name'
+    );
+    usernameSurnameField.label.hidden = true;
+    usernameSurnameField.input.maxLength = 100;
+
+    const usernameEmailField = createAuthField(
+        'Email (ixtiyoriy)',
+        'username-email',
+        'email',
+        'email@example.com',
+        'email'
+    );
+    usernameEmailField.label.hidden = true;
+    usernameEmailField.input.maxLength = 254;
+
+    const usernameSubmit = document.createElement('button');
+    usernameSubmit.className = 'auth-submit';
+    usernameSubmit.type = 'submit';
+    usernameSubmit.textContent = 'Kirish';
+    usernameForm.append(
+        usernameLabel,
+        usernamePasswordField.label,
+        usernameRepeatField.label,
+        usernameNameField.label,
+        usernameSurnameField.label,
+        usernameEmailField.label,
+        usernameSubmit
+    );
+
+    const emailForm = document.createElement('form');
+    emailForm.className = 'auth-form';
+    emailForm.hidden = true;
+
+    const emailField = createAuthField(
+        'Email',
+        'email',
+        'email',
+        'email@example.com',
+        'email'
+    );
+    emailField.input.required = true;
+    emailField.input.maxLength = 254;
+
+    const emailPhoneField = createAuthField(
+        'Telefon raqami',
+        'email-phone',
+        'tel',
+        '90 123 45 67',
+        'tel-national'
+    );
+    emailPhoneField.label.hidden = true;
+    emailPhoneField.input.inputMode = 'numeric';
+    emailPhoneField.input.maxLength = 20;
+    emailPhoneField.input.addEventListener('input', function () {
+        let digits = emailPhoneField.input.value.replace(/\D/g, '');
+        if (digits.length > 9 && digits.startsWith('998')) digits = digits.slice(3);
+        if (digits.length > 9 && digits.startsWith('0')) digits = digits.slice(1);
+        digits = digits.slice(0, 9);
+        emailPhoneField.input.value = [
+            digits.slice(0, 2),
+            digits.slice(2, 5),
+            digits.slice(5, 7),
+            digits.slice(7, 9)
+        ].filter(Boolean).join(' ');
+    });
+
+    const emailPasswordField = createAuthField(
+        'Parol',
+        'email-password',
+        'password',
+        'Kamida 8 ta belgi',
+        'current-password'
+    );
+    emailPasswordField.input.required = true;
+    emailPasswordField.input.minLength = 8;
+
+    const emailRepeatField = createAuthField(
+        'Parolni takrorlang',
+        'email-password-repeat',
+        'password',
+        'Parolni qayta kiriting',
+        'new-password'
+    );
+    emailRepeatField.label.hidden = true;
+    emailRepeatField.input.minLength = 8;
+
+    const emailNameField = createAuthField(
+        'Ism',
+        'email-name',
+        'text',
+        'Ismingiz',
+        'given-name'
+    );
+    emailNameField.label.hidden = true;
+    emailNameField.input.maxLength = 100;
+
+    const emailSurnameField = createAuthField(
+        'Familiya',
+        'email-surname',
+        'text',
+        'Familiyangiz',
+        'family-name'
+    );
+    emailSurnameField.label.hidden = true;
+    emailSurnameField.input.maxLength = 100;
+
+    const emailSubmit = document.createElement('button');
+    emailSubmit.className = 'auth-submit';
+    emailSubmit.type = 'submit';
+    emailSubmit.textContent = 'Kirish';
+    emailForm.append(
+        emailField.label,
+        emailPhoneField.label,
+        emailPasswordField.label,
+        emailRepeatField.label,
+        emailNameField.label,
+        emailSurnameField.label,
+        emailSubmit
+    );
 
     const status = document.createElement('p');
     status.className = 'auth-status';
@@ -475,10 +809,17 @@ function createAuthDialog() {
     googleButton.className = 'auth-provider';
     googleButton.type = 'button';
     googleButton.setAttribute('aria-label', 'Google orqali kirish');
-    googleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"/></svg>';
+    googleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"/></svg><span class="auth-provider-label">Google</span>';
     googleButton.disabled = true;
 
-    providers.append(googleButton);
+    const appleButton = document.createElement('button');
+    appleButton.className = 'auth-provider';
+    appleButton.type = 'button';
+    appleButton.setAttribute('aria-label', 'Apple orqali kirish');
+    appleButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.5c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.7 0-1.7-.8-2.8-.8-1.4 0-2.7.8-3.4 2-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.1 2.6 2.1 1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.6-1-2.6-4.2ZM14.4 6.3c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2Z"/></svg><span class="auth-provider-label">Apple</span>';
+    appleButton.disabled = true;
+
+    providers.append(googleButton, appleButton);
 
     const guestButton = document.createElement('button');
     guestButton.className = 'auth-guest';
@@ -489,21 +830,39 @@ function createAuthDialog() {
     note.className = 'auth-setup-note';
     note.textContent = 'Telefon raqami SMS kod orqali tasdiqlanadi.';
 
-    panel.append(closeButton, brand, title, description, tabs, form, status, divider, providers, guestButton, note);
+    panel.append(
+        closeButton,
+        brand,
+        title,
+        description,
+        tabs,
+        methodTabs,
+        form,
+        usernameForm,
+        emailForm,
+        status,
+        divider,
+        providers,
+        guestButton,
+        note
+    );
     dialog.appendChild(panel);
 
     let firebaseAuthClient;
     let confirmationResult = null;
     let recaptchaVerifier = null;
+    let activeAuthMethod = 'username';
 
     getFirebaseAuth().then(function (client) {
         firebaseAuthClient = client;
         googleButton.disabled = false;
+        appleButton.disabled = false;
     }).catch(function (error) {
         console.error('Firebase Authentication could not initialize:', error.code || error.message);
-        status.textContent = 'Google yoki SMS orqali kirish yuklanmadi. Sahifani yangilang va qayta urinib ko‘ring.';
+        status.textContent = 'Google yoki telefon orqali kirish yuklanmadi. Sahifani yangilang va qayta urinib ko‘ring.';
         status.classList.add('is-notice');
         googleButton.disabled = false;
+        appleButton.disabled = false;
     });
 
     function resetSmsFlow() {
@@ -512,11 +871,52 @@ function createAuthDialog() {
         codeLabel.hidden = true;
         codeInput.required = false;
         phoneInput.disabled = false;
-        submit.textContent = 'SMS kodini yuborish';
+        submit.textContent = registerTab.classList.contains('is-active')
+            ? 'Ro‘yxatdan o‘tish'
+            : 'Kirish';
         if (recaptchaVerifier) {
             recaptchaVerifier.clear();
             recaptchaVerifier = null;
         }
+    }
+
+    function setAuthMethod(method) {
+        if (method === 'email') method = 'username';
+        activeAuthMethod = method;
+        form.hidden = method !== 'phone';
+        usernameForm.hidden = method !== 'username';
+        emailForm.hidden = method !== 'email';
+
+        const methodTabsByName = {
+            phone: phoneMethodTab,
+            username: usernameMethodTab,
+            email: emailMethodTab
+        };
+        Object.entries(methodTabsByName).forEach(function ([name, tab]) {
+            const isActive = name === method;
+            tab.classList.toggle('is-active', isActive);
+            tab.setAttribute('aria-selected', String(isActive));
+        });
+
+        const isRegister = registerTab.classList.contains('is-active');
+        if (method === 'phone') {
+            description.textContent = isRegister
+                ? 'Telefon raqam, parol va ma’lumotlaringiz bilan hisob yarating'
+                : 'Telefon raqam va parolingiz bilan kiring';
+            note.textContent = 'Telefon raqam va parol xavfsiz tarzda himoyalanadi.';
+        } else if (method === 'username') {
+            description.textContent = isRegister
+                ? 'Login, parol va ismingiz bilan hisob yarating'
+                : 'Login va parolingiz bilan kiring';
+            note.textContent = 'Login bo‘sh joysiz bo‘lib, kamida 4 ta harf va 3 ta raqamdan iborat bo‘lishi kerak. . - _ belgilari ishlatiladi.';
+        } else {
+            description.textContent = isRegister
+                ? 'Email va parol bilan yangi hisob yarating'
+                : 'Email va parolingiz bilan kiring';
+            note.textContent = 'Email va parol xavfsiz tarzda himoyalanadi.';
+        }
+        status.textContent = '';
+        status.classList.remove('is-notice');
     }
 
     function setMode(mode) {
@@ -530,19 +930,44 @@ function createAuthDialog() {
         nameInput.required = isRegister;
         addressLabel.hidden = !isRegister;
         addressInput.required = isRegister;
+        phoneRepeatField.label.hidden = !isRegister;
+        phoneRepeatField.input.required = isRegister;
+        phonePasswordField.input.autocomplete = isRegister ? 'new-password' : 'current-password';
+        usernameRepeatField.label.hidden = !isRegister;
+        usernameRepeatField.input.required = isRegister;
+        usernameNameField.label.hidden = !isRegister;
+        usernameNameField.input.required = isRegister;
+        usernameSurnameField.label.hidden = !isRegister;
+        usernameSurnameField.input.required = isRegister;
+        usernameEmailField.label.hidden = !isRegister;
+        usernamePasswordField.input.autocomplete = isRegister ? 'new-password' : 'current-password';
+        emailRepeatField.label.hidden = !isRegister;
+        emailRepeatField.input.required = isRegister;
+        emailPhoneField.label.hidden = !isRegister;
+        emailPhoneField.input.required = isRegister;
+        emailNameField.label.hidden = !isRegister;
+        emailNameField.input.required = isRegister;
+        emailSurnameField.label.hidden = !isRegister;
+        emailSurnameField.input.required = isRegister;
+        emailPasswordField.input.autocomplete = isRegister ? 'new-password' : 'current-password';
+        emailMethodTab.hidden = true;
+        methodTabs.style.gridTemplateColumns = '1fr 1fr';
         guestButton.hidden = isRegister;
         title.textContent = isRegister ? 'Ro‘yxatdan o‘tish' : 'Xush kelibsiz!';
-        description.textContent = isRegister
-            ? 'Ma’lumotlaringizni kiriting, telefoningizga SMS kod yuboramiz'
-            : 'Telefon raqamingizga yuborilgan SMS kod bilan kiring';
-        status.textContent = '';
-        status.classList.remove('is-notice');
-        submit.textContent = 'SMS kodini yuborish';
+        submit.textContent = isRegister ? 'Ro‘yxatdan o‘tish' : 'Kirish';
         submit.disabled = false;
+        usernameSubmit.textContent = isRegister ? 'Ro‘yxatdan o‘tish' : 'Kirish';
+        usernameSubmit.disabled = false;
+        emailSubmit.textContent = isRegister ? 'Ro‘yxatdan o‘tish' : 'Kirish';
+        emailSubmit.disabled = false;
+        setAuthMethod(activeAuthMethod);
     }
 
     loginTab.addEventListener('click', function () { setMode('login'); });
     registerTab.addEventListener('click', function () { setMode('register'); });
+    phoneMethodTab.addEventListener('click', function () { setAuthMethod('phone'); });
+    usernameMethodTab.addEventListener('click', function () { setAuthMethod('username'); });
+    emailMethodTab.addEventListener('click', function () { setAuthMethod('email'); });
     closeButton.addEventListener('click', function () { dialog.close(); });
     guestButton.addEventListener('click', function () { dialog.close(); });
 
@@ -559,125 +984,315 @@ function createAuthDialog() {
             return;
         }
 
+        const password = phonePasswordField.input.value;
+        const passwordRepeat = phoneRepeatField.input.value;
+        if (password.length < 8) {
+            status.textContent = 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.';
+            status.classList.add('is-notice');
+            phonePasswordField.input.focus();
+            return;
+        }
+        if (isRegister && password !== passwordRepeat) {
+            status.textContent = 'Parollar bir xil bo‘lishi kerak.';
+            status.classList.add('is-notice');
+            phoneRepeatField.input.focus();
+            return;
+        }
+
         submit.disabled = true;
-        status.textContent = confirmationResult
-            ? 'SMS kodi tekshirilmoqda...'
-            : 'Telefon raqamingiz tekshirilmoqda...';
+        status.textContent = isRegister ? 'Hisob yaratilmoqda...' : 'Telefon raqami tekshirilmoqda...';
         status.classList.add('is-notice');
 
         try {
-            if (!confirmationResult) {
-                if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
-                if (!recaptchaVerifier) {
-                    recaptchaVerifier = new firebaseAuthClient.RecaptchaVerifier(
-                        firebaseAuthClient.auth,
-                        submit,
-                        { size: 'invisible' }
-                    );
-                }
-                confirmationResult = await firebaseAuthClient.signInWithPhoneNumber(
+            if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
+            const authEmail = getPhoneEmail(phone);
+            const credential = isRegister
+                ? await firebaseAuthClient.createUserWithEmailAndPassword(
                     firebaseAuthClient.auth,
-                    phone,
-                    recaptchaVerifier
+                    authEmail,
+                    password
+                )
+                : await firebaseAuthClient.signInWithEmailAndPassword(
+                    firebaseAuthClient.auth,
+                    authEmail,
+                    password
                 );
-                phoneInput.disabled = true;
-                codeLabel.hidden = false;
-                codeInput.required = true;
-                codeInput.focus();
-                submit.textContent = 'SMS kodini tasdiqlash';
-                status.textContent = 'SMS kod yuborildi. Telefoningizni tekshiring.';
-                return;
-            }
-
-            const code = codeInput.value.trim();
-            if (!/^\d{6}$/.test(code)) {
-                throw new Error('SMS orqali kelgan 6 xonali kodni kiriting.');
-            }
-            const credential = await confirmationResult.confirm(code);
-            const additionalInfo = firebaseAuthClient.getAdditionalUserInfo(credential);
-            if (isRegister && additionalInfo?.isNewUser === false) {
-                await firebaseAuthClient.signOut(firebaseAuthClient.auth);
-                resetSmsFlow();
-                throw new Error('Bu telefon raqami bilan avval ro‘yxatdan o‘tilgan. Iltimos, kirish bo‘limidan foydalaning.');
-            }
-            if (!isRegister && additionalInfo?.isNewUser === true) {
-                try {
-                    await firebaseAuthClient.deleteUser(credential.user);
-                } catch (deleteError) {
-                    console.error('Unregistered phone account could not be removed:', deleteError.code || deleteError.message);
-                    await firebaseAuthClient.signOut(firebaseAuthClient.auth);
-                }
-                resetSmsFlow();
-                throw new Error('Bu telefon raqami ro‘yxatdan o‘tmagan. Avval ro‘yxatdan o‘ting.');
-            }
-
             const user = credential.user;
+            const previousProfile = getStoredProfile(user) || {};
+            const displayName = isRegister
+                ? nameInput.value.trim()
+                : previousProfile.name || user.displayName || phone;
             if (isRegister) {
-                await firebaseAuthClient.updateProfile(user, { displayName: nameInput.value.trim() });
+                await firebaseAuthClient.updateProfile(user, { displayName });
             }
-            const account = { uid: user.uid };
-            const previousProfile = getStoredProfile(account) || {};
             const profile = {
-                name: isRegister
-                    ? nameInput.value.trim()
-                    : previousProfile.name || user.displayName || user.phoneNumber || '',
-                phone: user.phoneNumber || phone,
+                name: displayName,
+                phone,
                 address: isRegister
                     ? addressInput.value.trim()
                     : previousProfile.address || '',
                 photo: previousProfile.photo || user.photoURL || ''
             };
-            if (!saveStoredProfile(account, profile)) {
-                console.warn('Phone account profile cache could not be saved to local storage.');
-            }
-            resetSmsFlow();
-            dialog.close();
-            showAccountToast(isRegister
-                ? 'SMS raqamingiz tasdiqlandi va hisob yaratildi.'
-                : 'SMS raqamingiz tasdiqlandi va hisobga kirdingiz.');
+            await completeCredentialAuth(
+                user,
+                profile,
+                isRegister ? 'Telefon va parol bilan hisob yaratildi.' : 'Telefon va parol bilan kirdingiz.'
+            );
         } catch (error) {
-            console.error('Phone/SMS authentication failed:', error.code || error.message);
+            console.error('Phone/password authentication failed:', error.code || error.message);
             const messages = {
-                'auth/invalid-verification-code': 'SMS kodi noto‘g‘ri. Qayta tekshirib kiriting.',
-                'auth/code-expired': 'SMS kod muddati tugadi. Yangi kod so‘rang.',
+                'auth/email-already-in-use': 'Bu telefon raqami allaqachon ro‘yxatdan o‘tgan.',
+                'auth/user-not-found': 'Telefon raqam yoki parol noto‘g‘ri.',
+                'auth/wrong-password': 'Telefon raqam yoki parol noto‘g‘ri.',
+                'auth/invalid-credential': 'Telefon raqam yoki parol noto‘g‘ri.',
                 'auth/too-many-requests': 'Juda ko‘p urinish bo‘ldi. Keyinroq qayta urinib ko‘ring.',
-                'auth/quota-exceeded': 'SMS yuborish limiti tugadi. Keyinroq urinib ko‘ring.',
-                'auth/invalid-phone-number': 'Telefon raqamini +998 bilan to‘g‘ri kiriting.',
-                'auth/invalid-app-credential': 'SMS tekshiruvi o‘tmadi. Sahifani yangilab qayta urinib ko‘ring.',
-                'auth/unauthorized-domain': 'Haqiqiy SMS uchun Netlify domenidan foydalaning; localhost’da Firebase test raqamini ishlating.',
-                'auth/captcha-check-failed': 'Robot tekshiruvi o‘tmadi. Qayta urinib ko‘ring.',
-                'auth/operation-not-allowed': 'Firebase sozlamalarida Telefon orqali kirishni yoqing.'
+                'auth/network-request-failed': 'Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.'
             };
-            if (error.code === 'auth/code-expired') resetSmsFlow();
             status.textContent = messages[error.code] ||
                 error.message ||
-                'SMS orqali kirishda xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';
+                'Telefon orqali kirishda xatolik yuz berdi.';
             status.classList.add('is-notice');
         } finally {
             submit.disabled = false;
         }
     });
 
-    googleButton.addEventListener('click', async function () {
-        googleButton.disabled = true;
-        status.textContent = 'Google hisobiga ulanmoqda...';
+    async function completeCredentialAuth(user, profile, successMessage) {
+        if (!saveStoredProfile(user, profile)) {
+            console.warn('Credential account profile cache could not be saved to local storage.');
+        }
+        let profileSavedToCloud = true;
+        let adminUserSavedToCloud = true;
+        try {
+            await firebaseAuthClient.setDoc(
+                firebaseAuthClient.doc(firebaseAuthClient.db, 'userProfiles', user.uid),
+                getProfileDocument(profile, firebaseAuthClient.serverTimestamp)
+            );
+        } catch (error) {
+            console.error('Credential profili Firebase’ga saqlanmadi:', error.code || error.message);
+            profileSavedToCloud = false;
+        }
+        try {
+            await saveAdminUserRecord(user, profile, firebaseAuthClient);
+        } catch (error) {
+            console.error('Admin foydalanuvchilar ro‘yxati yangilanmadi:', error.code || error.message);
+            adminUserSavedToCloud = false;
+        }
+        dialog.close();
+        if (profileSavedToCloud && adminUserSavedToCloud) {
+            showAccountToast(successMessage);
+        } else if (!profileSavedToCloud) {
+            showAccountToast(`${successMessage} Profil saqlanmadi.`);
+        } else {
+            showAccountToast(`${successMessage} Admin foydalanuvchilar ro‘yxati yangilanmadi.`);
+        }
+    }
+
+    usernameForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const isRegister = registerTab.classList.contains('is-active');
+        let username;
+        try {
+            username = normalizeUsername(usernameInput.value);
+        } catch (error) {
+            status.textContent = error.message;
+            status.classList.add('is-notice');
+            usernameInput.focus();
+            return;
+        }
+
+        const password = usernamePasswordField.input.value;
+        const passwordRepeat = usernameRepeatField.input.value;
+        const firstName = usernameNameField.input.value.trim();
+        const surname = usernameSurnameField.input.value.trim();
+        const optionalEmail = usernameEmailField.input.value.trim().toLowerCase();
+        if (password.length < 8) {
+            status.textContent = 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.';
+            status.classList.add('is-notice');
+            usernamePasswordField.input.focus();
+            return;
+        }
+        if (isRegister && password !== passwordRepeat) {
+            status.textContent = 'Parollar bir xil bo‘lishi kerak.';
+            status.classList.add('is-notice');
+            usernameRepeatField.input.focus();
+            return;
+        }
+        if (isRegister && (!firstName || !surname)) {
+            status.textContent = 'Ism va familiyani kiriting.';
+            status.classList.add('is-notice');
+            (firstName ? usernameSurnameField.input : usernameNameField.input).focus();
+            return;
+        }
+        if (optionalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(optionalEmail)) {
+            status.textContent = 'Email manzilini to‘g‘ri kiriting.';
+            status.classList.add('is-notice');
+            usernameEmailField.input.focus();
+            return;
+        }
+
+        usernameSubmit.disabled = true;
+        status.textContent = isRegister ? 'Hisob yaratilmoqda...' : 'Login tekshirilmoqda...';
+        status.classList.add('is-notice');
+        try {
+            if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
+            const authEmail = getUsernameEmail(username);
+            const credential = isRegister
+                ? await firebaseAuthClient.createUserWithEmailAndPassword(
+                    firebaseAuthClient.auth,
+                    authEmail,
+                    password
+                )
+                : await firebaseAuthClient.signInWithEmailAndPassword(
+                    firebaseAuthClient.auth,
+                    authEmail,
+                    password
+                );
+            const user = credential.user;
+            const previousProfile = getStoredProfile(user) || {};
+            const displayName = isRegister
+                ? `${firstName} ${surname}`.trim()
+                : previousProfile.name || user.displayName || username;
+            if (isRegister) {
+                await firebaseAuthClient.updateProfile(user, { displayName });
+            }
+            const profile = {
+                name: displayName,
+                surname: isRegister ? surname : previousProfile.surname || '',
+                username,
+                email: isRegister ? optionalEmail : previousProfile.email || user.email || '',
+                phone: previousProfile.phone || user.phoneNumber || '',
+                address: previousProfile.address || '',
+                photo: previousProfile.photo || user.photoURL || ''
+            };
+            await completeCredentialAuth(
+                user,
+                profile,
+                isRegister
+                    ? 'Login va parolingiz bilan hisob yaratildi.'
+                    : 'Login va parolingiz bilan kirdingiz.'
+            );
+        } catch (error) {
+            console.error('Username authentication failed:', error.code || error.message);
+            status.textContent = getCredentialAuthErrorMessage(error);
+            status.classList.add('is-notice');
+        } finally {
+            usernameSubmit.disabled = false;
+        }
+    });
+
+    emailForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const isRegister = registerTab.classList.contains('is-active');
+        const email = emailField.input.value.trim().toLowerCase();
+        let phone = '';
+        try {
+            if (isRegister) phone = normalizePhone(emailPhoneField.input.value);
+        } catch (error) {
+            status.textContent = error.message;
+            status.classList.add('is-notice');
+            emailPhoneField.input.focus();
+            return;
+        }
+        const password = emailPasswordField.input.value;
+        const passwordRepeat = emailRepeatField.input.value;
+        const firstName = emailNameField.input.value.trim();
+        const surname = emailSurnameField.input.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            status.textContent = 'Email manzilini to‘g‘ri kiriting.';
+            status.classList.add('is-notice');
+            emailField.input.focus();
+            return;
+        }
+        if (password.length < 8) {
+            status.textContent = 'Parol kamida 8 ta belgidan iborat bo‘lishi kerak.';
+            status.classList.add('is-notice');
+            emailPasswordField.input.focus();
+            return;
+        }
+        if (isRegister && password !== passwordRepeat) {
+            status.textContent = 'Parollar bir xil bo‘lishi kerak.';
+            status.classList.add('is-notice');
+            emailRepeatField.input.focus();
+            return;
+        }
+        if (isRegister && (!firstName || !surname)) {
+            status.textContent = 'Ism va familiyani kiriting.';
+            status.classList.add('is-notice');
+            (firstName ? emailSurnameField.input : emailNameField.input).focus();
+            return;
+        }
+
+        emailSubmit.disabled = true;
+        status.textContent = isRegister ? 'Hisob yaratilmoqda...' : 'Email tekshirilmoqda...';
+        status.classList.add('is-notice');
+        try {
+            if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
+            const credential = isRegister
+                ? await firebaseAuthClient.createUserWithEmailAndPassword(
+                    firebaseAuthClient.auth,
+                    email,
+                    password
+                )
+                : await firebaseAuthClient.signInWithEmailAndPassword(
+                    firebaseAuthClient.auth,
+                    email,
+                    password
+                );
+            const user = credential.user;
+            const previousProfile = getStoredProfile(user) || {};
+            const displayName = isRegister
+                ? `${firstName} ${surname}`.trim()
+                : previousProfile.name || user.displayName || email.split('@')[0];
+            if (isRegister) {
+                await firebaseAuthClient.updateProfile(user, { displayName });
+            }
+            const profile = {
+                name: displayName,
+                surname: isRegister ? surname : previousProfile.surname || '',
+                username: previousProfile.username || '',
+                email,
+                phone: isRegister ? phone : previousProfile.phone || user.phoneNumber || '',
+                address: previousProfile.address || '',
+                photo: previousProfile.photo || user.photoURL || ''
+            };
+            await completeCredentialAuth(
+                user,
+                profile,
+                isRegister
+                    ? 'Email va parolingiz bilan hisob yaratildi.'
+                    : 'Email va parolingiz bilan kirdingiz.'
+            );
+        } catch (error) {
+            console.error('Email/password authentication failed:', error.code || error.message);
+            status.textContent = getCredentialAuthErrorMessage(error);
+            status.classList.add('is-notice');
+        } finally {
+            emailSubmit.disabled = false;
+        }
+    });
+
+    async function signInWithProvider(button, providerName, createProvider) {
+        button.disabled = true;
+        status.textContent = `${providerName} hisobiga ulanmoqda...`;
         status.classList.add('is-notice');
         try {
             if (!firebaseAuthClient) firebaseAuthClient = await getFirebaseAuth();
             const credential = await firebaseAuthClient.signInWithPopup(
                 firebaseAuthClient.auth,
-                new firebaseAuthClient.GoogleAuthProvider()
+                createProvider()
             );
             const user = credential.user;
             const previousProfile = getStoredProfile(user) || {};
             const profile = {
-                name: user.displayName || user.email || 'Google foydalanuvchisi',
+                name: user.displayName || user.email || `${providerName} foydalanuvchisi`,
+                email: user.email || '',
                 phone: user.phoneNumber || previousProfile.phone || '',
                 address: previousProfile.address || '',
                 photo: user.photoURL || previousProfile.photo || ''
             };
             if (!saveStoredProfile(user, profile)) {
-                console.warn('Google account profile cache could not be saved to local storage.');
+                console.warn(`${providerName} account profile cache could not be saved to local storage.`);
             }
             let profileSavedToCloud = true;
             try {
@@ -686,20 +1301,45 @@ function createAuthDialog() {
                     getProfileDocument(profile, firebaseAuthClient.serverTimestamp)
                 );
             } catch (error) {
-                console.error('Google profili Firebase’ga saqlanmadi:', error.code || error.message);
+                console.error(`${providerName} profili Firebase’ga saqlanmadi:`, error.code || error.message);
                 profileSavedToCloud = false;
             }
+            try {
+                await saveAdminUserRecord(user, profile, firebaseAuthClient);
+            } catch (error) {
+                console.error(`${providerName} admin ro‘yxati yangilanmadi:`, error.code || error.message);
+                adminUserSavedToCloud = false;
+            }
             dialog.close();
-            showAccountToast(profileSavedToCloud
-                ? 'Google hisobingizga muvaffaqiyatli ulandingiz.'
-                : 'Google hisobiga kirdingiz, ammo profil Firebase’ga saqlanmadi.');
+            if (profileSavedToCloud && adminUserSavedToCloud) {
+                showAccountToast(`${providerName} hisobingizga muvaffaqiyatli ulandingiz.`);
+            } else if (!profileSavedToCloud) {
+                showAccountToast(`${providerName} hisobiga kirdingiz, ammo profil saqlanmadi.`);
+            } else {
+                showAccountToast(`${providerName} hisobiga kirdingiz, ammo admin ro‘yxati yangilanmadi.`);
+            }
         } catch (error) {
-            console.error('Google sign-in failed:', error.code || error.message);
-            status.textContent = getGoogleAuthErrorMessage(error);
+            console.error(`${providerName} sign-in failed:`, error.code || error.message);
+            status.textContent = getProviderAuthErrorMessage(error, providerName);
             status.classList.add('is-notice');
         } finally {
-            googleButton.disabled = false;
+            button.disabled = false;
         }
+    }
+
+    googleButton.addEventListener('click', function () {
+        signInWithProvider(googleButton, 'Google', function () {
+            return new firebaseAuthClient.GoogleAuthProvider();
+        });
+    });
+
+    appleButton.addEventListener('click', function () {
+        signInWithProvider(appleButton, 'Apple', function () {
+            const provider = new firebaseAuthClient.OAuthProvider('apple.com');
+            provider.addScope('email');
+            provider.addScope('name');
+            return provider;
+        });
     });
 
     dialog.addEventListener('click', function (event) {
@@ -841,15 +1481,15 @@ document.addEventListener('DOMContentLoaded', function () {
         button.prepend(headerAvatar);
         const accountStatus = document.createElement('span');
         accountStatus.className = 'user-account-status';
-        accountStatus.textContent = 'Standart';
+        accountStatus.textContent = 'Mehmon';
         button.appendChild(accountStatus);
 
         function updateAccountStatus(user) {
             const isBoss = user?.email?.toLowerCase() === accountAdminEmail;
-            accountStatus.textContent = isBoss ? 'Boshliq' : 'Standart';
+            accountStatus.textContent = user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon';
             accountStatus.classList.remove('is-pro', 'is-staff');
             accountStatus.classList.toggle('is-boss', isBoss);
-            button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${isBoss ? 'Boshliq' : 'Standart'}`);
+            button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon'}`);
             if (!user || isBoss) return;
 
             user.getIdTokenResult().then(async function (token) {
@@ -924,9 +1564,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             menuStatus.textContent = user
-                ? (user.email || profile?.phone || (user.phoneNumber ? `${user.phoneNumber} — telefon orqali kirdingiz` : 'Google orqali kirdingiz'))
+                ? (profile?.username
+                    ? `${profile.username}@yaxshi_niyat.com`
+                    : (user.email || profile?.phone || (user.phoneNumber ? `${user.phoneNumber} — telefon orqali kirdingiz` : 'Google orqali kirdingiz')))
                 : 'Profilga kirmagansiz';
-            logoutText.textContent = user ? 'Chiqish' : 'Kirish';
+            logoutText.textContent = user ? 'Chiqish' : 'Ro‘yxatdan o‘tish / kirish';
             logoutItem.classList.toggle('is-logout', Boolean(user));
             logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
             updateAccountStatus(user);
@@ -1141,7 +1783,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     );
                 } catch (error) {
                     console.error('Profil Firebase’ga saqlanmadi:', error.code || error.message);
-                    showAccountToast('Profil qurilmaga saqlandi, ammo Firebase’ga saqlanmadi. Qayta urinib ko‘ring.');
+                    showAccountToast('Profil qurilmaga saqlandi, ammo bulutga saqlanmadi. Qayta urinib ko‘ring.');
                     return;
                 }
             }

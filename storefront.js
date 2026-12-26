@@ -661,7 +661,7 @@ async function loadCartForUser(user) {
         renderCart();
         setFormStatus(
             cartUI.status,
-            'Akkaunt savatini bulutdan yuklab bo‘lmadi. Internet va Firebase ruxsatlarini tekshiring.',
+            'Akkaunt savatini bulutdan yuklab bo‘lmadi. Internet va ruxsatlarni tekshiring.',
             'is-error'
         );
     }
@@ -752,7 +752,7 @@ async function changeQuantity(productId, delta) {
     item.quantity = Math.max(1, Math.min(99, item.quantity + delta));
     const saved = await saveCart(cart);
     renderCart();
-    if (!saved) setFormStatus(cartUI.status, 'Savat akkauntga saqlanmadi. Internet va Firebase ruxsatlarini tekshiring.', 'is-error');
+    if (!saved) setFormStatus(cartUI.status, 'Savat akkauntga saqlanmadi. Internet va ruxsatlarni tekshiring.', 'is-error');
 }
 
 async function removeFromCart(productId) {
@@ -760,7 +760,7 @@ async function removeFromCart(productId) {
     const cart = readCart().filter(function (item) { return item.id !== productId; });
     const saved = await saveCart(cart);
     renderCart();
-    if (!saved) setFormStatus(cartUI.status, 'Savat akkauntga saqlanmadi. Internet va Firebase ruxsatlarini tekshiring.', 'is-error');
+    if (!saved) setFormStatus(cartUI.status, 'Savat akkauntga saqlanmadi. Internet va ruxsatlarni tekshiring.', 'is-error');
 }
 
 async function addToCart(card) {
@@ -810,7 +810,7 @@ async function addToCart(card) {
         setFormStatus(
             cartUI.status,
             currentUser
-                ? 'Savat qurilmada vaqtincha saqlandi, lekin akkauntga sinxronlanmadi. Internet va Firebase ruxsatlarini tekshiring.'
+                ? 'Savat qurilmada vaqtincha saqlandi, lekin akkauntga sinxronlanmadi. Internet va ruxsatlarni tekshiring.'
                 : 'Savat saqlanmadi. Brauzer xotirasi sozlamalarini tekshiring.',
             'is-error'
         );

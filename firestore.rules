@@ -133,7 +133,16 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if hasAdminSection('users') || (request.auth != null && request.auth.uid == userId);
-      allow write: if false;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'authProvider', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.authProvider is string
+        && (!('createdAt' in request.resource.data)
+          || request.resource.data.createdAt is timestamp);
+      allow delete: if false;
     }
 
     match /userCarts/{userId} {
@@ -151,9 +160,17 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['name', 'phone', 'address', 'photo', 'updatedAt'])
+        && request.resource.data.keys().hasOnly([
+          'name', 'surname', 'username', 'email', 'phone', 'address', 'photo', 'updatedAt'
+        ])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 100
+        && request.resource.data.surname is string
+        && request.resource.data.surname.size() <= 100
+        && request.resource.data.username is string
+        && request.resource.data.username.size() <= 30
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.phone is string
         && request.resource.data.phone.size() <= 24
         && request.resource.data.address is string
