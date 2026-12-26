@@ -456,7 +456,13 @@ async function uploadAdminImage(file, section) {
         }
         return result.imageUrl;
     }
-    return encodeAdminImage(file);
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+    const imageRef = storageRef(
+        storage,
+        `admin-uploads/${section}/${crypto.randomUUID()}-${safeFileName || `product${file.type === 'image/png' ? '.png' : '.jpg'}`}`
+    );
+    const uploaded = await uploadBytes(imageRef, file, { contentType: file.type });
+    return getDownloadURL(uploaded.ref);
 }
 
 async function uploadAdminMedia(file, type) {
