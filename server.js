@@ -17,6 +17,7 @@ const { createApprovedProduct, parseProductRequestCaption } = require('./product
 const app = express();
 const PORT = process.env.PORT || 3000;
 const uploadedImagesDirectory = path.join(__dirname, 'uploads');
+const deploymentAssetsUploadsDirectory = path.join(__dirname, 'deployment-assets', 'uploads');
 const maxTelegramProductImageSize = 5 * 1024 * 1024;
 const allowedProductRequesterIds = new Set(
     (process.env.TELEGRAM_PRODUCT_REQUEST_ALLOWED_IDS || '')
@@ -36,6 +37,11 @@ const uploadedMediaExtensions = {
     'video/webm': '.webm',
     'model/gltf-binary': '.glb'
 };
+
+async function persistUploadForVercel(sourcePath) {
+    await fs.mkdir(deploymentAssetsUploadsDirectory, { recursive: true });
+    await fs.copyFile(sourcePath, path.join(deploymentAssetsUploadsDirectory, path.basename(sourcePath)));
+}
 
 // Middleware
 app.use(express.json({ limit: '5mb' }));
@@ -1170,7 +1176,9 @@ app.post('/api/uploads/images', (req, res, next) => {
         await fs.mkdir(uploadedImagesDirectory, { recursive: true });
         const extension = uploadedImageExtensions[String(req.get('content-type') || '').split(';')[0].trim().toLowerCase()];
         const fileName = `${randomUUID()}${extension}`;
-        await fs.writeFile(path.join(uploadedImagesDirectory, fileName), req.body, { flag: 'wx' });
+        const uploadedPath = path.join(uploadedImagesDirectory, fileName);
+        await fs.writeFile(uploadedPath, req.body, { flag: 'wx' });
+        await persistUploadForVercel(uploadedPath);
         res.status(201).json({ success: true, imageUrl: `/uploads/${fileName}` });
     } catch (error) {
         console.error('Mahsulot rasmi yuklanmadi:', error);
@@ -1822,6 +1830,7 @@ if (bot) {
                     await sendTelegramMessage(message.chat.id, 'Mahsulot rasmi bo‘sh yoki 5 MB dan katta.');
                     return;
                 }
+                await persistUploadForVercel(downloadedPath);
                 const employeeName = [message.from.first_name, message.from.last_name]
                     .filter(Boolean)
                     .join(' ') || message.from.username || 'Telegram xodimi';
@@ -1914,6 +1923,7 @@ if (bot) {
                     await fs.unlink(downloadedPath);
                     throw new Error('Mahsulot rasmi bo‘sh yoki 5 MB dan katta.');
                 }
+                await persistUploadForVercel(downloadedPath);
                 const createdAt = new Date().toISOString();
                 const employeeName = [message.from.first_name, message.from.last_name]
                     .filter(Boolean)
