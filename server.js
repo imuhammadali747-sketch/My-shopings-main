@@ -135,21 +135,26 @@ async function getVercelFirestore() {
 }
 
 async function saveProductToFirestore(product) {
-    const firestore = await getVercelFirestore();
-    if (!firestore) return null;
+    try {
+        const firestore = await getVercelFirestore();
+        if (!firestore) return null;
 
-    const reference = firestore.collection('products').doc(product.id);
-    const snapshot = await reference.get();
-    const existing = snapshot.exists ? snapshot.data() : {};
-    const now = new Date().toISOString();
-    const savedProduct = {
-        ...existing,
-        ...product,
-        createdAt: existing.createdAt || now,
-        updatedAt: now
-    };
-    await reference.set(savedProduct, { merge: true });
-    return savedProduct;
+        const reference = firestore.collection('products').doc(product.id);
+        const snapshot = await reference.get();
+        const existing = snapshot.exists ? snapshot.data() : {};
+        const now = new Date().toISOString();
+        const savedProduct = {
+            ...existing,
+            ...product,
+            createdAt: existing.createdAt || now,
+            updatedAt: now
+        };
+        await reference.set(savedProduct, { merge: true });
+        return savedProduct;
+    } catch (error) {
+        console.error('Mahsulot lokal serverdan Firestorega sinxronlanmadi:', error.message);
+        return null;
+    }
 }
 
 async function deleteProductFromFirestore(productId) {
@@ -419,8 +424,9 @@ app.get('/api/products', async (req, res) => {
             order: Number.isInteger(product.order) ? product.order : 0,
             active: product.active !== false
         });
-        const firestore = await getVercelFirestore();
-        if (firestore) {
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
             const collection = firestore.collection('products');
             const snapshot = await collection.get();
             const catalogProducts = snapshot.docs

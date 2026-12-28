@@ -38,8 +38,9 @@ test('local product saves also use configured Firestore', function () {
 
     assert.match(
         server,
-        /async function saveProductToFirestore\(product\) \{\s*const firestore = await getVercelFirestore\(\);/
+        /async function saveProductToFirestore\(product\) \{\s*try \{\s*const firestore = await getVercelFirestore\(\);/
     );
+    assert.match(server, /if \(isVercelRuntime\) \{\s*const firestore = await getVercelFirestore\(\);/);
     assert.match(server, /order: Number\.isInteger\(product\.order\) \? product\.order : 0/);
 });
 
