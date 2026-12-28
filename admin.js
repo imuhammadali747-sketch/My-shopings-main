@@ -409,22 +409,6 @@ async function getAdminApiHeaders(extraHeaders = {}) {
     return headers;
 }
 
-async function saveProductToFirestore(product) {
-    const reference = doc(db, 'products', product.id);
-    const existing = await getDoc(reference);
-    const existingData = existing.exists() ? existing.data() : {};
-    await setDoc(
-        reference,
-        {
-            ...existingData,
-            ...product,
-            createdAt: existingData.createdAt || serverTimestamp(),
-            updatedAt: serverTimestamp()
-        },
-        { merge: true }
-    );
-}
-
 async function uploadAdminImage(file, section) {
     if (!allowedAdminImageTypes.has(file.type)) {
         throw new Error('JPG, PNG, WEBP yoki GIF rasm tanlang.');
@@ -2235,10 +2219,6 @@ document.querySelector('#product-editor-form').addEventListener('submit', async 
         const result = await response.json();
         if (!response.ok || !result.success) {
             throw new Error(result.message || 'Mahsulot saqlanmadi.');
-        }
-        if (isLocalAdminPreview()) {
-            setProductStatus('Mahsulot Vercel bazasiga saqlanmoqda...', false);
-            await saveProductToFirestore(product);
         }
         setProductStatus(productEditingId ? 'Mahsulot saqlandi.' : 'Mahsulot qo‘shildi.', false);
         resetProductEditor();

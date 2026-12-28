@@ -33,6 +33,16 @@ test('includes category and unit filters below the product search', function () 
     assert.match(catalog, /api\/units/);
 });
 
+test('local product saves also use configured Firestore', function () {
+    const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+
+    assert.match(
+        server,
+        /async function saveProductToFirestore\(product\) \{\s*const firestore = await getVercelFirestore\(\);/
+    );
+    assert.match(server, /order: Number\.isInteger\(product\.order\) \? product\.order : 0/);
+});
+
 test('includes product images in the static build', function () {
     execFileSync(process.execPath, [path.join(root, 'scripts', 'build-vercel.js')], {
         cwd: root

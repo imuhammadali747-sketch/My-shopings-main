@@ -135,7 +135,7 @@ async function getVercelFirestore() {
 }
 
 async function saveProductToFirestore(product) {
-    const firestore = isVercelRuntime ? await getVercelFirestore() : null;
+    const firestore = await getVercelFirestore();
     if (!firestore) return null;
 
     const reference = firestore.collection('products').doc(product.id);
@@ -413,6 +413,10 @@ app.get('/api/products', async (req, res) => {
             imageUrl: product.imageUrl || product.image || '',
             badge: product.badge || '',
             displayId: product.displayId || product.id,
+            images: Array.isArray(product.images) ? product.images : [],
+            videoUrl: product.videoUrl || '',
+            modelUrl: product.modelUrl || '',
+            order: Number.isInteger(product.order) ? product.order : 0,
             active: product.active !== false
         });
         const firestore = await getVercelFirestore();
