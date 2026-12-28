@@ -523,7 +523,7 @@ reviewForm.addEventListener('submit', async function (event) {
 async function loadProductDetails() {
     const productId = new URLSearchParams(window.location.search).get('productId') ||
         decodeURIComponent(window.location.pathname.split('/').filter(Boolean).pop() || '');
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(productId)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(productId)) {
         productDetailStatus.textContent = 'Mahsulot manzili noto‘g‘ri.';
         return;
     }

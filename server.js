@@ -92,7 +92,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/product/:productId', (req, res) => {
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId)) {
         return res.sendStatus(404);
     }
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
@@ -304,7 +304,7 @@ function serializeProductRequestMutation(operation) {
 
 function validateProduct(product, id) {
     if (!product || typeof product !== 'object' || Array.isArray(product)) return null;
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(id)) return null;
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return null;
     if (typeof product.name !== 'string' || !product.name.trim() || product.name.length > 150) return null;
     if (typeof product.category !== 'string' || !product.category.trim() || product.category.length > 100) return null;
     if (typeof product.price !== 'number' || !Number.isFinite(product.price) || product.price <= 0) return null;
@@ -1214,7 +1214,7 @@ app.post('/api/uploads/media', (req, res, next) => {
 });
 
 app.get('/api/products/:productId', async (req, res) => {
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId)) {
         return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
     }
 
@@ -1338,7 +1338,7 @@ app.delete('/api/products/:productId', async (req, res) => {
                 message: error.message || 'Admin ruxsati tekshirilmadi.'
             });
         }
-        if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+        if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId)) {
             return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
         }
         try {
@@ -1355,7 +1355,7 @@ app.delete('/api/products/:productId', async (req, res) => {
     if (!isLocalRequest(req)) {
         return res.status(403).json({ success: false, message: 'Mahsulotlarni faqat lokal serverda o‘chirish mumkin.' });
     }
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId)) {
         return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
     }
 
@@ -1378,7 +1378,7 @@ app.delete('/api/products/:productId', async (req, res) => {
 });
 
 app.get('/api/products/:productId/likes', async (req, res) => {
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId)) {
         return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
     }
 
@@ -1401,7 +1401,7 @@ app.post('/api/products/:productId/likes', async (req, res) => {
     if (!isLocalRequest(req)) {
         return res.status(403).json({ success: false, message: 'Yoqtirishlarni faqat lokal serverda saqlash mumkin.' });
     }
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId) ||
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId) ||
         typeof req.body?.userId !== 'string' ||
         !/^[a-zA-Z0-9_-]{1,128}$/.test(req.body.userId)) {
         return res.status(400).json({ success: false, message: 'Mahsulot yoki foydalanuvchi identifikatori noto‘g‘ri.' });
@@ -1430,7 +1430,7 @@ app.put('/api/products/:productId/likes', async (req, res) => {
     if (!isLocalRequest(req)) {
         return res.status(403).json({ success: false, message: 'Yoqtirishlarni faqat lokal serverda saqlash mumkin.' });
     }
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/i.test(req.params.productId) ||
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(req.params.productId) ||
         typeof req.body?.userId !== 'string' ||
         !/^[a-zA-Z0-9_-]{1,128}$/.test(req.body.userId) ||
         typeof req.body?.liked !== 'boolean') {
