@@ -1938,6 +1938,22 @@
       "active": true,
       "createdAt": "2026-12-26T11:00:05.779Z",
       "updatedAt": "2026-12-26T11:00:05.779Z"
+    },
+    {
+      "id": "1613",
+      "name": "Nabor kluch 8x",
+      "category": "Umumiy",
+      "price": 90000,
+      "unit": "dona",
+      "imageUrl": "/uploads/33aa5f13-0a0f-434b-9b20-f31197e201f2.jpg",
+      "videoUrl": "",
+      "modelUrl": "",
+      "displayId": 126,
+      "images": [],
+      "order": 125,
+      "active": true,
+      "createdAt": "2026-12-28T07:40:08.847Z",
+      "updatedAt": "2026-12-28T07:40:08.847Z"
     }
   ],
   "users": [

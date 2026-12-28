@@ -44,9 +44,12 @@ exports.handler = async function (event) {
         const data = JSON.parse(event.body || '{}');
         const orderId = typeof data.orderId === 'string' ? data.orderId.trim() : '';
         const status = typeof data.status === 'string' ? data.status : '';
+        const hasScheduledAt = Object.prototype.hasOwnProperty.call(data, 'scheduledAt');
         const scheduledAt = typeof data.scheduledAt === 'string' ? new Date(data.scheduledAt) : null;
         if (!orderId || orderId.length > 120 || !ALLOWED_STATUSES.has(status) ||
-            !scheduledAt || Number.isNaN(scheduledAt.getTime())) {
+            (hasScheduledAt && data.scheduledAt !== null &&
+                (typeof data.scheduledAt !== 'string' || !data.scheduledAt ||
+                    Number.isNaN(scheduledAt?.getTime())))) {
             return jsonResponse(400, { success: false, message: 'Buyurtma raqami, holati yoki sanasi noto‘g‘ri.' });
         }
 
@@ -56,11 +59,12 @@ exports.handler = async function (event) {
             return jsonResponse(404, { success: false, message: 'Buyurtma topilmadi.' });
         }
 
-        await orderRef.update({
-            status,
-            scheduledAt: firebase.firestore.Timestamp.fromDate(scheduledAt),
-            scheduledAtUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        const update = { status };
+        if (typeof data.scheduledAt === 'string' && scheduledAt) {
+            update.scheduledAt = firebase.firestore.Timestamp.fromDate(scheduledAt);
+            update.scheduledAtUpdatedAt = firebase.firestore.FieldValue.serverTimestamp();
+        }
+        await orderRef.update(update);
 
         return jsonResponse(200, { success: true });
     } catch (error) {

@@ -287,8 +287,13 @@ function createOrderScheduleControls(order) {
     });
 
     const statusCell = document.createElement('td');
-    statusCell.appendChild(statusSelect);
-    async function submitSchedule(button, status, successIcon, successText) {
+    statusCell.className = 'order-status-cell';
+    const statusSaveButton = document.createElement('button');
+    statusSaveButton.type = 'button';
+    statusSaveButton.className = 'order-status-save';
+    statusSaveButton.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Holatini saqlash';
+    statusCell.append(statusSelect, statusSaveButton);
+    async function submitSchedule(button, status, successIcon, successText, includeScheduledAt = true) {
         scheduledInput.setCustomValidity('');
         button.disabled = true;
         try {
@@ -303,16 +308,19 @@ function createOrderScheduleControls(order) {
                 if (!user) throw new Error('Admin hisobiga qayta kiring.');
                 headers.Authorization = `Bearer ${await user.getIdToken()}`;
             }
+            const requestBody = {
+                orderId: order.id,
+                status
+            };
+            if (includeScheduledAt) {
+                requestBody.scheduledAt = scheduledInput.value
+                    ? new Date(scheduledInput.value).toISOString()
+                    : null;
+            }
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({
-                    orderId: order.id,
-                    status,
-                    scheduledAt: scheduledInput.value
-                        ? new Date(scheduledInput.value).toISOString()
-                        : null
-                })
+                body: JSON.stringify(requestBody)
             });
             const result = await response.json();
             if (!response.ok || !result.success) {
@@ -339,6 +347,14 @@ function createOrderScheduleControls(order) {
         await submitSchedule(saveButton, statusSelect.value, 'fa-check', 'Saqlandi');
         window.setTimeout(function () {
             saveButton.innerHTML = '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Saqlash';
+        }, 1800);
+    });
+
+    statusSaveButton.addEventListener('click', async function () {
+        await submitSchedule(statusSaveButton, statusSelect.value, 'fa-check', 'Saqlandi', false);
+        window.setTimeout(function () {
+            statusSaveButton.innerHTML =
+                '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Holatini saqlash';
         }, 1800);
     });
 
@@ -704,19 +720,40 @@ function createProductAdminCard(product) {
 function renderAdminProducts() {
     const list = document.querySelector('#product-admin-list');
     const status = document.querySelector('#product-list-status');
+    const searchInput = document.querySelector('#product-admin-search');
+    const query = searchInput.value.trim().toLocaleLowerCase('uz');
+    const filteredProducts = adminProducts.filter(function (product) {
+        const searchableText = [
+            product.id,
+            product.displayId,
+            product.name,
+            product.category,
+            product.unit
+        ].map(function (value) {
+            return String(value || '').toLocaleLowerCase('uz');
+        }).join(' ');
+        return searchableText.includes(query);
+    });
+
     list.replaceChildren();
-    status.textContent = `${adminProducts.length} ta mahsulot`;
-    if (adminProducts.length === 0) {
+    status.textContent = query
+        ? `${filteredProducts.length} ta natija · jami ${adminProducts.length} ta`
+        : `${adminProducts.length} ta mahsulot`;
+    if (filteredProducts.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'product-admin-empty';
-        empty.textContent = 'Hozircha mahsulotlar yo‘q.';
+        empty.textContent = query
+            ? 'Qidiruv bo‘yicha mahsulot topilmadi.'
+            : 'Hozircha mahsulotlar yo‘q.';
         list.appendChild(empty);
         return;
     }
-    adminProducts.forEach(function (product) {
+    filteredProducts.forEach(function (product) {
         list.appendChild(createProductAdminCard(product));
     });
 }
+
+document.querySelector('#product-admin-search').addEventListener('input', renderAdminProducts);
 
 async function loadAdminProducts() {
     const endpoint = getAdminLocalBackendUrl('/api/products?includeInactive=true');

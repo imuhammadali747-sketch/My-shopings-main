@@ -178,7 +178,10 @@ async function clearCartAfterOrder() {
 }
 
 function formatPrice(value) {
-    return `${new Intl.NumberFormat('uz-UZ').format(value)} so‘m`;
+    const language = window.yaxshiNiyatLanguage?.getLanguage() || 'uz';
+    const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ';
+    const currency = window.yaxshiNiyatLanguage?.translateText('so‘m') || 'so‘m';
+    return `${new Intl.NumberFormat(locale).format(value)} ${currency}`;
 }
 
 const defaultProPlans = [
@@ -189,6 +192,7 @@ const defaultProPlans = [
     { id: 'gold', name: 'GOLD', price: 59000, discount: 4, period: 'oyiga', badge: 'TOP', featured: true, benefits: '4% mahsulot chegirmasi\nEng ko‘p tanlanadigan tarif\nShaxsiy menejer va ustuvor yetkazish' }
 ];
 const proPlansCacheKey = 'yaxshi-niyat-pro-plans';
+let currentProPlansSettings = null;
 
 function readCachedProPlans() {
     try {
@@ -280,8 +284,12 @@ function renderProPlans(settings) {
     const description = document.querySelector('#pro-plans-description');
     if (!grid) return;
 
-    title.textContent = settings?.title || 'YAXSHI NIYAT PRO';
-    description.textContent = settings?.description || 'O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.';
+    title.textContent = settings?.title ||
+        window.yaxshiNiyatLanguage?.translateText('YAXSHI NIYAT PRO') ||
+        'YAXSHI NIYAT PRO';
+    description.textContent = settings?.description ||
+        window.yaxshiNiyatLanguage?.translateText('O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.') ||
+        'O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.';
     grid.replaceChildren();
 
     const suppliedPlans = Array.isArray(settings?.plans) ? settings.plans : [];
@@ -316,20 +324,22 @@ function renderProPlans(settings) {
         const price = document.createElement('p');
         price.className = 'pro-plan-price';
         const amount = document.createElement('strong');
-        amount.textContent = `${formatPrice(plan.price || 0).replace(' so‘m', '')} so‘m`;
+        amount.textContent = formatPrice(plan.price || 0);
         const period = document.createElement('span');
-        period.textContent = ` / ${plan.period || 'oyiga'}`;
+        period.textContent = ` / ${window.yaxshiNiyatLanguage?.translateText(plan.period || 'oyiga') ||
+            plan.period || 'oyiga'}`;
         price.append(amount, period);
 
         const discount = document.createElement('p');
         discount.className = 'pro-plan-discount';
-        discount.textContent = `${Number(plan.discount) || 0}% chegirma`;
+        const discountLabel = window.yaxshiNiyatLanguage?.translateText('chegirma') || 'chegirma';
+        discount.textContent = `${Number(plan.discount) || 0}% ${discountLabel}`;
 
         const benefits = document.createElement('ul');
         benefits.className = 'pro-plan-benefits';
         String(plan.benefits || '').split('\n').filter(Boolean).forEach(function (benefit) {
             const item = document.createElement('li');
-            item.textContent = benefit.trim();
+            item.textContent = window.yaxshiNiyatLanguage?.translateText(benefit.trim()) || benefit.trim();
             benefits.appendChild(item);
         });
 
@@ -339,7 +349,8 @@ function renderProPlans(settings) {
         const button = document.createElement('button');
         button.className = 'pro-plan-button';
         button.type = 'button';
-        button.textContent = Number(plan.price) > 0 ? 'Tarifni sotib olish' : 'Bepul tarif';
+        const buttonText = Number(plan.price) > 0 ? 'Tarifni sotib olish' : 'Bepul tarif';
+        button.textContent = window.yaxshiNiyatLanguage?.translateText(buttonText) || buttonText;
         if (Number(plan.price) > 0) {
             button.addEventListener('click', function () {
                 beginProPurchase(plan.id, button, status);
@@ -358,23 +369,31 @@ function renderProPlans(settings) {
     });
 }
 
-renderProPlans(readCachedProPlans());
+currentProPlansSettings = readCachedProPlans();
+renderProPlans(currentProPlansSettings);
+
+window.addEventListener('site:language-change', function () {
+    renderProPlans(currentProPlansSettings);
+});
 
 getFirebaseClient().then(function (client) {
     client.onSnapshot(
         client.doc(client.db, 'siteSettings', 'proPlans'),
         function (snapshot) {
             const settings = snapshot.exists() ? snapshot.data() : null;
+            currentProPlansSettings = settings;
             saveCachedProPlans(settings);
             renderProPlans(settings);
         },
         function (error) {
             console.error('Pro tariflar yuklanmadi:', error);
+            currentProPlansSettings = null;
             renderProPlans(null);
         }
     );
 }).catch(function (error) {
     console.error('Pro tariflar Firebase orqali yuklanmadi:', error);
+    currentProPlansSettings = null;
     renderProPlans(null);
 });
 
@@ -800,7 +819,9 @@ async function addToCart(card) {
     delete card.dataset.cartQuantity;
 
     if (await saveCart(cart)) {
-        cartUI.status.textContent = `${productName} savatga qo‘shildi.`;
+        const addedText = window.yaxshiNiyatLanguage?.translateText('savatga qo‘shildi.') ||
+            'savatga qo‘shildi.';
+        cartUI.status.textContent = `${productName} ${addedText}`;
         cartUI.status.className = 'cart-status is-success';
         showCartToast(`${productName} (${quantity} ta) savatga qo‘shildi.`);
         renderCart();

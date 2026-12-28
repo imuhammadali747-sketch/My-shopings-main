@@ -7,7 +7,9 @@ if (themeToggle) {
 
     function updateThemeToggle() {
         const isDarkMode = document.documentElement.classList.contains('dark-mode');
-        const label = isDarkMode ? 'Yorug‘ rejimni yoqish' : 'Qorong‘i rejimni yoqish';
+        const labelKey = isDarkMode ? 'light-mode-label' : 'theme-toggle-label';
+        const label = window.yaxshiNiyatLanguage?.translate(labelKey) ||
+            (isDarkMode ? 'Yorug‘ rejimni yoqish' : 'Qorong‘i rejimni yoqish');
         themeToggle.setAttribute('aria-label', label);
         themeToggle.setAttribute('title', label);
         themeToggle.setAttribute('aria-pressed', String(isDarkMode));
@@ -19,4 +21,5 @@ if (themeToggle) {
         localStorage.setItem(darkModeKey, isDarkMode ? 'dark' : 'light');
         updateThemeToggle();
     });
+    window.addEventListener('site:language-change', updateThemeToggle);
 }

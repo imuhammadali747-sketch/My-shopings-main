@@ -129,7 +129,7 @@ async function getVercelFirestore() {
 }
 
 async function saveProductToFirestore(product) {
-    const firestore = await getVercelFirestore();
+    const firestore = isVercelRuntime ? await getVercelFirestore() : null;
     if (!firestore) return null;
 
     const reference = firestore.collection('products').doc(product.id);
@@ -398,20 +398,31 @@ function setProductLikeUser(userIds, userId, liked) {
 
 app.get('/api/products', async (req, res) => {
     try {
+        const projectCatalogProduct = product => ({
+            id: product.id,
+            name: product.name || '',
+            category: product.category || '',
+            price: Number(product.price) || 0,
+            unit: product.unit || 'dona',
+            imageUrl: product.imageUrl || product.image || '',
+            badge: product.badge || '',
+            displayId: product.displayId || product.id,
+            active: product.active !== false
+        });
         const firestore = await getVercelFirestore();
         if (firestore) {
-            const snapshot = await firestore.collection('products').get();
-            const products = snapshot.docs
+            const collection = firestore.collection('products');
+            const snapshot = await collection.get();
+            const catalogProducts = snapshot.docs
                 .map(doc => ({ id: doc.id, ...doc.data() }))
                 .filter(product => req.query.includeInactive === 'true' || product.active !== false);
-            return res.json({ products });
+            return res.json({ products: catalogProducts.map(projectCatalogProduct) });
         }
         const database = await readDatabase();
-        res.json({
-            products: database.products.filter(product =>
-                product && (req.query.includeInactive === 'true' || product.active !== false)
-            )
-        });
+        const products = database.products.filter(product =>
+            product && (req.query.includeInactive === 'true' || product.active !== false)
+        ).map(projectCatalogProduct);
+        res.json({ products });
     } catch (error) {
         console.error('Mahsulotlar backenddan o‘qilmadi:', error);
         res.status(500).json({ success: false, message: 'Mahsulotlar backenddan o‘qilmadi.' });
@@ -1199,6 +1210,7 @@ app.get('/api/products/:productId', async (req, res) => {
         return res.status(400).json({ success: false, message: 'Mahsulot identifikatori noto‘g‘ri.' });
     }
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     try {
         const firestore = await getVercelFirestore();
         if (firestore) {

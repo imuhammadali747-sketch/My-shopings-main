@@ -897,6 +897,43 @@ th {
     font-size: 12px;
 }
 
+.order-status-cell {
+    min-width: 175px;
+}
+
+.order-status-cell .order-status-select {
+    width: 100%;
+}
+
+.order-status-save {
+    display: flex;
+    width: 100%;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 6px 8px;
+    border: 1px solid #d6deea;
+    border-radius: 7px;
+    color: #3154c8;
+    background: #f5f7ff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.order-status-save:hover {
+    border-color: #3154c8;
+    background: #edf1ff;
+}
+
+.order-status-save:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
 .order-schedule-save {
     display: inline-flex;
     min-height: 36px;
@@ -1844,6 +1881,31 @@ th {
     align-items: baseline;
     gap: 16px;
     margin-bottom: 14px;
+}
+
+.product-admin-search {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 16px;
+    color: #46536a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.product-admin-search input {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #d6deea;
+    border-radius: 8px;
+    color: #172033;
+    background: #fff;
+    font: inherit;
+}
+
+.product-admin-search input:focus {
+    border-color: #2556a6;
+    outline: 3px solid rgba(37, 86, 166, 0.14);
 }
 
 .product-admin-list {

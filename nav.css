@@ -831,6 +831,53 @@ nav .boglanishlar {
     gap: 12px;
 }
 
+.language-switcher {
+    display: inline-flex;
+    height: 40px;
+    align-items: center;
+    gap: 5px;
+    padding: 0 7px;
+    border: 1px solid rgba(233, 239, 255, 0.3);
+    border-radius: 12px;
+    color: #e9efff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.language-switcher #language-flag {
+    font-size: 19px;
+    line-height: 1;
+}
+
+.language-switcher #language-flag svg {
+    display: block;
+    width: 23px;
+    height: 15px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.language-switcher:focus-within {
+    outline: 2px solid #ff9a3d;
+    outline-offset: 3px;
+}
+
+.language-switcher select {
+    width: 43px;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.language-switcher option {
+    color: #10275e;
+    background: #fff;
+}
+
 .header-admin {
     display: inline-flex;
     min-height: 38px;
@@ -1990,6 +2037,15 @@ html.dark-mode .account-menu-item-chevron {
     .header-actions {
         order: 1;
         gap: 4px;
+    }
+
+    .language-switcher {
+        height: 36px;
+        padding: 0 5px;
+    }
+
+    .language-switcher select {
+        width: 38px;
     }
 
     .header-admin {

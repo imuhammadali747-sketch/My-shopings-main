@@ -1442,6 +1442,7 @@ document.addEventListener('DOMContentLoaded', function () {
         adminButton.className = 'header-admin';
         adminButton.href = '/admin.html';
         adminButton.textContent = 'Admin panel';
+        adminButton.dataset.i18n = 'admin-panel';
         adminButton.hidden = true;
         const adminMenuItem = document.createElement('a');
         adminMenuItem.className = 'account-menu-item admin-menu-item';
@@ -1450,6 +1451,7 @@ document.addEventListener('DOMContentLoaded', function () {
         adminMenuItem.appendChild(createAccountMenuIcon('settings', 'account-menu-item-icon'));
         const adminMenuLabel = document.createElement('span');
         adminMenuLabel.textContent = 'Admin panel';
+        adminMenuLabel.dataset.i18n = 'admin-panel';
         adminMenuItem.appendChild(adminMenuLabel);
         const adminMenuChevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         adminMenuChevron.setAttribute('viewBox', '0 0 8 12');
@@ -1482,14 +1484,21 @@ document.addEventListener('DOMContentLoaded', function () {
         const accountStatus = document.createElement('span');
         accountStatus.className = 'user-account-status';
         accountStatus.textContent = 'Mehmon';
+        accountStatus.dataset.i18n = 'account-guest';
         button.appendChild(accountStatus);
 
         function updateAccountStatus(user) {
             const isBoss = user?.email?.toLowerCase() === accountAdminEmail;
+            accountStatus.dataset.i18n = user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest';
             accountStatus.textContent = user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon';
             accountStatus.classList.remove('is-pro', 'is-staff');
             accountStatus.classList.toggle('is-boss', isBoss);
-            button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon'}`);
+            const accountLabel = window.yaxshiNiyatLanguage?.translate('account-menu-label') ||
+                'Foydalanuvchi menyusini ochish';
+            const roleLabel = window.yaxshiNiyatLanguage?.translate(
+                user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest'
+            ) || (user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon');
+            button.setAttribute('aria-label', `${accountLabel} — ${roleLabel}`);
             if (!user || isBoss) return;
 
             user.getIdTokenResult().then(async function (token) {

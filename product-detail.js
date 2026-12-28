@@ -14,6 +14,34 @@ let reviewClient;
 let reviewFunctions;
 let reviewUser = null;
 let unsubscribeProductReviews;
+let reviewSetupPromise;
+const productCacheKey = 'yaxshi-niyat-product-cache';
+const productCacheMaxAge = 5 * 60 * 1000;
+
+function readCachedProduct(productId) {
+    try {
+        const cache = JSON.parse(localStorage.getItem(productCacheKey) || '{}');
+        const entry = cache[productId];
+        if (!entry || !entry.product || Date.now() - entry.savedAt > productCacheMaxAge) return null;
+        return entry.product;
+    } catch (error) {
+        console.warn('Mahsulot keshini o‘qib bo‘lmadi:', error);
+        return null;
+    }
+}
+
+function saveCachedProduct(product) {
+    try {
+        const cache = JSON.parse(localStorage.getItem(productCacheKey) || '{}');
+        cache[product.id] = { product, savedAt: Date.now() };
+        if (Number.isFinite(Number(product.displayId))) {
+            cache[String(product.displayId)] = { product, savedAt: Date.now() };
+        }
+        localStorage.setItem(productCacheKey, JSON.stringify(cache));
+    } catch (error) {
+        console.warn('Mahsulot keshini saqlab bo‘lmadi:', error);
+    }
+}
 
 function getProductApiUrl(productId) {
     const { hostname, port, protocol } = window.location;
@@ -24,6 +52,21 @@ function getProductApiUrl(productId) {
     return isLocalPreview ? `http://${hostname}:3000${path}` : path;
 }
 
+let renderedProduct = null;
+
+window.addEventListener('site:language-change', function () {
+    if (!renderedProduct) return;
+    const currentPrice = Number(renderedProduct.discountPrice) > 0
+        ? Number(renderedProduct.discountPrice)
+        : Number(renderedProduct.price);
+    document.querySelector('#product-price').textContent = formatPrice(currentPrice);
+    document.querySelector('#product-unit').textContent = formatUnit(renderedProduct.unit);
+    const originalPrice = document.querySelector('#product-original-price');
+    if (Number(renderedProduct.originalPrice) > currentPrice) {
+        originalPrice.textContent = formatPrice(Number(renderedProduct.originalPrice));
+    }
+});
+
 function displayProductId(product) {
     const ids = { 'sement-m400': 1, gisht: 2, tunka: 3, boyoq: 4 };
     return Number.isInteger(product.displayId) && product.displayId > 0
@@ -32,7 +75,15 @@ function displayProductId(product) {
 }
 
 function formatPrice(value) {
-    return `${new Intl.NumberFormat('uz-UZ').format(value)} so‘m`;
+    const language = window.yaxshiNiyatLanguage?.getLanguage() || 'uz';
+    const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ';
+    const currency = window.yaxshiNiyatLanguage?.translateText('so‘m') || 'so‘m';
+    return `${new Intl.NumberFormat(locale).format(value)} ${currency}`;
+}
+
+function formatUnit(unit) {
+    const value = unit || 'dona';
+    return window.yaxshiNiyatLanguage?.translateText(value) || value;
 }
 
 function getProductImages(product) {
@@ -204,6 +255,7 @@ function createActionSourceCard(product) {
 }
 
 function renderProduct(product) {
+    renderedProduct = product;
     activeProduct = product;
     document.title = `${product.name} | Yaxshi Niyat Stroy House`;
     document.querySelector('#product-detail-id').textContent = `Mahsulot ID: #${displayProductId(product)}`;
@@ -234,7 +286,7 @@ function renderProduct(product) {
     discountBadge.textContent = Number(product.discountPercent) > 0
         ? `${Number(product.discountPercent)}% chegirma`
         : 'Chegirma ma’lumotini so‘rang';
-    document.querySelector('#product-unit').textContent = product.unit || 'dona';
+    document.querySelector('#product-unit').textContent = formatUnit(product.unit);
     renderGallery(product);
     renderSpecifications(product);
     actionGrid.replaceChildren(createActionSourceCard({
@@ -309,6 +361,12 @@ function subscribeToProductReviews() {
 }
 
 async function setupReviewFeatures() {
+    if (reviewSetupPromise) return reviewSetupPromise;
+    reviewSetupPromise = setupReviewFeaturesInternal();
+    return reviewSetupPromise;
+}
+
+async function setupReviewFeaturesInternal() {
     try {
         const [client, authModule, firestore] = await Promise.all([
             import('./firebase-client.js'),
@@ -470,19 +528,36 @@ async function loadProductDetails() {
         return;
     }
 
+    const cachedProduct = readCachedProduct(productId);
+    if (cachedProduct) {
+        renderProduct(cachedProduct);
+        setupReviewFeatures().catch(function (error) {
+            console.warn('Mahsulot izohlari yuklanmadi:', error);
+        });
+    }
+
     try {
-        const response = await fetch(getProductApiUrl(productId));
+        const response = await fetch(getProductApiUrl(productId), {
+            cache: 'default',
+            headers: { Accept: 'application/json' }
+        });
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || `Server javobi: ${response.status}`);
         if (!result.product ||
             (result.product.id !== productId && String(displayProductId(result.product)) !== productId)) {
             throw new Error('Mahsulot topilmadi.');
         }
-        renderProduct(result.product);
+        saveCachedProduct(result.product);
+        if (!cachedProduct || cachedProduct.id !== result.product.id ||
+            JSON.stringify(cachedProduct) !== JSON.stringify(result.product)) {
+            renderProduct(result.product);
+        }
         await setupReviewFeatures();
     } catch (error) {
         console.error('Mahsulot tafsilotlari yuklanmadi:', error);
-        productDetailStatus.textContent = error.message || 'Mahsulot tafsilotlarini yuklab bo‘lmadi.';
+        if (!cachedProduct) {
+            productDetailStatus.textContent = error.message || 'Mahsulot tafsilotlarini yuklab bo‘lmadi.';
+        }
     }
 }
 

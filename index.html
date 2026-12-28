@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yaxshi Niyat Stroy House</title>
+    <title data-i18n="page-title">Yaxshi Niyat Stroy House</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="./nav.css?v=20261226-3">
     <link rel="stylesheet" href="./style.css">
@@ -14,6 +14,7 @@
     <script src="./nav-search.js" defer></script>
     <script src="./nav-account.js?v=20261226-16" defer></script>
     <script src="./dark-mode.js" defer></script>
+    <script src="./language.js" defer></script>
     <link rel="shortcut icon" href="./kerakli dokument/logo.png" type="image/x-icon">
 </head>
 
@@ -26,35 +27,43 @@
                 <h1>Yaxshi Niyat</h1>
             </div>
             <ul class="nav-menu" id="navMenu">
-                <li><a href="./index.html">Bosh sahifa</a></li>
-                <li><a href="./Mahsulotlar/mahsulotlar.html">Mahsulotlar</a></li>
-                <li><a href="./Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Xizmatlar</a></li>
-                <li><a href="./Biz haqimizda/bizhaqimizda.html">Biz haqimizda</a></li>
-                <li class="boglanishlar"><a href="./Bog'lanish/bog'lanish.html">Bog'lanish</a></li>
+                <li><a href="./index.html" data-i18n="nav-home">Bosh sahifa</a></li>
+                <li><a href="./Mahsulotlar/mahsulotlar.html" data-i18n="nav-products">Mahsulotlar</a></li>
+                <li><a href="./Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-i18n="nav-services">Xizmatlar</span></a></li>
+                <li><a href="./Biz haqimizda/bizhaqimizda.html" data-i18n="nav-about">Biz haqimizda</a></li>
+                <li class="boglanishlar"><a href="./Bog'lanish/bog'lanish.html" data-i18n="nav-contact">Bog'lanish</a></li>
             </ul>
             <div class="header-actions">
-                <button class="header-icon theme-toggle" type="button" aria-label="Qorong‘i rejimni yoqish" aria-pressed="false" title="Qorong‘i rejimni yoqish">
+                <label class="language-switcher" for="language-select">
+                    <span id="language-flag" aria-hidden="true">🇺🇿</span>
+                    <select id="language-select" aria-label="Tilni tanlang" data-i18n-aria-label="language-label">
+                        <option value="uz">UZ</option>
+                        <option value="ru">RU</option>
+                        <option value="en">EN</option>
+                    </select>
+                </label>
+                <button class="header-icon theme-toggle" type="button" aria-label="Qorong‘i rejimni yoqish" aria-pressed="false" title="Qorong‘i rejimni yoqish" data-i18n-aria-label="theme-toggle-label" data-i18n-title="theme-toggle-label">
                     <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z" /></svg>
                     <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
                 </button>
-                <button class="header-icon header-search-toggle" type="button" aria-label="Qidiruvni ochish" aria-expanded="false">
+                <button class="header-icon header-search-toggle" type="button" aria-label="Qidiruvni ochish" aria-expanded="false" data-i18n-aria-label="search-open-label">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
                 </button>
                 <form class="header-search-form" action="./Mahsulotlar/mahsulotlar.html" method="get" role="search">
-                    <input type="search" name="q" placeholder="Mahsulot qidiring..." aria-label="Mahsulot qidiring" autocomplete="off" aria-autocomplete="list" aria-controls="header-search-suggestions" aria-expanded="false">
-                    <button class="header-search-submit" type="submit" aria-label="Mahsulot qidirish">
+                    <input type="search" name="q" placeholder="Mahsulot qidiring..." aria-label="Mahsulot qidiring" autocomplete="off" aria-autocomplete="list" aria-controls="header-search-suggestions" aria-expanded="false" data-i18n-placeholder="search-placeholder" data-i18n-aria-label="search-placeholder">
+                    <button class="header-search-submit" type="submit" aria-label="Mahsulot qidirish" data-i18n-aria-label="search-submit-label">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
                     </button>
                     <div class="search-suggestions" id="header-search-suggestions" role="listbox" hidden></div>
                 </form>
-                <button class="header-icon header-cart" type="button" aria-label="Savat">
+                <button class="header-icon header-cart" type="button" aria-label="Savat" data-i18n-aria-label="cart-label">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
                     <span class="cart-count" hidden>0</span>
                 </button>
-                <button class="header-icon header-notifications" type="button" aria-label="Bildirishnomalar">
+                <button class="header-icon header-notifications" type="button" aria-label="Bildirishnomalar" data-i18n-aria-label="notifications-label">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
                 </button>
-                <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
+                <button class="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria-label="account-menu-label">
                     <svg class="user-account-avatar" viewBox="0 0 40 40" aria-hidden="true">
                         <circle cx="20" cy="20" r="18" />
                         <circle class="avatar-head" cx="20" cy="15" r="6" />
@@ -64,9 +73,9 @@
                 </button>
                 <a class="header-contact" href="./Bog'lanish/bog'lanish.html">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5 9.5 3l2.1 5-2 1.7a15 15 0 0 0 4.7 4.7l1.7-2 5 2.1-.5 2.9a2 2 0 0 1-2.2 1.6A17.5 17.5 0 0 1 3.8 5.7a2 2 0 0 1 2.8-2.2Z" /></svg>
-                    <span>Bog‘lanish</span>
+                    <span data-i18n="nav-contact">Bog‘lanish</span>
                 </a>
-                <div class="hamburger" id="hamburger" aria-label="Menyuni ochish">
+                <div class="hamburger" id="hamburger" aria-label="Menyuni ochish" data-i18n-aria-label="menu-open-label">
                     <span></span><span></span><span></span>
                 </div>
             </div>
@@ -75,40 +84,40 @@
 
     <section class="hero">
         <div class="left">  
-            <h1>
+            <h1 data-i18n-html="hero-title">
                 Qurilish <br>
                 Mollari <span>Eng Yaxshi</span><br>
                 <span>Narxlarda</span>
             </h1>
 
-            <p>
+            <p data-i18n="hero-description">
                 Har qanday qurilish loyihalari uchun yuqori sifatli materiallar.
                 Sement, g'isht, metall profillar va boshqa barcha qurilish mollari bir joyda!
             </p>
 
             <div class="buttons">
-                <a href="./Mahsulotlar/mahsulotlar.html" class="btn-orange">Mahsulotlarni Ko'rish →</a>
-                <a href="./Bog'lanish/bog'lanish.html" class="btn-white">Biz Bilan Bog'lanish</a>
+                <a href="./Mahsulotlar/mahsulotlar.html" class="btn-orange" data-i18n="hero-products">Mahsulotlarni Ko'rish →</a>
+                <a href="./Bog'lanish/bog'lanish.html" class="btn-white" data-i18n="hero-contact">Biz Bilan Bog'lanish</a>
             </div>
 
             <div class="stats">
                 <div>
                     <h3>500+</h3>
-                    <span>Mijozlar</span>
+                    <span data-i18n="stats-customers">Mijozlar</span>
                 </div>
                 <div>
                     <h3>200+</h3>
-                    <span>Mahsulotlar</span>
+                    <span data-i18n="stats-products">Mahsulotlar</span>
                 </div>
                 <div>
                     <h3>10+</h3>
-                    <span>Yil Tajriba</span>
+                    <span data-i18n="stats-years">Yil Tajriba</span>
                 </div>
             </div>
         </div>
 
         <div class="hero-character">
-            <video autoplay muted loop playsinline preload="metadata" aria-label="Salom berayotgan 3D qurilish qahramoni">
+            <video autoplay muted loop playsinline preload="metadata" aria-label="Salom berayotgan 3D qurilish qahramoni" data-i18n-aria-label="hero-video-label">
                 <source src="./kerakli dokument/construction-worker-wave.mp4" type="video/mp4">
             </video>
         </div>
@@ -118,13 +127,13 @@
     <div id="home-promotions">
         <section class="brand-promo-section" aria-labelledby="brand-promo-title">
             <div class="brand-promo-image">
-                <img src="./kerakli dokument/yasin-sement-old.png" alt="Yasin Sement 50 kg qopi" loading="lazy">
+                <img src="./kerakli dokument/yasin-sement-old.png" alt="Yasin Sement 50 kg qopi" loading="lazy" data-i18n-alt="promo-image-alt">
             </div>
             <div class="brand-promo-copy">
-                <p class="brand-promo-label">Hamkor brend · Tavsiya</p>
-                <h2 id="brand-promo-title">Yasin Sement</h2>
-                <p>Mustahkam qurilish uchun sifatli sement. Yasin Sement mahsulotlarini ko‘rib chiqing.</p>
-                <a class="brand-promo-link" href="./Mahsulotlar/mahsulotlar.html">Mahsulotlarni ko‘rish <span aria-hidden="true">→</span></a>
+                <p class="brand-promo-label" data-i18n="promo-label">Hamkor brend · Tavsiya</p>
+                <h2 id="brand-promo-title" data-i18n="promo-title">Yasin Sement</h2>
+                <p data-i18n="promo-description">Mustahkam qurilish uchun sifatli sement. Yasin Sement mahsulotlarini ko‘rib chiqing.</p>
+                <a class="brand-promo-link" href="./Mahsulotlar/mahsulotlar.html"><span data-i18n="promo-link">Mahsulotlarni ko‘rish</span> <span aria-hidden="true">→</span></a>
             </div>
         </section>
     </div>
@@ -134,73 +143,73 @@
             <source src="./kerakli dokument/waterfront-drone-background.mp4" type="video/mp4">
         </video>
         <div class="global-message-copy">
-            <p class="global-message-eyebrow">Biz bilan bog‘laning</p>
-            <h2 id="global-message-title">Har qanday mavzuda xabar yozing</h2>
-            <p>Mahsulotlar, xizmatlar yoki boshqa savollaringizni yuboring. Xabaringizni admin ko‘rib chiqadi.</p>
+            <p class="global-message-eyebrow" data-i18n="message-eyebrow">Biz bilan bog‘laning</p>
+            <h2 id="global-message-title" data-i18n="message-title">Har qanday mavzuda xabar yozing</h2>
+            <p data-i18n="message-description">Mahsulotlar, xizmatlar yoki boshqa savollaringizni yuboring. Xabaringizni admin ko‘rib chiqadi.</p>
         </div>
         <form class="global-message-form" id="global-message-form">
             <label>
-                Ismingiz
+                <span data-i18n="form-name">Ismingiz</span>
                 <input type="text" name="name" maxlength="100" autocomplete="name" required>
             </label>
             <label>
-                Email
+                <span data-i18n="form-email">Email</span>
                 <input type="email" name="email" maxlength="254" autocomplete="email" required>
             </label>
             <label>
-                Xabar
-                <textarea name="message" rows="5" maxlength="2000" required placeholder="Xabaringizni yozing..."></textarea>
+                <span data-i18n="form-message">Xabar</span>
+                <textarea name="message" rows="5" maxlength="2000" required placeholder="Xabaringizni yozing..." data-i18n-placeholder="form-placeholder"></textarea>
             </label>
-            <button type="submit" class="btn-orange">Xabar yuborish</button>
+            <button type="submit" class="btn-orange" data-i18n="form-submit">Xabar yuborish</button>
             <p class="global-message-status" id="global-message-status" role="status" aria-live="polite"></p>
         </form>
     </section>
 
     <section class="pro-plans-section" aria-labelledby="pro-plans-title">
         <div class="pro-plans-heading">
-            <h2 id="pro-plans-title">YAXSHI NIYAT PRO</h2>
-            <p id="pro-plans-description">O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.</p>
+            <h2 id="pro-plans-title" data-i18n="pro-title">YAXSHI NIYAT PRO</h2>
+            <p id="pro-plans-description" data-i18n="pro-description">O‘zingizga mos tarifni tanlang va maxsus chegirmalardan foydalaning.</p>
         </div>
         <div class="pro-plans-grid" id="pro-plans-grid"></div>
     </section>
 
     <footer class="site-footer">
         <div class="site-footer-main">
-            <section class="site-footer-brand" aria-label="Yaxshi Niyat haqida">
+            <section class="site-footer-brand" aria-label="Yaxshi Niyat haqida" data-i18n-aria-label="footer-about-label">
                 <a class="site-footer-logo" href="./index.html">
                     <img src="./kerakli dokument/logo.png" alt="">
                     <span>Yaxshi Niyat<small>Stroy House</small></span>
                 </a>
-                <p>Qurilish va ta’mirlash uchun sifatli materiallar, foydali maslahat va ishonchli xizmat.</p>
+                <p data-i18n="footer-description">Qurilish va ta’mirlash uchun sifatli materiallar, foydali maslahat va ishonchli xizmat.</p>
             </section>
 
-            <nav class="site-footer-links" aria-label="Footer sahifa havolalari">
-                <h2>Sahifalar</h2>
-                <a href="./Mahsulotlar/mahsulotlar.html"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Mahsulotlar</a>
-                <a href="./Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Xizmatlar</a>
-                <a href="./Biz haqimizda/bizhaqimizda.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Biz haqimizda</a>
-                <a href="./Bog'lanish/bog'lanish.html"><i class="fa-solid fa-address-book" aria-hidden="true"></i> Bog‘lanish</a>
+            <nav class="site-footer-links" aria-label="Footer sahifa havolalari" data-i18n-aria-label="footer-pages-label">
+                <h2 data-i18n="footer-pages">Sahifalar</h2>
+                <a href="./Mahsulotlar/mahsulotlar.html"><i class="fa-solid fa-box-open" aria-hidden="true"></i> <span data-i18n="nav-products">Mahsulotlar</span></a>
+                <a href="./Xizmatlar/xizmatlar.html"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> <span data-i18n="nav-services">Xizmatlar</span></a>
+                <a href="./Biz haqimizda/bizhaqimizda.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span data-i18n="nav-about">Biz haqimizda</span></a>
+                <a href="./Bog'lanish/bog'lanish.html"><i class="fa-solid fa-address-book" aria-hidden="true"></i> <span data-i18n="nav-contact">Bog‘lanish</span></a>
             </nav>
 
-            <section class="site-footer-contact" aria-label="Aloqa ma’lumotlari">
-                <h2>Biz bilan bog‘laning</h2>
+            <section class="site-footer-contact" aria-label="Aloqa ma’lumotlari" data-i18n-aria-label="footer-contact-label">
+                <h2 data-i18n="message-eyebrow">Biz bilan bog‘laning</h2>
                 <a href="tel:+998911847777"><i class="fa-solid fa-phone" aria-hidden="true"></i> +998 91 184 77 77</a>
                 <a href="mailto:info@qurilish.uz"><i class="fa-solid fa-envelope" aria-hidden="true"></i> info@qurilish.uz</a>
-                <a href="./Bog'lanish/bog'lanish.html#branches"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan shahri · 5 ta filial</a>
-                <a href="https://www.instagram.com/yaxshi_niyat_stroy_house/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram" aria-hidden="true"></i> Instagram kanali</a>
+                <a href="./Bog'lanish/bog'lanish.html#branches"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span data-i18n="footer-location">Namangan shahri · 5 ta filial</span></a>
+                <a href="https://www.instagram.com/yaxshi_niyat_stroy_house/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram" aria-hidden="true"></i> <span data-i18n="footer-instagram">Instagram kanali</span></a>
             </section>
 
-            <section class="site-footer-social" aria-label="Ijtimoiy tarmoqlar">
-                <h2>Bizni kuzating</h2>
+            <section class="site-footer-social" aria-label="Ijtimoiy tarmoqlar" data-i18n-aria-label="footer-social-label">
+                <h2 data-i18n="footer-follow">Bizni kuzating</h2>
                 <a href="https://t.me/yaxshi_niyat_stroy_house" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Telegram</a>
                 <a href="https://www.instagram.com/yaxshi_niyat_stroy_house/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram" aria-hidden="true"></i> Instagram</a>
                 <a href="https://www.youtube.com/@yaxshiniyatstroyhouse2017" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-youtube" aria-hidden="true"></i> YouTube</a>
-                <a class="site-footer-contact-button" href="./Bog'lanish/bog'lanish.html"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Savol yuborish</a>
+                <a class="site-footer-contact-button" href="./Bog'lanish/bog'lanish.html"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span data-i18n="footer-question">Savol yuborish</span></a>
             </section>
         </div>
         <div class="site-footer-bottom">
-            <p>© 2026 Yaxshi Niyat Stroy House. Barcha huquqlar himoyalangan.</p>
-            <a href="#top">Yuqoriga qaytish <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
+            <p data-i18n="footer-copyright">© 2026 Yaxshi Niyat Stroy House. Barcha huquqlar himoyalangan.</p>
+            <a href="#top"><span data-i18n="footer-top">Yuqoriga qaytish</span> <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
         </div>
     </footer>
 

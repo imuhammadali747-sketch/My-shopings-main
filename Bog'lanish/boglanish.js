@@ -261,7 +261,8 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
 
         submitButton.disabled = true;
-        status.textContent = 'Xabar yuborilmoqda...';
+        const translate = window.yaxshiNiyatLanguage?.translateText || function (text) { return text; };
+        status.textContent = translate('Xabar yuborilmoqda...');
         status.className = '';
 
         try {
@@ -330,7 +331,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error('Xabar qabul qilindi, ammo bildirishnoma yuborilmadi. SMS, Telegram yoki Email sozlamalarini tekshiring.');
             }
 
-            status.textContent = `Xabar yuborildi: ${deliveredVia.join(', ')}.`;
+            status.textContent = `${translate('Xabar yuborildi:')} ${deliveredVia.join(', ')}.`;
             status.className = 'form-status-success';
             form.reset();
             if (emailField && accountEmail) {
@@ -342,9 +343,10 @@ document.addEventListener('DOMContentLoaded', function () {
             localStorage.removeItem(draftKey);
         } catch (error) {
             console.error('Kontakt xabari yuborilmadi:', error);
-            status.textContent = error instanceof TypeError
+            const errorText = error instanceof TypeError
                 ? 'Mahalliy serverga ulanib bo‘lmadi. Loyiha papkasida npm start buyrug‘ini ishga tushiring.'
                 : error.message || 'Xatolik yuz berdi. Keyinroq qayta urinib ko‘ring.';
+            status.textContent = translate(errorText);
             status.className = 'form-status-error';
         } finally {
             submitButton.disabled = false;

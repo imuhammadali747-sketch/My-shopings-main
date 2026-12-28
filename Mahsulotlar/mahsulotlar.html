@@ -15,6 +15,7 @@
     <script src="../nav-search.js" defer></script>
     <script src="../nav-account.js?v=20261226-16" defer></script>
     <script src="../dark-mode.js" defer></script>
+    <script src="../language.js" defer></script>
     <script src="../scroll-reveal.js" defer></script>
     <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 </head>
@@ -247,6 +248,25 @@
                 .sort(function (left, right) {
                     return (Number(left.order) || 0) - (Number(right.order) || 0);
                 });
+
+            try {
+                const productCache = {};
+                products.forEach(function (product) {
+                    productCache[product.id] = {
+                        product,
+                        savedAt: Date.now()
+                    };
+                    if (Number.isFinite(Number(product.displayId))) {
+                        productCache[String(product.displayId)] = {
+                            product,
+                            savedAt: Date.now()
+                        };
+                    }
+                });
+                localStorage.setItem('yaxshi-niyat-product-cache', JSON.stringify(productCache));
+            } catch (error) {
+                console.warn('Mahsulotlar keshini saqlab bo‘lmadi:', error);
+            }
 
             productGrid.replaceChildren(...products.map(createProductCard));
             catalogStatus.textContent = products.length
