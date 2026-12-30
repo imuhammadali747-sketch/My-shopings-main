@@ -1,3 +1,5 @@
+import Card from '../components/Card';
+
 const services = [
   ['🚚', 'Yetkazib Berish Xizmati', 'Yetkazib berish xizmati pullik, buyurtma hajmiga qarab narx belgilanadi'],
   ['🛡️', 'Sifat Kafolati', 'Barcha qurilish mollariga sertifikat va kafolat'],
@@ -15,11 +17,11 @@ export default function Services() {
         <p className="subtitle">Mijozlarimizga eng yaxshi xizmat va tajribani taqdim etish bizning ustuvorligimiz</p>
         <div className="cards">
           {services.map(([icon, title, description]) => (
-            <div className="card" key={title}>
+            <Card key={title}>
               <div className="icon">{icon}</div>
               <h3>{title}</h3>
               <p>{description}</p>
-            </div>
+            </Card>
           ))}
         </div>
       </section>

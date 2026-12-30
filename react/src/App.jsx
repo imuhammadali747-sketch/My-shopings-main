@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import Header from './components/Header';
-import Footer from './components/Footer';
+import Layout from './components/Layout';
 import Home from './pages/Home';
 import Products from './pages/Products';
 import Services from './pages/Services';
@@ -77,25 +76,23 @@ export default function App() {
   useLegacyScripts(!isLegacyFrame);
 
   return (
-    <>
-      {!isLegacyFrame && <Header />}
-      <Routes>
+    <Routes>
+      <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/mahsulotlar" element={<Products />} />
         <Route path="/xizmatlar" element={<Services />} />
         <Route path="/biz-haqimizda" element={<About />} />
         <Route path="/boglanish" element={<Contact />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/product/:productId" element={<ProductDetail />} />
         <Route path="/3d/:productId" element={<Product3D />} />
-        <Route path="/index.html" element={<Navigate to="/" replace />} />
-        <Route path="/Mahsulotlar/mahsulotlar.html" element={<Navigate to="/mahsulotlar" replace />} />
-        <Route path="/Xizmatlar/xizmatlar.html" element={<Navigate to="/xizmatlar" replace />} />
-        <Route path="/Biz haqimizda/bizhaqimizda.html" element={<Navigate to="/biz-haqimizda" replace />} />
-        <Route path="/Bog'lanish/bog'lanish.html" element={<Navigate to="/boglanish" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      {!isLegacyFrame && <Footer />}
-    </>
+      </Route>
+      <Route path="/admin" element={<Admin />} />
+      <Route path="/product/:productId" element={<ProductDetail />} />
+      <Route path="/index.html" element={<Navigate to="/" replace />} />
+      <Route path="/Mahsulotlar/mahsulotlar.html" element={<Navigate to="/mahsulotlar" replace />} />
+      <Route path="/Xizmatlar/xizmatlar.html" element={<Navigate to="/xizmatlar" replace />} />
+      <Route path="/Biz haqimizda/bizhaqimizda.html" element={<Navigate to="/biz-haqimizda" replace />} />
+      <Route path="/Bog'lanish/bog'lanish.html" element={<Navigate to="/boglanish" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

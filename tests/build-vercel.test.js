@@ -113,9 +113,18 @@ test('header keeps search, notifications and cart in the requested order', funct
 });
 
 test('includes product images in the static build', function () {
-    execFileSync(process.execPath, [path.join(root, 'scripts', 'build-vercel.js')], {
+    const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+    assert.equal(config.buildCommand, 'node scripts/build-vercel.js --react');
+
+    execFileSync(process.execPath, [path.join(root, 'scripts', 'build-vercel.js'), '--react'], {
         cwd: root
     });
+
+    const outputIndex = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+    assert.match(outputIndex, /<div id="root"><\/div>/, 'Expected the React app entry point');
+    assert.match(outputIndex, /\/assets\/index-[^"]+\.js/, 'Expected the built React bundle');
+    assert.ok(fs.existsSync(path.join(root, 'public', 'admin.html')), 'Expected the legacy admin iframe page');
+    assert.ok(fs.existsSync(path.join(root, 'public', 'product.html')), 'Expected the legacy product iframe page');
 
     const products = JSON.parse(fs.readFileSync(path.join(root, 'db.json'), 'utf8')).products;
     const imagePaths = [...new Set(products

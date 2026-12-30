@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Card from '../components/Card';
 
 export default function Contact() {
   const [status, setStatus] = useState('');
@@ -28,9 +29,9 @@ export default function Contact() {
       <div className="matn"><h1>Biz Bilan Bog‘laning</h1><p className="subtitle">Savollaringiz bormi? Biz yordam berishga tayyormiz!</p></div>
       <div className="container">
         <div className="left">
-          <div className="card"><h3>Telefon</h3><p>+998 91 184 77 77</p><p>+998 90 554 79 74</p></div>
-          <div className="card"><h3>Email</h3><p>info@qurilish.uz</p><p>savdo@qurilish.uz</p></div>
-          <div className="card"><h3>Manzil</h3><p>Namangan shahri - 5 ta Filial mavjud</p></div>
+          <Card><h3>Telefon</h3><p>+998 91 184 77 77</p><p>+998 90 554 79 74</p></Card>
+          <Card><h3>Email</h3><p>info@qurilish.uz</p><p>savdo@qurilish.uz</p></Card>
+          <Card><h3>Manzil</h3><p>Namangan shahri - 5 ta Filial mavjud</p></Card>
         </div>
         <div className="right">
           <h2>Xabar Yuborish</h2>
@@ -55,10 +56,10 @@ export default function Contact() {
             ['4-Fiali', 'Yuksalish, Monjal', '41.031863,71.548683'],
             ['5-Fiali', 'Axsikent, Monjal', '41.046707,71.611382']
           ].map(([name, address, coordinates]) => (
-            <div className="card" style={{ flex: 1, minWidth: 200 }} key={name}>
+            <Card style={{ flex: 1, minWidth: 200 }} key={name}>
               <h3>{name}</h3><p>{address}</p>
               <iframe src={`https://www.google.com/maps?q=${coordinates}&output=embed`} width="100%" height="320" style={{ border: 0 }} loading="lazy" title={name} />
-            </div>
+            </Card>
           ))}
         </div>
       </div>
