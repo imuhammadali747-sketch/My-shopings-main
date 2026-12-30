@@ -30,7 +30,8 @@ Cloud Functions deployment may require the Firebase project to use the Blaze bil
 - Google sign-in remains available. Phone registration and login both verify ownership of the +998 phone number by SMS; an already registered number must use **Kirish** instead of registering again.
 - Authentication uses Firebase on both local and deployed pages. User accounts are created in Firebase Authentication after SMS verification or Google sign-in.
 - Product cards include a 3D action, add-to-cart, share, and account-based like toggle. The cement M-400 3D action opens its existing viewer; other products report when a model is unavailable. Like status and counts use the `getProductLikeSummary` and `toggleProductLike` callable functions, so deploy Cloud Functions after pulling this change. A Firebase account can like each product once and can remove its like.
-- The product catalog is served from `db.json` by the local Node API; product edits are currently local-only. Checkout orders use the existing Firebase callable function. Moving products into Firestore is a separate follow-up; once the storefront reads products from Firestore, adding a product there will not require a redeploy.
+- Product category stickers can be uploaded or replaced from **Admin → Mahsulotlar → Mahsulot kategoriyalari**. On Vercel, images are stored in Firebase Storage and their URLs are saved with `catalogSettings/categories`; the React storefront uses them in the category navigation. Local uploads use `/uploads` and `db.json`.
+- The local Node API serves the product catalog from `db.json`; Vercel serves it from Firestore. Admin product changes on Vercel are saved to Firestore and do not require a redeploy. Checkout orders use the existing Firebase callable function.
 
 ## Telegram product requests (local backend)
 

@@ -6,22 +6,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="page-title">Yaxshi Niyat Stroy House</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="./nav.css?v=20261226-3">
+    <link rel="stylesheet" href="./nav.css?v=20261230-19">
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./storefront.css">
     <link rel="stylesheet" href="./scroll-reveal.css">
-    <script src="./menu.js" defer></script>
+    <script src="./menu.js?v=20261230-5" defer></script>
     <script src="./nav-search.js" defer></script>
-    <script src="./nav-account.js?v=20261226-16" defer></script>
+    <script src="./nav-account.js?v=20261230-1" defer></script>
     <script src="./dark-mode.js" defer></script>
-    <script src="./language.js" defer></script>
+    <script src="./language.js?v=20261230-2" defer></script>
+    <script src="./location-selector.js?v=20261230-2" defer></script>
     <link rel="shortcut icon" href="./kerakli dokument/logo.png" type="image/x-icon">
 </head>
 
 
 <body id="top">
     <header>
-        <nav>
+        <div class="market-utility">
+            <div class="market-utility-inner">
+                <button class="market-location" type="button"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan <i class="fa-solid fa-chevron-down market-location-chevron" aria-hidden="true"></i></button>
+                <a class="market-utility-pickup" href="./topshirish-punktlari.html">Topshirish punktlari</a>
+                <div class="market-utility-actions">
+                    <a class="market-utility-seller" href="./Bog'lanish/bog'lanish.html">Sotuvchi bo‘lish</a>
+                    <a class="market-utility-open" href="./topshirish-punktlari.html">Topshirish punktini ochish</a>
+                    <span class="market-utility-divider">Savol-javob</span>
+                    <span class="market-utility-orders">Buyurtmalarim</span>
+                    <label class="language-switcher" for="language-select">
+                        <span id="language-flag" aria-hidden="true">🇺🇿</span>
+                        <select id="language-select" aria-label="Tilni tanlang" data-i18n-aria-label="language-label">
+                            <option value="uz">O‘zbekcha</option>
+                            <option value="ru">Русский</option>
+                            <option value="en">English</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <nav class="market-nav">
             <div class="brand-group">
                 <img src="./kerakli dokument/logo.png" alt="Bu yerda Logo rasmi bor xatolik bor tekshirib ko'ring">
                 <h1>Yaxshi Niyat</h1>
@@ -34,14 +55,6 @@
                 <li class="boglanishlar"><a href="./Bog'lanish/bog'lanish.html" data-i18n="nav-contact">Bog'lanish</a></li>
             </ul>
             <div class="header-actions">
-                <label class="language-switcher" for="language-select">
-                    <span id="language-flag" aria-hidden="true">🇺🇿</span>
-                    <select id="language-select" aria-label="Tilni tanlang" data-i18n-aria-label="language-label">
-                        <option value="uz">UZ</option>
-                        <option value="ru">RU</option>
-                        <option value="en">EN</option>
-                    </select>
-                </label>
                 <button class="header-icon theme-toggle" type="button" aria-label="Qorong‘i rejimni yoqish" aria-pressed="false" title="Qorong‘i rejimni yoqish" data-i18n-aria-label="theme-toggle-label" data-i18n-title="theme-toggle-label">
                     <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z" /></svg>
                     <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
@@ -56,6 +69,7 @@
                     </button>
                     <div class="search-suggestions" id="header-search-suggestions" role="listbox" hidden></div>
                 </form>
+                <a class="header-catalog-button" href="./Mahsulotlar/mahsulotlar.html"><i class="fa-regular fa-rectangle-list" aria-hidden="true"></i><span>Katalog</span></a>
                 <button class="header-icon header-cart" type="button" aria-label="Savat" data-i18n-aria-label="cart-label">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
                     <span class="cart-count" hidden>0</span>
@@ -195,7 +209,7 @@
                 <h2 data-i18n="message-eyebrow">Biz bilan bog‘laning</h2>
                 <a href="tel:+998911847777"><i class="fa-solid fa-phone" aria-hidden="true"></i> +998 91 184 77 77</a>
                 <a href="mailto:info@qurilish.uz"><i class="fa-solid fa-envelope" aria-hidden="true"></i> info@qurilish.uz</a>
-                <a href="./Bog'lanish/bog'lanish.html#branches"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span data-i18n="footer-location">Namangan shahri · 5 ta filial</span></a>
+                <a href="./topshirish-punktlari.html"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span data-i18n="footer-location">Namangan shahri · 5 ta filial</span></a>
                 <a href="https://www.instagram.com/yaxshi_niyat_stroy_house/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram" aria-hidden="true"></i> <span data-i18n="footer-instagram">Instagram kanali</span></a>
             </section>
 
@@ -214,6 +228,6 @@
     </footer>
 
     <script src="./scroll-reveal.js" defer></script>
-    <script type="module" src="./storefront.js?v=20261226-1"></script>
+    <script type="module" src="./storefront.js?v=20261230-3"></script>
 </body>
 </html>

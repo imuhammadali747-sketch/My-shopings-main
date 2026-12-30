@@ -112,6 +112,13 @@ async function readDatabase() {
     if (!Array.isArray(database.units)) {
         database.units = ['dona', 'kg', 'metr'];
     }
+    if (!database.categoryImages || typeof database.categoryImages !== 'object' ||
+        Array.isArray(database.categoryImages)) {
+        database.categoryImages = {};
+    }
+    if (!Array.isArray(database.roles)) {
+        database.roles = [];
+    }
     if (!Array.isArray(database.products)) database.products = [];
     if (!Array.isArray(database.productRequests)) database.productRequests = [];
     if (!Array.isArray(database.warehouseItems)) database.warehouseItems = [];
@@ -171,6 +178,24 @@ async function getFirestoreCatalogValues(settingId, fallback) {
     const values = snapshot.exists ? snapshot.data()?.values : null;
     return Array.isArray(values) ? values : fallback;
 }
+
+function isValidCategoryImageUrl(value) {
+    if (typeof value !== 'string' || value.length > 2048) return false;
+    if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(value)) return true;
+    try {
+        return new URL(value).protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+function normalizeCategoryImages(images, categories) {
+    if (!images || typeof images !== 'object' || Array.isArray(images)) return {};
+    return Object.fromEntries(Object.entries(images).filter(([category, imageUrl]) =>
+        categories.includes(category) && isValidCategoryImageUrl(imageUrl)
+    ));
+}
+
 async function saveLocalOrder(data, orderId) {
     const database = await readDatabase();
     if (!Array.isArray(database.orders)) database.orders = [];
@@ -293,6 +318,25 @@ async function authorizeAdminSectionRequest(req, sectionId) {
         decodedToken.adminSections.includes(sectionId);
     if (!isBoss && !hasPermission) {
         const error = new Error('Bu bo‘limni boshqarish ruxsati yo‘q.');
+        error.statusCode = 403;
+        throw error;
+    }
+    return decodedToken;
+}
+
+async function authorizeBossRequest(req) {
+    if (isLocalRequest(req)) return { uid: 'local-admin', email: 'imuhammadali747@gmail.com' };
+    const authorization = req.get('authorization') || '';
+    const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+    if (!tokenMatch) {
+        const error = new Error('Admin hisobiga kiring.');
+        error.statusCode = 401;
+        throw error;
+    }
+    const firebase = getFirebaseAdmin();
+    const decodedToken = await firebase.auth().verifyIdToken(tokenMatch[1], true);
+    if (decodedToken.email?.toLowerCase() !== 'imuhammadali747@gmail.com') {
+        const error = new Error('Rollarni faqat boshliq boshqarishi mumkin.');
         error.statusCode = 403;
         throw error;
     }
@@ -692,15 +736,25 @@ app.post('/api/admin/product-requests/:requestId/reject', requireProductRequestA
 app.get('/api/categories', async (req, res) => {
     try {
         if (isVercelRuntime) {
-            const categories = await getFirestoreCatalogValues('categories', ['Umumiy', 'Santexnika']);
-            return res.json({ success: true, categories });
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const snapshot = await firestore.collection('catalogSettings').doc('categories').get();
+            const data = snapshot.exists ? snapshot.data() : {};
+            const categories = Array.isArray(data?.values) ? data.values : ['Umumiy', 'Santexnika'];
+            return res.json({
+                success: true,
+                categories,
+                categoryImages: normalizeCategoryImages(data?.images, categories)
+            });
         }
         const database = await readDatabase();
+        const categories = database.categories
+            .filter(category => typeof category === 'string' && category.trim())
+            .map(category => category.trim());
         res.json({
             success: true,
-            categories: database.categories
-                .filter(category => typeof category === 'string' && category.trim())
-                .map(category => category.trim())
+            categories,
+            categoryImages: normalizeCategoryImages(database.categoryImages, categories)
         });
     } catch (error) {
         console.error('Kategoriyalar yuklanmadi:', error.message);
@@ -757,7 +811,7 @@ app.delete('/api/categories/:categoryName', async (req, res) => {
     if (!isLocalRequest(req) && !isVercelRuntime) {
         return res.status(403).json({ success: false, message: 'Kategoriyalarni faqat lokal admin o‘chirishi mumkin.' });
     }
-    const name = decodeURIComponent(req.params.categoryName).trim();
+    const name = req.params.categoryName.trim();
     if (!name) {
         return res.status(400).json({ success: false, message: 'Kategoriya nomi noto‘g‘ri.' });
     }
@@ -783,8 +837,15 @@ app.delete('/api/categories/:categoryName', async (req, res) => {
             if (nextCategories.length === categories.length) {
                 return res.status(404).json({ success: false, message: 'Kategoriya topilmadi.' });
             }
-            await firestore.collection('catalogSettings').doc('categories').set({ values: nextCategories }, { merge: true });
-            return res.json({ success: true, categories: nextCategories });
+            const categoryImages = normalizeCategoryImages(
+                (await firestore.collection('catalogSettings').doc('categories').get()).data()?.images,
+                nextCategories
+            );
+            await firestore.collection('catalogSettings').doc('categories').set({
+                values: nextCategories,
+                images: categoryImages
+            }, { merge: true });
+            return res.json({ success: true, categories: nextCategories, categoryImages });
         } catch (error) {
             return res.status(error.statusCode || 500).json({
                 success: false,
@@ -811,11 +872,68 @@ app.delete('/api/categories/:categoryName', async (req, res) => {
             return res.status(404).json({ success: false, message: 'Kategoriya topilmadi.' });
         }
         database.categories = nextCategories;
+        delete database.categoryImages[name];
         await writeDatabase(database);
-        res.json({ success: true, categories: database.categories });
+        res.json({
+            success: true,
+            categories: database.categories,
+            categoryImages: normalizeCategoryImages(database.categoryImages, database.categories)
+        });
     } catch (error) {
         console.error('Kategoriya o‘chirilmadi:', error.message);
         res.status(500).json({ success: false, message: 'Kategoriyani o‘chirib bo‘lmadi.' });
+    }
+});
+
+app.put('/api/categories/:categoryName/image', async (req, res) => {
+    if (!isLocalRequest(req) && !isVercelRuntime) {
+        return res.status(403).json({ success: false, message: 'Kategoriyalarni faqat lokal admin yoki Vercel admin saqlashi mumkin.' });
+    }
+
+    const name = req.params.categoryName.trim();
+    const imageUrl = req.body?.imageUrl;
+    if (!name || name.length > 100 ||
+        (imageUrl !== '' && !isValidCategoryImageUrl(imageUrl))) {
+        return res.status(400).json({ success: false, message: 'Kategoriya yoki rasm manzili noto‘g‘ri.' });
+    }
+
+    try {
+        if (isVercelRuntime) await authorizeAdminSectionRequest(req, 'products');
+
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const reference = firestore.collection('catalogSettings').doc('categories');
+            const snapshot = await reference.get();
+            const data = snapshot.exists ? snapshot.data() : {};
+            const categories = Array.isArray(data?.values) ? data.values : ['Umumiy', 'Santexnika'];
+            if (!categories.includes(name)) {
+                return res.status(404).json({ success: false, message: 'Kategoriya topilmadi.' });
+            }
+            const categoryImages = normalizeCategoryImages(data?.images, categories);
+            if (imageUrl) categoryImages[name] = imageUrl;
+            else delete categoryImages[name];
+            await reference.set({ values: categories, images: categoryImages }, { merge: true });
+            return res.json({ success: true, categoryImages });
+        }
+
+        const database = await readDatabase();
+        if (!database.categories.includes(name)) {
+            return res.status(404).json({ success: false, message: 'Kategoriya topilmadi.' });
+        }
+        if (imageUrl) database.categoryImages[name] = imageUrl;
+        else delete database.categoryImages[name];
+        await writeDatabase(database);
+        res.json({
+            success: true,
+            categoryImages: normalizeCategoryImages(database.categoryImages, database.categories)
+        });
+    } catch (error) {
+        console.error('Kategoriya rasmi saqlanmadi:', error);
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Kategoriya rasmini saqlab bo‘lmadi.'
+        });
     }
 });
 
@@ -946,6 +1064,142 @@ app.delete('/api/units/:unitName', async (req, res) => {
     } catch (error) {
         console.error('O‘lchov birligi o‘chirilmadi:', error.message);
         res.status(500).json({ success: false, message: 'O‘lchov birligini o‘chirib bo‘lmadi.' });
+    }
+});
+
+const defaultAdminRoles = [
+    { name: 'Mahsulot boshqaruvchisi', sections: ['products', 'product-requests'] },
+    { name: 'Zakaz boshqaruvchisi', sections: ['orders', 'users'] },
+    { name: 'Omborchi', sections: ['warehouse'] },
+    { name: 'Kontent menejeri', sections: ['promotions', 'shorts', 'content-manager'] },
+    { name: 'Reyting moderatori', sections: ['ratings'] },
+    { name: 'Pro menejeri', sections: ['pro'] }
+];
+
+const allowedAdminRoleSections = new Set([
+    'ratings', 'orders', 'products', 'product-requests', 'warehouse',
+    'users', 'pro', 'promotions', 'shorts', 'content-manager'
+]);
+
+function normalizeAdminRoles(roles) {
+    if (!Array.isArray(roles)) return [];
+    return roles
+        .filter(role => role && typeof role.name === 'string' && role.name.trim())
+        .map(role => ({
+            name: role.name.trim().slice(0, 30),
+            sections: Array.isArray(role.sections)
+                ? [...new Set(role.sections.filter(section => allowedAdminRoleSections.has(section)))]
+                : []
+        }))
+        .filter(role => role.sections.length > 0);
+}
+
+async function readAdminRoles() {
+    if (isVercelRuntime) {
+        const roles = await getFirestoreCatalogValues('adminRoles', defaultAdminRoles);
+        return normalizeAdminRoles(roles);
+    }
+    const database = await readDatabase();
+    const roles = normalizeAdminRoles(database.roles);
+    return roles.length ? roles : defaultAdminRoles;
+}
+
+async function writeAdminRoles(roles) {
+    const normalized = normalizeAdminRoles(roles);
+    if (isVercelRuntime) {
+        const firestore = await getVercelFirestore();
+        if (!firestore) throw new Error('Firestore sozlanmagan.');
+        await firestore.collection('catalogSettings').doc('adminRoles').set({
+            values: normalized
+        }, { merge: true });
+        return normalized;
+    }
+    const database = await readDatabase();
+    database.roles = normalized;
+    await writeDatabase(database);
+    return normalized;
+}
+
+app.get('/api/admin/roles', async (req, res) => {
+    try {
+        const roles = await readAdminRoles();
+        res.json({ success: true, roles });
+    } catch (error) {
+        console.error('Rollar yuklanmadi:', error.message);
+        res.status(500).json({ success: false, message: 'Rollar yuklanmadi.' });
+    }
+});
+
+app.post('/api/admin/roles', async (req, res) => {
+    try {
+        await authorizeBossRequest(req);
+        const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+        const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
+        if (!name || name.length > 30 || sections.length === 0 ||
+            sections.some(section => !allowedAdminRoleSections.has(section))) {
+            return res.status(400).json({ success: false, message: 'Rol nomi yoki ruxsatlari noto‘g‘ri.' });
+        }
+        const roles = await readAdminRoles();
+        if (roles.some(role => role.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+            return res.status(409).json({ success: false, message: 'Bu rol allaqachon mavjud.' });
+        }
+        const nextRoles = [...roles, { name, sections: [...new Set(sections)] }];
+        await writeAdminRoles(nextRoles);
+        res.status(201).json({ success: true, roles: normalizeAdminRoles(nextRoles) });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Rol qo‘shilmadi.'
+        });
+    }
+});
+
+app.put('/api/admin/roles/:roleName', async (req, res) => {
+    try {
+        await authorizeBossRequest(req);
+        const originalName = decodeURIComponent(req.params.roleName).trim();
+        const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+        const sections = Array.isArray(req.body?.sections) ? req.body.sections : [];
+        if (!originalName || !name || name.length > 30 || sections.length === 0 ||
+            sections.some(section => !allowedAdminRoleSections.has(section))) {
+            return res.status(400).json({ success: false, message: 'Rol nomi yoki ruxsatlari noto‘g‘ri.' });
+        }
+        const roles = await readAdminRoles();
+        const roleIndex = roles.findIndex(role => role.name.toLocaleLowerCase() === originalName.toLocaleLowerCase());
+        if (roleIndex === -1) {
+            return res.status(404).json({ success: false, message: 'Rol topilmadi.' });
+        }
+        if (roles.some((role, index) => index !== roleIndex &&
+            role.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+            return res.status(409).json({ success: false, message: 'Bu rol nomi allaqachon mavjud.' });
+        }
+        roles[roleIndex] = { name, sections: [...new Set(sections)] };
+        await writeAdminRoles(roles);
+        res.json({ success: true, roles: normalizeAdminRoles(roles) });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Rol saqlanmadi.'
+        });
+    }
+});
+
+app.delete('/api/admin/roles/:roleName', async (req, res) => {
+    try {
+        await authorizeBossRequest(req);
+        const name = decodeURIComponent(req.params.roleName).trim();
+        const roles = await readAdminRoles();
+        const nextRoles = roles.filter(role => role.name.toLocaleLowerCase() !== name.toLocaleLowerCase());
+        if (nextRoles.length === roles.length) {
+            return res.status(404).json({ success: false, message: 'Rol topilmadi.' });
+        }
+        await writeAdminRoles(nextRoles);
+        res.json({ success: true, roles: normalizeAdminRoles(nextRoles) });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Rol o‘chirilmadi.'
+        });
     }
 });
 
@@ -1479,7 +1733,10 @@ async function forwardNetlifyFunction(handler, req, res) {
 }
 
 app.post('/api/click-pro-start', (req, res) => forwardNetlifyFunction(clickProStartFunction.handler, req, res));
-app.post(['/api/manage-admin-staff', '/.netlify/functions/manage-admin-staff'], (req, res) =>
+app.post('/api/manage-admin-staff', (req, res) =>
+    forwardNetlifyFunction(manageAdminStaffFunction.handler, req, res)
+);
+app.post('/.netlify/functions/manage-admin-staff', (req, res) =>
     forwardNetlifyFunction(manageAdminStaffFunction.handler, req, res)
 );
 app.post('/.netlify/functions/click-merchant-callback', (req, res) =>

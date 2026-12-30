@@ -6,18 +6,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yaxshi Niyat Stroy House</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="../nav.css?v=20261226-3">
+    <link rel="stylesheet" href="../nav.css?v=20261230-19">
     <link rel="stylesheet" href="./bizhaqimizda.css">
     <link rel="stylesheet" href="../shorts.css">
     <link rel="stylesheet" href="../posts.css">
     <link rel="stylesheet" href="../footer.css">
     <link rel="stylesheet" href="../scroll-reveal.css">
     <link rel="shortcut icon" href="../kerakli dokument/logo.png" type="image/x-icon">
-    <script src="../menu.js" defer></script>
+    <script src="../menu.js?v=20261230-5" defer></script>
     <script src="../nav-search.js" defer></script>
-    <script src="../nav-account.js?v=20261226-16" defer></script>
+    <script src="../nav-account.js?v=20261230-1" defer></script>
     <script src="../dark-mode.js" defer></script>
-    <script src="../language.js" defer></script>
+    <script src="../language.js?v=20261230-2" defer></script>
+    <script src="../location-selector.js?v=20261230-2" defer></script>
     <script src="../scroll-reveal.js" defer></script>
     <script type="module" src="../shorts.js"></script>
     <script type="module" src="../posts.js"></script>
@@ -25,8 +26,19 @@
 
 <body id="top">
     <header>
-
-        <nav>
+        <div class="market-utility">
+            <div class="market-utility-inner">
+                <button class="market-location" type="button"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan <i class="fa-solid fa-chevron-down market-location-chevron" aria-hidden="true"></i></button>
+                <a class="market-utility-pickup" href="../topshirish-punktlari.html">Topshirish punktlari</a>
+                <div class="market-utility-actions">
+                    <a class="market-utility-seller" href="../Bog'lanish/bog'lanish.html">Sotuvchi bo‘lish</a>
+                    <a class="market-utility-open" href="../topshirish-punktlari.html">Topshirish punktini ochish</a>
+                    <span class="market-utility-divider">Savol-javob</span>
+                    <span class="market-utility-orders">Buyurtmalarim</span>
+                </div>
+            </div>
+        </div>
+        <nav class="market-nav">
 
             <div class="brand-group">
                 <img src="../kerakli dokument/logo.png" alt="Bu yerda Logo rasmi bor xatolik bor tekshirib ko'ring">
@@ -70,6 +82,7 @@
                     </button>
                     <div class="search-suggestions" id="header-search-suggestions" role="listbox" hidden></div>
                 </form>
+                <a class="header-catalog-button" href="../Mahsulotlar/mahsulotlar.html"><i class="fa-regular fa-rectangle-list" aria-hidden="true"></i><span>Katalog</span></a>
                 <button class="header-icon header-cart" type="button" aria-label="Savat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
                     <span class="cart-count" hidden>0</span>
@@ -353,7 +366,7 @@
                 <h2>Biz bilan bog‘laning</h2>
                 <a href="tel:+998911847777"><i class="fa-solid fa-phone" aria-hidden="true"></i> +998 91 184 77 77</a>
                 <a href="mailto:info@qurilish.uz"><i class="fa-solid fa-envelope" aria-hidden="true"></i> info@qurilish.uz</a>
-                <a href="../Bog'lanish/bog'lanish.html#branches"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan shahri · 5 ta filial</a>
+                <a href="../topshirish-punktlari.html"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan shahri · 5 ta filial</a>
                 <a href="https://www.instagram.com/yaxshi_niyat_stroy_house/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram" aria-hidden="true"></i> Instagram kanali</a>
             </section>
 

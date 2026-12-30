@@ -6,24 +6,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yaxshi Niyat Stroy House</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="../nav.css?v=20261226-3">
+    <link rel="stylesheet" href="../nav.css?v=20261230-19">
     <link rel="stylesheet" href="./mahsulotlar.css">
     <link rel="stylesheet" href="../storefront.css">
     <link rel="stylesheet" href="../scroll-reveal.css">
     <link rel="shortcut icon" href="../kerakli dokument/logo.png" type="image/x-icon">
-    <script src="../menu.js" defer></script>
+    <script src="../menu.js?v=20261230-5" defer></script>
     <script src="../nav-search.js" defer></script>
-    <script src="../nav-account.js?v=20261226-16" defer></script>
+    <script src="../nav-account.js?v=20261230-1" defer></script>
     <script src="../dark-mode.js" defer></script>
-    <script src="../language.js" defer></script>
+    <script src="../language.js?v=20261230-2" defer></script>
+    <script src="../location-selector.js?v=20261230-2" defer></script>
     <script src="../scroll-reveal.js" defer></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 </head>
 
 <body>
     <header>
-
-        <nav>
+        <div class="market-utility">
+            <div class="market-utility-inner">
+                <button class="market-location" type="button"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan <i class="fa-solid fa-chevron-down market-location-chevron" aria-hidden="true"></i></button>
+                <a class="market-utility-pickup" href="../topshirish-punktlari.html">Topshirish punktlari</a>
+                <div class="market-utility-actions">
+                    <a class="market-utility-seller" href="../Bog'lanish/bog'lanish.html">Sotuvchi bo‘lish</a>
+                    <a class="market-utility-open" href="../topshirish-punktlari.html">Topshirish punktini ochish</a>
+                    <span class="market-utility-divider">Savol-javob</span>
+                    <span class="market-utility-orders">Buyurtmalarim</span>
+                </div>
+            </div>
+        </div>
+        <nav class="market-nav">
 
             <div class="brand-group">
                 <img src="../kerakli dokument/logo.png" alt="Bu yerda Logo rasmi bor xatolik bor tekshirib ko'ring">
@@ -68,6 +79,7 @@
                     </button>
                     <div class="search-suggestions" id="header-search-suggestions" role="listbox" hidden></div>
                 </form>
+                <a class="header-catalog-button" href="./mahsulotlar.html"><i class="fa-regular fa-rectangle-list" aria-hidden="true"></i><span>Katalog</span></a>
                 <button class="header-icon header-cart" type="button" aria-label="Savat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
                     <span class="cart-count" hidden>0</span>
@@ -99,59 +111,6 @@
     <section class="products">
         <h2>Bizning Mahsulotlar</h2>
         <p class="sub">Yuqori sifatli qurilish materiallarini eng yaxshi narxlarda</p>
-
-        <div class="visual-card">
-            <div class="visual-picker">
-                <label class="product-select-control" for="visual-product-select">
-                    <span>Mahsulot tanlang</span>
-                    <select id="visual-product-select">
-                        <option value="">Mahsulot tanlang</option>
-                        <option value="yaxshi-niyat-m500-3d" selected>Yaxshi Niyat Sement M-500 · 3D</option>
-                    </select>
-                </label>
-            </div>
-            <div class="visual-inner" id="product-view">
-                <p class="visual-empty-state" id="visual-empty-state" hidden>Rasm yuklang yoki mahsulot tanlang</p>
-                <model-viewer
-                    id="product-3d-model"
-                    src="../Yaxshi-Niyat-sement-M500.glb"
-                    alt="Yaxshi Niyat Portland Cement M-500 50 kg qopining 3D modeli"
-                    camera-controls
-                    camera-orbit="0deg 90deg 5m"
-                    camera-target="0m 1m 0m"
-                    touch-action="none"
-                    environment-image="neutral"
-                    shadow-intensity="1"
-                    exposure="1.1">
-                    <p slot="error">3D model yuklanmadi. Server ishlayotganini tekshiring.</p>
-                </model-viewer>
-                <div class="product-object" id="product-object" hidden>
-                    <div class="product-face product-front">
-                        <img id="product-front-image" alt="">
-                    </div>
-                    <div class="product-face product-back">
-                        <img id="product-back-image" alt="">
-                    </div>
-                </div>
-            </div>
-            <div class="visual-controls" hidden>
-                <label class="rotation-control" for="rotation-slider">
-                    <span>Chap/o‘ng aylantirish</span>
-                    <input id="rotation-slider" type="range" min="0" max="360" value="0" aria-label="Mahsulotni aylantirish" disabled>
-                </label>
-                <label class="rotation-control" for="tilt-slider">
-                    <span>Yuqori/pastga burish</span>
-                    <input id="tilt-slider" type="range" min="15" max="165" value="90" aria-label="Mahsulotni yuqoriga yoki pastga qaratish" disabled>
-                </label>
-                <label class="auto-control" for="auto-rotate">
-                    <span>Avtomatik</span>
-                    <input id="auto-rotate" type="checkbox" disabled>
-                    <span class="toggle" aria-hidden="true"></span>
-                </label>
-            </div>
-            <button class="visual-clear-button" id="visual-clear" type="button" disabled>O‘chirish</button>
-            <p class="visual-status" id="visual-status" role="status" aria-live="polite"></p>
-        </div>
 
         <div class="catalog-backend-controls">
             <p id="product-catalog-status" role="status" aria-live="polite">Mahsulotlar yuklanmoqda...</p>
@@ -447,145 +406,9 @@
                 searchInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
 
-            const productSelect = document.getElementById('visual-product-select');
-            const clearVisualButton = document.getElementById('visual-clear');
-            const visualStatus = document.getElementById('visual-status');
-            const visualEmptyState = document.getElementById('visual-empty-state');
-            const visualControls = document.querySelector('.visual-controls');
-            const productObject = document.getElementById('product-object');
-            const productModel = document.getElementById('product-3d-model');
-            const frontImage = document.getElementById('product-front-image');
-            const backImage = document.getElementById('product-back-image');
-            const rotationSlider = document.getElementById('rotation-slider');
-            const tiltSlider = document.getElementById('tilt-slider');
-            const autoRotate = document.getElementById('auto-rotate');
-            const visualCard = document.querySelector('.visual-card');
-            const featuredModelId = 'yaxshi-niyat-m500-3d';
-
-            cards.forEach(function (card) {
-                const productName = card.querySelector('.p-info h3')?.textContent.trim();
-                if (!productName || !card.dataset.productId) return;
-                const option = document.createElement('option');
-                option.value = card.dataset.productId;
-                option.textContent = productName;
-                productSelect.appendChild(option);
-            });
-
-            function updateRotation() {
-                const hasProduct = !productObject.hidden || !productModel.hidden;
-                visualCard.classList.toggle('is-auto', hasProduct && autoRotate.checked);
-                autoRotate.disabled = !hasProduct;
-                rotationSlider.disabled = !hasProduct || autoRotate.checked;
-                tiltSlider.disabled = !hasProduct;
-
-                const rotation = Number(rotationSlider.value);
-                const tilt = Number(tiltSlider.value);
-                const curl = Math.abs(Math.sin(rotation * Math.PI / 180));
-                productObject.style.setProperty('--rotation', `${rotation}deg`);
-                productObject.style.setProperty('--curl', curl.toFixed(3));
-                productObject.style.setProperty('--curl-x', `${curl * 48}deg`);
-                productObject.style.setProperty('--curl-y', `${curl * -38}deg`);
-                productModel.toggleAttribute('auto-rotate', !productModel.hidden && autoRotate.checked);
-                if (!productModel.hidden) {
-                    productModel.setAttribute('camera-orbit', `${rotation}deg ${tilt}deg 5m`);
-                    if (typeof productModel.jumpCameraToGoal === 'function') {
-                        productModel.jumpCameraToGoal();
-                    }
-                }
-            }
-
-            function hideVisual(message) {
-                frontImage.removeAttribute('src');
-                backImage.removeAttribute('src');
-                productObject.hidden = true;
-                productModel.hidden = true;
-                clearVisualButton.textContent = 'O‘chirish';
-                visualEmptyState.textContent = message;
-                visualEmptyState.hidden = false;
-                visualControls.hidden = true;
-                autoRotate.checked = false;
-                updateRotation();
-            }
-
-            function showVisual(frontSrc, backSrc, altText) {
-                frontImage.src = frontSrc;
-                backImage.src = backSrc;
-                frontImage.alt = `${altText} old tomoni`;
-                backImage.alt = `${altText} orqa tomoni`;
-                productObject.hidden = false;
-                productModel.hidden = true;
-                clearVisualButton.textContent = 'O‘chirish';
-                visualEmptyState.hidden = true;
-                visualControls.hidden = false;
-                autoRotate.checked = true;
-                visualStatus.textContent = '';
-                updateRotation();
-            }
-
-            function showFeaturedModel() {
-                productObject.hidden = true;
-                productModel.hidden = false;
-                visualEmptyState.hidden = true;
-                visualControls.hidden = false;
-                rotationSlider.value = '0';
-                tiltSlider.value = '90';
-                autoRotate.checked = false;
-                clearVisualButton.textContent = 'Ko‘rinishni tiklash';
-                clearVisualButton.disabled = false;
-                visualStatus.textContent = '';
-                updateRotation();
-            }
-
-            function clearVisual() {
-                productSelect.value = featuredModelId;
-                showFeaturedModel();
-            }
-
-            productSelect.addEventListener('change', function () {
-                if (productSelect.value === featuredModelId) {
-                    showFeaturedModel();
-                    return;
-                }
-
-                const selectedCard = cards.find(card => card.dataset.productId === productSelect.value);
-                if (!selectedCard) {
-                    clearVisual();
-                    return;
-                }
-
-                const productImage = selectedCard.querySelector('.p-info img') || selectedCard.querySelector('img');
-                if (!productImage) {
-                    clearVisual();
-                    visualStatus.textContent = 'Bu mahsulot uchun rasm topilmadi.';
-                    return;
-                }
-
-                const frontSrc = selectedCard.dataset.visualFront
-                    ? new URL(selectedCard.dataset.visualFront, document.baseURI).href
-                    : productImage.currentSrc || productImage.src;
-                const backSrc = selectedCard.dataset.visualBack
-                    ? new URL(selectedCard.dataset.visualBack, document.baseURI).href
-                    : frontSrc;
-                const productName = selectedCard.querySelector('.p-info h3').textContent.trim();
-                clearVisualButton.disabled = false;
-                showVisual(frontSrc, backSrc, productName);
-            });
-
-            clearVisualButton.addEventListener('click', clearVisual);
-            rotationSlider.addEventListener('input', updateRotation);
-            tiltSlider.addEventListener('input', updateRotation);
-            autoRotate.addEventListener('change', updateRotation);
-            productModel.addEventListener('error', function () {
-                visualStatus.textContent = '3D model yuklanmadi. Server ishlayotganini tekshiring.';
-            });
-            productModel.addEventListener('load', function () {
-                if (!productModel.hidden) visualStatus.textContent = '';
-            });
-            updateRotation();
-            showFeaturedModel();
         });
     </script>
-    <script type="module" src="../storefront.js?v=20261226-1"></script>
+    <script type="module" src="../storefront.js?v=20261230-3"></script>
 
 </body>
 

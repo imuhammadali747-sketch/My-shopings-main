@@ -1441,8 +1441,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const adminButton = document.createElement('a');
         adminButton.className = 'header-admin';
         adminButton.href = '/admin.html';
-        adminButton.textContent = 'Admin panel';
-        adminButton.dataset.i18n = 'admin-panel';
+        const adminButtonIcon = document.createElement('i');
+        adminButtonIcon.className = 'fa-solid fa-user-shield';
+        adminButtonIcon.setAttribute('aria-hidden', 'true');
+        adminButton.appendChild(adminButtonIcon);
+        const adminButtonLabel = document.createElement('span');
+        adminButtonLabel.textContent = 'Admin panel';
+        adminButtonLabel.dataset.i18n = 'admin-panel';
+        adminButton.appendChild(adminButtonLabel);
         adminButton.hidden = true;
         const adminMenuItem = document.createElement('a');
         adminMenuItem.className = 'account-menu-item admin-menu-item';

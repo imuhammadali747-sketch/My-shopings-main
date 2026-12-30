@@ -9,6 +9,7 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Admin from './pages/Admin';
 import ProductDetail from './pages/ProductDetail';
+import Product3D from './pages/Product3D';
 
 const legacyScriptPromises = new Map();
 let legacyDomReadyDispatched = false;
@@ -86,6 +87,7 @@ export default function App() {
         <Route path="/boglanish" element={<Contact />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/product/:productId" element={<ProductDetail />} />
+        <Route path="/3d/:productId" element={<Product3D />} />
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="/Mahsulotlar/mahsulotlar.html" element={<Navigate to="/mahsulotlar" replace />} />
         <Route path="/Xizmatlar/xizmatlar.html" element={<Navigate to="/xizmatlar" replace />} />

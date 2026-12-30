@@ -77,6 +77,11 @@ const adminStaffRoleSelect = document.querySelector('#admin-staff-role');
 const adminStaffRoleLabel = document.querySelector('#admin-staff-role-label');
 const adminStaffCustomRoleLabel = document.querySelector('#admin-staff-custom-role-label');
 const adminStaffCustomRoleInput = adminStaffForm.elements.customRoleName;
+const adminRoleForm = document.querySelector('#admin-role-form');
+const adminRoleList = document.querySelector('#admin-role-list');
+const adminRoleStatus = document.querySelector('#admin-role-status');
+const adminRoleSaveButton = document.querySelector('#admin-role-save');
+const adminRoleCancelButton = document.querySelector('#admin-role-cancel');
 const productRequestList = document.querySelector('#product-request-list');
 const productRequestListStatus = document.querySelector('#product-request-list-status');
 const productRequestFilters = document.querySelectorAll('[data-product-request-filter]');
@@ -94,7 +99,7 @@ let productRequests = [];
 let productRequestFilter = 'all';
 let productRequestsTimer;
 
-const adminRoleTemplates = {
+let adminRoleTemplates = {
     'Boshliq': Object.keys(adminSectionLabels),
     'Mahsulot boshqaruvchisi': ['products', 'product-requests'],
     'Zakaz boshqaruvchisi': ['orders', 'users'],
@@ -758,6 +763,7 @@ async function loadAdminProducts() {
 }
 
 let adminCategories = ['Umumiy', 'Santexnika'];
+let adminCategoryImages = {};
 let adminUnits = ['dona', 'kg', 'metr'];
 
 function ensureProductCategoryOption(category) {
@@ -814,9 +820,62 @@ function renderAdminCategories() {
     }
     adminCategories.forEach(function (category) {
         const chip = document.createElement('span');
-        chip.className = 'product-category-chip';
+        chip.className = 'product-category-chip product-category-image-chip';
+        const imageUrl = adminCategoryImages[category];
+        if (imageUrl) {
+            const image = document.createElement('img');
+            image.src = imageUrl;
+            image.alt = '';
+            image.loading = 'lazy';
+            chip.appendChild(image);
+        } else {
+            const placeholder = document.createElement('span');
+            placeholder.className = 'product-category-image-placeholder';
+            placeholder.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i>';
+            chip.appendChild(placeholder);
+        }
         const name = document.createElement('strong');
         name.textContent = category;
+        const uploadLabel = document.createElement('label');
+        uploadLabel.className = 'product-category-image-upload';
+        uploadLabel.title = imageUrl ? 'Kategoriya rasmini almashtirish' : 'Kategoriya rasmi yuklash';
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif';
+        fileInput.setAttribute('aria-label', `${category} uchun rasm yuklash`);
+        const uploadText = document.createElement('span');
+        uploadText.innerHTML = imageUrl
+            ? '<i class="fa-solid fa-rotate" aria-hidden="true"></i> Almashtirish'
+            : '<i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i> Rasm';
+        uploadLabel.append(fileInput, uploadText);
+        fileInput.addEventListener('change', async function () {
+            const file = fileInput.files[0];
+            if (!file) return;
+            const status = document.querySelector('#product-category-status');
+            status.textContent = `${category} rasmi yuklanmoqda...`;
+            try {
+                const uploadedImageUrl = await uploadAdminImage(file, 'products');
+                const endpoint = getAdminLocalBackendUrl(
+                    `/api/categories/${encodeURIComponent(category)}/image`
+                );
+                const response = await fetch(endpoint, {
+                    method: 'PUT',
+                    headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ imageUrl: uploadedImageUrl })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success || !result.categoryImages) {
+                    throw new Error(result.message || 'Kategoriya rasmi saqlanmadi.');
+                }
+                adminCategoryImages = result.categoryImages;
+                renderAdminCategories();
+                status.textContent = `${category} rasmi saqlandi.`;
+            } catch (error) {
+                console.error('Kategoriya rasmi yuklanmadi:', error);
+                status.textContent = error.message || 'Kategoriya rasmi yuklanmadi.';
+                fileInput.value = '';
+            }
+        });
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = '×';
@@ -824,7 +883,7 @@ function renderAdminCategories() {
         remove.addEventListener('click', function () {
             deleteAdminCategory(category);
         });
-        chip.append(name, remove);
+        chip.append(name, uploadLabel, remove);
         list.appendChild(chip);
     });
 }
@@ -839,6 +898,7 @@ async function loadAdminCategories() {
             throw new Error(result.message || 'Kategoriyalar yuklanmadi.');
         }
         adminCategories = result.categories;
+        adminCategoryImages = result.categoryImages || {};
         updateProductCategorySelect();
         renderAdminCategories();
     } catch (error) {
@@ -864,6 +924,7 @@ async function deleteAdminCategory(category) {
             throw new Error(result.message || 'Kategoriya o‘chirilmadi.');
         }
         adminCategories = result.categories;
+        adminCategoryImages = result.categoryImages || {};
         updateProductCategorySelect();
         renderAdminCategories();
         document.querySelector('#product-category-status').textContent =
@@ -2993,19 +3054,23 @@ async function loadProSettings() {
 }
 
 async function manageAdminStaff(data) {
+    const { hostname, protocol, port } = window.location;
+    const isLocal = protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(hostname) &&
+        ['3000', '5500', '5501', '5502'].includes(port);
     const user = auth.currentUser;
-    if (!user) throw new Error('Admin hisobiga qayta kiring.');
+    if (!isLocal && !user) throw new Error('Admin hisobiga qayta kiring.');
 
-    const { hostname, protocol } = window.location;
-    const endpoint = protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname)
+    const endpoint = isLocal
         ? `http://${hostname}:3000/api/manage-admin-staff`
         : '/api/manage-admin-staff';
+    const headers = { 'Content-Type': 'application/json' };
+    if (!isLocal && user) {
+        headers.Authorization = `Bearer ${await user.getIdToken()}`;
+    }
     const response = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-            Authorization: `Bearer ${await user.getIdToken()}`,
-            'Content-Type': 'application/json'
-        },
+        headers,
         body: JSON.stringify(data)
     });
 
@@ -3020,6 +3085,191 @@ async function manageAdminStaff(data) {
     }
     return result;
 }
+
+function setAdminRoleStatus(message, isError) {
+    adminRoleStatus.textContent = message;
+    adminRoleStatus.classList.toggle('is-error', Boolean(isError));
+}
+
+function setAdminRolePermissions(sections) {
+    const selected = new Set(sections);
+    adminRoleForm.querySelectorAll('input[name="roleSections"]').forEach(function (checkbox) {
+        checkbox.checked = selected.has(checkbox.value);
+    });
+}
+
+function resetAdminRoleForm() {
+    adminRoleForm.reset();
+    adminRoleForm.elements.editingRole.value = '';
+    adminRoleSaveButton.textContent = 'Rol qo‘shish';
+    adminRoleCancelButton.hidden = true;
+    setAdminRolePermissions([]);
+}
+
+function refreshAdminRoleSelect() {
+    const currentValue = adminStaffRoleSelect.value;
+    adminStaffRoleSelect.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Rolni tanlang';
+    adminStaffRoleSelect.appendChild(placeholder);
+    Object.keys(adminRoleTemplates).forEach(function (roleName) {
+        const option = document.createElement('option');
+        option.value = roleName;
+        option.textContent = roleName;
+        adminStaffRoleSelect.appendChild(option);
+    });
+    if (Object.hasOwn(adminRoleTemplates, currentValue)) {
+        adminStaffRoleSelect.value = currentValue;
+    }
+}
+
+function renderAdminRoles(roles) {
+    adminRoleTemplates = {};
+    roles.forEach(function (role) {
+        adminRoleTemplates[role.name] = role.sections;
+    });
+    refreshAdminRoleSelect();
+    adminRoleList.replaceChildren();
+
+    if (roles.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 3;
+        cell.className = 'table-empty';
+        cell.textContent = 'Rollar hali yo‘q.';
+        row.appendChild(cell);
+        adminRoleList.appendChild(row);
+        return;
+    }
+
+    roles.forEach(function (role) {
+        const row = document.createElement('tr');
+        const nameCell = document.createElement('td');
+        nameCell.textContent = role.name;
+        const permissionsCell = document.createElement('td');
+        permissionsCell.textContent = role.sections
+            .map(section => adminSectionLabels[section])
+            .filter(Boolean)
+            .join(', ');
+        const actionsCell = document.createElement('td');
+
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'admin-staff-edit';
+        editButton.innerHTML = '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>';
+        editButton.title = 'Tahrirlash';
+        editButton.setAttribute('aria-label', 'Tahrirlash');
+        editButton.addEventListener('click', function () {
+            adminRoleForm.elements.editingRole.value = role.name;
+            adminRoleForm.elements.roleName.value = role.name;
+            setAdminRolePermissions(role.sections);
+            adminRoleSaveButton.textContent = 'Saqlash';
+            adminRoleCancelButton.hidden = false;
+            setAdminRoleStatus('', false);
+            adminRoleForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'admin-staff-remove';
+        removeButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+        removeButton.title = 'O‘chirish';
+        removeButton.setAttribute('aria-label', 'O‘chirish');
+        removeButton.addEventListener('click', async function () {
+            if (!window.confirm(`"${role.name}" rolini o‘chirasizmi?`)) return;
+            removeButton.disabled = true;
+            setAdminRoleStatus('Rol o‘chirilmoqda...', false);
+            try {
+                const endpoint = getAdminLocalBackendUrl(
+                    `/api/admin/roles/${encodeURIComponent(role.name)}`
+                );
+                const response = await fetch(endpoint, {
+                    method: 'DELETE',
+                    headers: await getAdminApiHeaders()
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'Rol o‘chirilmadi.');
+                renderAdminRoles(result.roles);
+                resetAdminRoleForm();
+                setAdminRoleStatus('Rol o‘chirildi.', false);
+            } catch (error) {
+                console.error('Rol o‘chirilmadi:', error);
+                setAdminRoleStatus(error.message || 'Rol o‘chirilmadi.', true);
+                removeButton.disabled = false;
+            }
+        });
+
+        actionsCell.append(editButton, removeButton);
+        row.append(nameCell, permissionsCell, actionsCell);
+        adminRoleList.appendChild(row);
+    });
+}
+
+async function loadAdminRoles() {
+    if (!isAdminBoss) return;
+    try {
+        const endpoint = getAdminLocalBackendUrl('/api/admin/roles');
+        const response = await fetch(endpoint);
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Rollar yuklanmadi.');
+        renderAdminRoles(result.roles);
+    } catch (error) {
+        console.error('Rollar yuklanmadi:', error);
+        setAdminRoleStatus(error.message || 'Rollar yuklanmadi.', true);
+    }
+}
+
+adminRoleForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!isAdminBoss) {
+        setAdminRoleStatus('Rollarni faqat boshliq boshqarishi mumkin.', true);
+        return;
+    }
+    const formData = new FormData(adminRoleForm);
+    const name = String(formData.get('roleName') || '').trim();
+    const sections = Array.from(adminRoleForm.querySelectorAll('input[name="roleSections"]:checked'))
+        .map(checkbox => checkbox.value);
+    if (!name) {
+        setAdminRoleStatus('Rol nomini kiriting.', true);
+        return;
+    }
+    if (sections.length === 0) {
+        setAdminRoleStatus('Kamida bitta ruxsat tanlang.', true);
+        return;
+    }
+
+    const editingRole = String(formData.get('editingRole') || '').trim();
+    const endpoint = getAdminLocalBackendUrl(editingRole
+        ? `/api/admin/roles/${encodeURIComponent(editingRole)}`
+        : '/api/admin/roles');
+    adminRoleSaveButton.disabled = true;
+    adminRoleCancelButton.disabled = true;
+    setAdminRoleStatus(editingRole ? 'Rol saqlanmoqda...' : 'Rol qo‘shilmoqda...', false);
+    try {
+        const response = await fetch(endpoint, {
+            method: editingRole ? 'PUT' : 'POST',
+            headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ name, sections })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Rol saqlanmadi.');
+        renderAdminRoles(result.roles);
+        resetAdminRoleForm();
+        setAdminRoleStatus(editingRole ? 'Rol saqlandi.' : 'Rol qo‘shildi.', false);
+    } catch (error) {
+        console.error('Rol saqlanmadi:', error);
+        setAdminRoleStatus(error.message || 'Rol saqlanmadi.', true);
+    } finally {
+        adminRoleSaveButton.disabled = false;
+        adminRoleCancelButton.disabled = false;
+    }
+});
+
+adminRoleCancelButton.addEventListener('click', function () {
+    resetAdminRoleForm();
+    setAdminRoleStatus('', false);
+});
 
 function setAdminStaffStatus(message, isError) {
     adminStaffStatus.textContent = message;
@@ -3105,7 +3355,9 @@ function renderAdminStaff(staff) {
             const editButton = document.createElement('button');
             editButton.type = 'button';
             editButton.className = 'admin-staff-edit';
-            editButton.textContent = 'Tahrirlash';
+            editButton.innerHTML = '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>';
+            editButton.title = 'Tahrirlash';
+            editButton.setAttribute('aria-label', 'Tahrirlash');
             editButton.addEventListener('click', function () {
                 adminStaffForm.dataset.editingUid = member.uid;
                 adminStaffForm.elements.email.value = member.email;
@@ -3125,7 +3377,9 @@ function renderAdminStaff(staff) {
             const removeButton = document.createElement('button');
             removeButton.type = 'button';
             removeButton.className = 'admin-staff-remove';
-            removeButton.textContent = 'O‘chirish';
+            removeButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+            removeButton.title = 'O‘chirish';
+            removeButton.setAttribute('aria-label', 'O‘chirish');
             removeButton.addEventListener('click', async function () {
                 if (!window.confirm(`${member.email} admin ruxsatini olib tashlaysizmi?`)) return;
                 removeButton.disabled = true;
@@ -3220,7 +3474,10 @@ function activateAdminSession(user, permissions, isBoss, includeCloud) {
         button.hidden = !canOpenAdminSection(button.dataset.adminSection);
     });
     adminStaffPanel.hidden = !isAdminBoss;
-    if (isAdminBoss) loadAdminStaff();
+    if (isAdminBoss) {
+        loadAdminStaff();
+        loadAdminRoles();
+    }
 
     adminUserName.textContent = user.displayName || user.email?.split('@')[0] || 'Lokal admin';
     adminUserEmail.textContent = user.email || 'Lokal backend';

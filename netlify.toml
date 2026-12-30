@@ -10,3 +10,8 @@
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
+
+[[redirects]]
+  from = "/3d/*"
+  to = "/index.html"
+  status = 200

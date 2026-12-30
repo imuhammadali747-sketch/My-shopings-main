@@ -1138,11 +1138,12 @@ async function shareProduct(card) {
 }
 
 function openProduct3D(card) {
-    if (card.dataset.productId === 'sement-m400') {
-        document.querySelector('.visual-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const productId = card.dataset.productId;
+    if (!productId) {
+        showProductActionMessage(card, 'Mahsulot identifikatori topilmadi.', true);
         return;
     }
-    showProductActionMessage(card, 'Bu mahsulot uchun 3D model hali qo‘shilmagan.');
+    window.location.assign(`/3d/${encodeURIComponent(productId)}`);
 }
 
 function createProductActions(card) {
@@ -1159,7 +1160,11 @@ function createProductActions(card) {
     product3DLabel.textContent = '3D';
     product3DButton.append(product3DIcon, product3DLabel);
     product3DButton.setAttribute('aria-label', 'Mahsulotning 3D ko‘rinishi');
-    product3DButton.addEventListener('click', function () { openProduct3D(card); });
+    product3DButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        openProduct3D(card);
+    });
 
     const addButton = document.createElement('button');
     addButton.className = 'add-to-cart-button';

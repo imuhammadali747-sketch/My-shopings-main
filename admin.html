@@ -262,7 +262,7 @@
                         <div class="product-category-heading">
                             <div>
                                 <h3><i class="fa-solid fa-tags" aria-hidden="true"></i> Mahsulot kategoriyalari</h3>
-                                <p>Saytdagi filtrda ko‘rinadigan kategoriyalarni qo‘shing yoki o‘chiring.</p>
+                                <p>Kategoriyalarni boshqaring va sayt menyusida ko‘rinadigan stiker rasmini yuklang.</p>
                             </div>
                             <form id="product-category-form" class="product-category-form">
                                 <input type="text" name="category" maxlength="100" placeholder="Masalan: Santexnika" required>
@@ -702,7 +702,41 @@
                                 </table>
                             </div>
                         </section>
-                        <article class="admin-panel"><h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Rollar va ruxsatlar</h3><p>Xodim qo‘shishda rol nomini belgilang va ruxsat beriladigan bo‘limlarni tanlang. Boshliq barcha bo‘limlarni boshqaradi.</p></article>
+                        <article class="admin-panel admin-role-manager" id="admin-role-manager">
+                            <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Rollar va ruxsatlar</h3>
+                            <p>Rol nomi va unga tegishli admin bo‘limlarini boshqaring.</p>
+                            <form id="admin-role-form" class="admin-staff-form">
+                                <input type="hidden" name="editingRole">
+                                <label>
+                                    Rol nomi
+                                    <input type="text" name="roleName" maxlength="30" required placeholder="Masalan: Mahsulot menejeri">
+                                </label>
+                                <fieldset class="admin-staff-permissions">
+                                    <legend>Rol ruxsatlari</legend>
+                                    <label><input type="checkbox" name="roleSections" value="ratings"> Reyting statistikasi</label>
+                                    <label><input type="checkbox" name="roleSections" value="orders"> Zakazlar ro‘yxati</label>
+                                    <label><input type="checkbox" name="roleSections" value="products"> Mahsulotlar</label>
+                                    <label><input type="checkbox" name="roleSections" value="product-requests"> Mahsulot qo‘shish so‘rovlari</label>
+                                    <label><input type="checkbox" name="roleSections" value="warehouse"> Ombor</label>
+                                    <label><input type="checkbox" name="roleSections" value="users"> Foydalanuvchilar</label>
+                                    <label><input type="checkbox" name="roleSections" value="pro"> Pro sahifa sozlamasi</label>
+                                    <label><input type="checkbox" name="roleSections" value="promotions"> Reklama</label>
+                                    <label><input type="checkbox" name="roleSections" value="shorts"> Shorts videolar</label>
+                                    <label><input type="checkbox" name="roleSections" value="content-manager"> Kontent boshqaruvi</label>
+                                </fieldset>
+                                <div class="admin-staff-actions">
+                                    <button type="submit" id="admin-role-save">Rol qo‘shish</button>
+                                    <button type="button" id="admin-role-cancel" hidden>Bekor qilish</button>
+                                </div>
+                                <p class="notification-status" id="admin-role-status" role="status" aria-live="polite"></p>
+                            </form>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Rol</th><th>Ruxsatlar</th><th>Amal</th></tr></thead>
+                                    <tbody id="admin-role-list"></tbody>
+                                </table>
+                            </div>
+                        </article>
                         <article class="admin-panel"><h3><i class="fa-solid fa-sliders" aria-hidden="true"></i> Sozlamalar</h3><p>Hali sozlanmagan</p></article>
                         <article class="admin-panel"><h3><i class="fa-solid fa-palette" aria-hidden="true"></i> Sayt dizayni</h3><p>Hali sozlanmagan</p></article>
                         <article class="admin-panel"><h3><i class="fa-solid fa-address-book" aria-hidden="true"></i> Aloqa ma’lumotlari</h3><p>Hali sozlanmagan</p></article>

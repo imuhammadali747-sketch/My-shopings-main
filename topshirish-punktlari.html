@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topshirish punktlari | Yaxshi Niyat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="./Bog'lanish/bog'lanish.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <link rel="stylesheet" href="./topshirish-punktlari.css">
+    <link rel="shortcut icon" href="./kerakli dokument/logo.png" type="image/x-icon">
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
+    <script src="./topshirish-punktlari.js" defer></script>
+</head>
+<body>
+    <header class="pickup-page-header">
+        <a class="pickup-page-brand" href="./index.html">
+            <img src="./kerakli dokument/logo.png" alt="">
+            <span>Yaxshi Niyat<small>Stroy House</small></span>
+        </a>
+        <a class="pickup-page-home" href="./index.html">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            Bosh sahifa
+        </a>
+    </header>
+
+    <main>
+        <section class="container pickup-points" id="branches" aria-labelledby="pickup-points-title">
+            <div class="pickup-points-heading">
+                <h2 id="pickup-points-title">Topshirish punktlari</h2>
+                <p>Shaharni tanlang va xaritadagi topshirish punktlarini ko‘ring.</p>
+            </div>
+            <div class="pickup-points-layout">
+                <div class="pickup-points-sidebar">
+                    <label class="pickup-city-field" for="pickup-city">
+                        <span>Shahar</span>
+                        <select id="pickup-city">
+                            <option value="namangan">Namangan</option>
+                        </select>
+                    </label>
+                    <ul class="pickup-points-list" aria-label="Namangan shahridagi topshirish punktlari">
+                        <li class="pickup-point-item" data-name="1-filial · Yangi Hayot" data-address="Namangan shahri, Yangi Hayot" data-lat="41.022513" data-lng="71.565464">
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                            <span><strong>1-filial · Yangi Hayot</strong><small>Namangan shahri</small></span>
+                        </li>
+                        <li class="pickup-point-item" data-name="2-filial · Samarqand sabxoz" data-address="Namangan shahri, Samarqand sabxoz" data-lat="41.072296" data-lng="71.628699">
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                            <span><strong>2-filial · Samarqand sabxoz</strong><small>Namangan shahri</small></span>
+                        </li>
+                        <li class="pickup-point-item" data-name="3-filial · Gaiston" data-address="Namangan shahri, Gaiston" data-lat="41.100045" data-lng="71.641985">
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                            <span><strong>3-filial · Gaiston</strong><small>Namangan shahri</small></span>
+                        </li>
+                        <li class="pickup-point-item" data-name="4-filial · Yuksalish" data-address="Namangan shahri, Yuksalish" data-lat="41.031863" data-lng="71.548683">
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                            <span><strong>4-filial · Yuksalish</strong><small>Namangan shahri</small></span>
+                        </li>
+                        <li class="pickup-point-item" data-name="5-filial · Axsikent" data-address="Namangan shahri, Axsikent" data-lat="41.046707" data-lng="71.611382">
+                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                            <span><strong>5-filial · Axsikent</strong><small>Namangan shahri</small></span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="pickup-points-map">
+                    <div id="pickup-point-map" role="application" aria-label="Namangan topshirish punktlari xaritasi"></div>
+                    <p id="pickup-map-status" role="status" aria-live="polite" hidden></p>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

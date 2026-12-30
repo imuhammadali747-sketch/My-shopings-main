@@ -17,6 +17,24 @@ let unsubscribeProductReviews;
 let reviewSetupPromise;
 const productCacheKey = 'yaxshi-niyat-product-cache';
 const productCacheMaxAge = 5 * 60 * 1000;
+let modelViewerPromise;
+
+function loadModelViewer() {
+    if (!modelViewerPromise) {
+        modelViewerPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.type = 'module';
+            script.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js';
+            script.onload = resolve;
+            script.onerror = function () {
+                modelViewerPromise = undefined;
+                reject(new Error('3D model ko‘ruvchisi yuklanmadi.'));
+            };
+            document.body.appendChild(script);
+        });
+    }
+    return modelViewerPromise;
+}
 
 function readCachedProduct(productId) {
     try {
@@ -99,23 +117,123 @@ function getProductImages(product) {
 function renderGallery(product) {
     const mainImage = document.querySelector('#product-main-image');
     const mainVideo = document.querySelector('#product-main-video');
-    const mainModel = document.querySelector('#product-main-model');
+    const mainModel = document.querySelector('#product-main-3d');
+    const modelStatus = document.querySelector('#product-3d-status');
     const thumbnails = document.querySelector('#product-thumbnails');
     const mediaControls = document.querySelector('#product-media-controls');
+    const viewControls = document.querySelector('#product-image-view-toggle');
     const images = getProductImages(product);
+    let activeView = 'image';
+    const rawModelUrl = typeof product.modelUrl === 'string' ? product.modelUrl.trim() : '';
+    const modelUrl = rawModelUrl ? new URL(rawModelUrl, window.location.origin).href : '';
     if (images.length === 0) throw new Error('Mahsulot rasmi topilmadi.');
 
     mainVideo.pause();
     mainVideo.removeAttribute('src');
     mainVideo.load();
     mainModel.removeAttribute('src');
+    mainModel.hidden = true;
+    modelStatus.hidden = true;
     mainImage.src = images[0];
     mainImage.alt = product.name || 'Mahsulot rasmi';
     mainImage.hidden = false;
     mainVideo.hidden = true;
-    mainModel.hidden = true;
     thumbnails.replaceChildren();
     mediaControls.replaceChildren();
+
+    const mediaOptions = [
+        { type: 'image', label: 'Rasmlar', url: null },
+        ...(typeof product.videoUrl === 'string' && product.videoUrl.trim()
+            ? [{ type: 'video', label: '3D video', url: product.videoUrl.trim() }]
+            : [])
+    ];
+
+    function selectDisplayView(view) {
+        productDetailStatus.textContent = '';
+        activeView = view;
+        mainVideo.pause();
+        mainVideo.removeAttribute('src');
+        mainVideo.load();
+        mainImage.hidden = view !== 'image';
+        mainVideo.hidden = true;
+        mainModel.hidden = true;
+        modelStatus.hidden = true;
+        viewControls.querySelectorAll('button').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.productView === view));
+        });
+        mediaControls.querySelectorAll('button').forEach(button => {
+            button.setAttribute('aria-pressed', 'false');
+        });
+        if (view === '3d') {
+            mainImage.hidden = true;
+            if (!modelUrl) {
+                modelStatus.textContent = '3D ko‘rinish topilmadi.';
+                modelStatus.hidden = false;
+                return;
+            }
+            modelStatus.textContent = '3D model yuklanmoqda...';
+            modelStatus.hidden = false;
+            loadModelViewer()
+                .then(function () {
+                    if (activeView !== '3d') return;
+                    mainModel.src = modelUrl;
+                    mainModel.hidden = false;
+                    modelStatus.hidden = true;
+                })
+                .catch(function (error) {
+                    console.error('Mahsulot 3D ko‘ruvchisi yuklanmadi:', error);
+                    if (activeView !== '3d') return;
+                    modelStatus.textContent = '3D model ko‘ruvchisini yuklab bo‘lmadi.';
+                    modelStatus.hidden = false;
+                });
+        }
+    }
+
+    mainModel.addEventListener('load', function () {
+        if (activeView === '3d') modelStatus.hidden = true;
+    });
+    mainModel.addEventListener('error', function () {
+        if (activeView !== '3d') return;
+        mainModel.hidden = true;
+        modelStatus.textContent = '3D model yuklanmadi.';
+        modelStatus.hidden = false;
+    });
+
+    function selectMedia(option) {
+        if (option.type === 'image') {
+            selectDisplayView('image');
+            return;
+        }
+        productDetailStatus.textContent = '';
+        activeView = 'video';
+        mainImage.hidden = true;
+        mainModel.hidden = true;
+        modelStatus.hidden = true;
+        mainVideo.hidden = false;
+        mainVideo.pause();
+        mainVideo.src = option.url;
+        mainVideo.play().catch(function (error) {
+            if (error.name !== 'NotAllowedError') {
+                console.error('Mahsulot 3D videosi ishga tushmadi:', error);
+            }
+        });
+        viewControls.querySelectorAll('button').forEach(button => {
+            button.setAttribute('aria-pressed', 'false');
+        });
+        mediaControls.querySelectorAll('button').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.mediaType === option.type));
+        });
+    }
+
+    viewControls.querySelectorAll('button').forEach(button => {
+        button.addEventListener('click', function () {
+            if (button.dataset.productView === 'image') {
+                selectMedia(mediaOptions[0]);
+            } else {
+                selectDisplayView('3d');
+            }
+        });
+    });
 
     images.forEach(function (src, index) {
         const thumbnail = document.createElement('button');
@@ -139,71 +257,22 @@ function renderGallery(product) {
     });
     thumbnails.hidden = images.length < 2;
 
-    const mediaOptions = [
-        { type: 'image', label: 'Rasmlar', url: null },
-        ...(typeof product.videoUrl === 'string' && product.videoUrl.trim()
-            ? [{ type: 'video', label: '3D video', url: product.videoUrl.trim() }]
-            : []),
-        ...(typeof product.modelUrl === 'string' && product.modelUrl.trim()
-            ? [{ type: 'model', label: '3D model', url: product.modelUrl.trim() }]
-            : [])
-    ];
-    if (mediaOptions.length === 1) {
-        mediaControls.hidden = true;
-        return;
-    }
-    mediaControls.hidden = false;
-
-    async function selectMedia(option) {
-        if (option.type === 'model' && !customElements.get('model-viewer')) {
-            try {
-                await import('https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js');
-            } catch (error) {
-                console.error('3D model ko‘ruvchi yuklanmadi:', error);
-                productDetailStatus.textContent = '3D model ko‘ruvchisini yuklab bo‘lmadi. Keyinroq qayta urinib ko‘ring.';
-                return;
-            }
-        }
-        productDetailStatus.textContent = '';
-        mainImage.hidden = option.type !== 'image';
-        mainVideo.hidden = option.type !== 'video';
-        mainModel.hidden = option.type !== 'model';
-        mainVideo.pause();
-        if (option.type === 'video') {
-            mainVideo.src = option.url;
-            mainVideo.play().catch(function (error) {
-                if (error.name !== 'NotAllowedError') {
-                    console.error('Mahsulot 3D videosi ishga tushmadi:', error);
-                }
+    mediaControls.hidden = mediaOptions.length === 1;
+    if (!mediaControls.hidden) {
+        mediaOptions.forEach(function (option) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'product-detail-media-button';
+            button.textContent = option.label;
+            button.dataset.mediaType = option.type;
+            button.setAttribute('aria-pressed', 'false');
+            button.addEventListener('click', function () {
+                selectMedia(option);
             });
-        } else {
-            mainVideo.removeAttribute('src');
-            mainVideo.load();
-        }
-        if (option.type === 'model') {
-            mainModel.src = option.url;
-        } else {
-            mainModel.removeAttribute('src');
-        }
-        mediaControls.querySelectorAll('button').forEach(button => {
-            button.setAttribute('aria-pressed', String(button.dataset.mediaType === option.type));
+            mediaControls.appendChild(button);
         });
     }
-
-    mediaOptions.forEach(function (option) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'product-detail-media-button';
-        button.textContent = option.label;
-        button.dataset.mediaType = option.type;
-        button.setAttribute('aria-pressed', 'false');
-        button.addEventListener('click', function () {
-            selectMedia(option);
-        });
-        mediaControls.appendChild(button);
-    });
-    selectMedia(mediaOptions.find(option => option.type === 'video') ||
-        mediaOptions.find(option => option.type === 'model'));
+    selectMedia(mediaOptions.find(option => option.type === 'video') || mediaOptions[0]);
 }
 
 function renderSpecifications(product) {
@@ -465,8 +534,12 @@ document.querySelector('#product-share').addEventListener('click', async functio
 });
 
 document.querySelector('#product-image-expand').addEventListener('click', async function () {
-    const activeMedia = Array.from(document.querySelectorAll('#product-main-image, #product-main-video, #product-main-model'))
+    const activeMedia = Array.from(document.querySelectorAll('#product-main-image, #product-main-video, #product-main-3d'))
         .find(media => !media.hidden);
+    if (!activeMedia) {
+        productDetailStatus.textContent = 'Mahsulot media topilmadi.';
+        return;
+    }
     try {
         if (document.fullscreenElement) await document.exitFullscreen();
         else await activeMedia.requestFullscreen();

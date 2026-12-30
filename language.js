@@ -11,6 +11,11 @@
         ru: '<svg viewBox="0 0 60 30" role="img" aria-label="Rossiya bayrog‘i"><rect width="60" height="10" fill="#fff"/><rect y="10" width="60" height="10" fill="#0039a6"/><rect y="20" width="60" height="10" fill="#d52b1e"/></svg>',
         en: '<svg viewBox="0 0 60 30" role="img" aria-label="GB bayrog‘i"><rect width="60" height="30" fill="#012169"/><path d="M0 0 60 30M60 0 0 30" stroke="#fff" stroke-width="6"/><path d="M0 0 60 30M60 0 0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>'
     };
+    const languageNames = {
+        uz: 'O‘zbekcha',
+        ru: 'Русский',
+        en: 'English'
+    };
 
     function ensureLanguageSwitcher() {
         if (select) return;
@@ -18,15 +23,22 @@
         const label = document.createElement('label');
         label.className = 'language-switcher';
         label.setAttribute('for', 'language-select');
+
+        const headerActions = document.querySelector('.header-actions');
+        const marketUtilityActions = document.querySelector('.market-utility-actions');
+        const adminTopbar = document.querySelector('.admin-topbar');
+        const languageOptions = marketUtilityActions
+            ? '<option value="uz">🇺🇿 UZ</option><option value="ru">🇷🇺 RU</option>' +
+              '<option value="en">🇬🇧 EN</option>'
+            : '<option value="uz">UZ</option><option value="ru">RU</option>' +
+              '<option value="en">EN</option>';
         label.innerHTML =
             '<span id="language-flag" aria-hidden="true">🇺🇿</span>' +
             '<select id="language-select" aria-label="Tilni tanlang">' +
-            '<option value="uz">UZ</option><option value="ru">RU</option>' +
-            '<option value="en">EN</option></select>';
-
-        const headerActions = document.querySelector('.header-actions');
-        const adminTopbar = document.querySelector('.admin-topbar');
-        if (headerActions) {
+            languageOptions + '</select>';
+        if (marketUtilityActions) {
+            marketUtilityActions.appendChild(label);
+        } else if (headerActions) {
             const themeToggle = headerActions.querySelector('.theme-toggle');
             headerActions.insertBefore(label, themeToggle || headerActions.firstChild);
         } else if (adminTopbar) {
@@ -54,11 +66,91 @@
             '.language-switcher select{width:43px;border:0;outline:0;color:inherit;' +
             'background:transparent;font:inherit;font-size:13px;font-weight:700;cursor:pointer}' +
             '.language-switcher option{color:#10275e;background:#fff}' +
+            '.language-switcher.is-custom{position:relative;gap:0;padding:0;border:0;background:transparent}' +
+            '.language-selector-button{height:40px;display:inline-flex;align-items:center;gap:7px;padding:0 8px;' +
+            'border:0;border-radius:8px;color:#1f2633;background:transparent;font:inherit;font-size:13px;font-weight:600;cursor:pointer}' +
+            '.language-selector-button:hover{background:#eef1f5}' +
+            '.language-selector-button::after{content:"";width:7px;height:7px;margin-left:2px;' +
+            'border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}' +
+            '.language-selector-button .language-button-flag svg{display:block;width:23px;height:15px;border-radius:2px;' +
+            'box-shadow:0 0 0 1px rgba(15,23,42,.12)}' +
+            '.language-selector-menu{position:absolute;top:calc(100% + 6px);right:0;width:175px;display:none;' +
+            'padding:5px;border:1px solid #e2e5ea;border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.16);z-index:10060}' +
+            '.language-switcher.is-open .language-selector-menu{display:block}' +
+            '.language-selector-option{width:100%;height:44px;display:flex;align-items:center;gap:10px;padding:0 9px;' +
+            'border:0;border-radius:6px;color:#20242d;background:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer}' +
+            '.language-selector-option:hover,.language-selector-option.is-active{background:#f1f3f6}' +
+            '.language-option-flag svg{display:block;width:23px;height:15px;border-radius:2px}' +
             '.admin-topbar .language-switcher{margin-left:auto;color:#10275e;' +
             'border-color:#dbe3ef;background:#f7f9fc}' +
             '@media(max-width:480px){.language-switcher{height:36px;padding:0 5px}' +
             '.language-switcher select{width:38px}}';
         document.head.appendChild(style);
+    }
+
+    function setupCustomLanguageSwitcher() {
+        if (!select) return;
+        const switcher = select.closest('.language-switcher');
+        if (!switcher || switcher.classList.contains('is-custom')) return;
+
+        switcher.classList.add('is-custom');
+        const existingFlag = switcher.querySelector('#language-flag');
+        if (existingFlag) existingFlag.hidden = true;
+        select.hidden = true;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'language-selector-button';
+        button.setAttribute('aria-haspopup', 'listbox');
+        button.setAttribute('aria-expanded', 'false');
+
+        const menu = document.createElement('div');
+        menu.className = 'language-selector-menu';
+        menu.setAttribute('role', 'listbox');
+
+        supportedLanguages.forEach(function (language) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'language-selector-option';
+            option.dataset.language = language;
+            option.setAttribute('role', 'option');
+            option.innerHTML =
+                '<span class="language-option-flag">' + languageFlags[language] + '</span>' +
+                '<span>' + languageNames[language] + '</span>';
+            menu.appendChild(option);
+        });
+
+        switcher.appendChild(button);
+        switcher.appendChild(menu);
+
+        button.addEventListener('click', function (event) {
+            event.stopPropagation();
+            const isOpen = switcher.classList.toggle('is-open');
+            button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        menu.addEventListener('click', function (event) {
+            const option = event.target.closest('[data-language]');
+            if (!option) return;
+            select.value = option.dataset.language;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            switcher.classList.remove('is-open');
+            button.setAttribute('aria-expanded', 'false');
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!switcher.contains(event.target)) {
+                switcher.classList.remove('is-open');
+                button.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                switcher.classList.remove('is-open');
+                button.setAttribute('aria-expanded', 'false');
+            }
+        });
     }
 
     const translations = {
@@ -949,6 +1041,21 @@
             const flagContent = languageFlags[language] || languageFlags.uz;
             flag.innerHTML = flagContent;
         }
+        if (select) {
+            const switcher = select.closest('.language-switcher');
+            const button = switcher && switcher.querySelector('.language-selector-button');
+            if (button) {
+                button.innerHTML =
+                    '<span class="language-button-flag">' + (languageFlags[currentLanguage] || languageFlags.uz) + '</span>' +
+                    '<span>' + (languageNames[currentLanguage] || languageNames.uz) + '</span>';
+            }
+            if (switcher) {
+                switcher.querySelectorAll('.language-selector-option').forEach(function (option) {
+                    option.classList.toggle('is-active', option.dataset.language === currentLanguage);
+                    option.setAttribute('aria-selected', option.dataset.language === currentLanguage ? 'true' : 'false');
+                });
+            }
+        }
 
         if (notify !== false) {
             window.dispatchEvent(new CustomEvent('site:language-change', {
@@ -992,6 +1099,7 @@
 
     ensureLanguageSwitcherStyles();
     ensureLanguageSwitcher();
+    setupCustomLanguageSwitcher();
 
     if (select) {
         const savedLanguage = localStorage.getItem(storageKey);

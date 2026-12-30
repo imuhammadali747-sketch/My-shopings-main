@@ -29,6 +29,182 @@ body {
     gap: 30px;
 }
 
+.pickup-points.container {
+    display: block;
+    width: min(1200px, calc(100% - 32px));
+    margin: 60px auto;
+    scroll-margin-top: 20px;
+}
+
+.pickup-points-heading {
+    margin-bottom: 18px;
+}
+
+.pickup-points-heading h2 {
+    margin-bottom: 8px;
+    color: #1f2937;
+    font-size: clamp(24px, 3vw, 34px);
+}
+
+.pickup-points-heading p {
+    color: #64748b;
+}
+
+.pickup-points-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.pickup-points-sidebar {
+    display: grid;
+    min-width: 0;
+    gap: 14px;
+    align-content: start;
+}
+
+.pickup-city-field {
+    display: grid;
+    gap: 8px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pickup-city-field select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    color: #1f2937;
+    background: #f1f3f5;
+    font: inherit;
+}
+
+.pickup-points-list {
+    display: grid;
+    max-height: 520px;
+    gap: 0;
+    align-content: start;
+    overflow-y: auto;
+    padding: 0;
+    list-style: none;
+}
+
+.pickup-point-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+}
+
+.pickup-point-item > i {
+    margin-top: 2px;
+    color: #f97316;
+}
+
+.pickup-point-item span {
+    display: grid;
+    gap: 6px;
+}
+
+.pickup-point-item strong {
+    color: #1f2937;
+    font-size: 15px;
+}
+
+.pickup-point-item small {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.pickup-points-map {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+}
+
+#pickup-point-map {
+    display: block;
+    width: 100%;
+    height: 520px;
+    background: #f1f5f9;
+}
+
+.pickup-marker-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    color: #fff;
+    background: #8b5e34;
+    box-shadow: 0 3px 10px rgba(44, 28, 93, 0.35);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.pickup-point-marker {
+    border: 0;
+    background: transparent;
+}
+
+.pickup-point-pin {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border: 2px solid #d5aa37;
+    border-radius: 50%;
+    color: #f5ca58;
+    background: #08090c;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.pickup-point-pin::after {
+    position: absolute;
+    z-index: -1;
+    bottom: -7px;
+    left: 15px;
+    width: 14px;
+    height: 14px;
+    border-right: 2px solid #d5aa37;
+    border-bottom: 2px solid #d5aa37;
+    background: #08090c;
+    content: "";
+    transform: rotate(45deg);
+}
+
+.pickup-point-pin i {
+    font-size: 15px;
+}
+
+.pickup-point-pin strong {
+    font-size: 10px;
+    letter-spacing: 0.4px;
+}
+
+#pickup-map-status:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    color: #b91c1c;
+    background: rgba(255, 255, 255, 0.92);
+    text-align: center;
+}
+
 /* Chap qism */
 .left {
     width: 35%;
@@ -344,6 +520,34 @@ html.dark-mode .right {
     background: #172338;
 }
 
+html.dark-mode .pickup-points-heading h2,
+html.dark-mode .pickup-point-item strong {
+    color: #e2e8f0;
+}
+
+html.dark-mode .pickup-points-heading p,
+html.dark-mode .pickup-point-item small,
+html.dark-mode .pickup-city-field {
+    color: #b6c2d2;
+}
+
+html.dark-mode .pickup-points-map {
+    border-color: #334155;
+    color: #e2e8f0;
+    background: #172338;
+}
+
+html.dark-mode .pickup-city-field select {
+    border-color: #475569;
+    color: #e2e8f0;
+    background: #0f172a;
+}
+
+html.dark-mode .pickup-point-item {
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
 html.dark-mode form label {
     color: #d7e0ec;
 }
@@ -397,6 +601,14 @@ html.dark-mode textarea::placeholder {
     .container {
         flex-direction: column;
         gap: 20px;
+    }
+
+    .pickup-points-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #pickup-point-map {
+        height: 380px;
     }
 
     .left,

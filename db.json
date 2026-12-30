@@ -2223,5 +2223,47 @@
       "status": "pending",
       "createdAt": "2026-12-24T08:59:55.6984349Z"
     }
+  ],
+  "roles": [
+    {
+      "name": "Mahsulot boshqaruvchisi",
+      "sections": [
+        "products",
+        "product-requests"
+      ]
+    },
+    {
+      "name": "Zakaz boshqaruvchisi",
+      "sections": [
+        "orders",
+        "users"
+      ]
+    },
+    {
+      "name": "Omborchi",
+      "sections": [
+        "warehouse"
+      ]
+    },
+    {
+      "name": "Kontent menejeri",
+      "sections": [
+        "promotions",
+        "shorts",
+        "content-manager"
+      ]
+    },
+    {
+      "name": "Reyting moderatori",
+      "sections": [
+        "ratings"
+      ]
+    },
+    {
+      "name": "Pro menejeri",
+      "sections": [
+        "pro"
+      ]
+    }
   ]
 }

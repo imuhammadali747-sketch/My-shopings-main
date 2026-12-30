@@ -6,19 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mahsulot | Yaxshi Niyat Stroy House</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="/nav.css?v=20261226-3">
+    <link rel="stylesheet" href="/nav.css?v=20261230-19">
     <link rel="stylesheet" href="/Mahsulotlar/mahsulotlar.css">
     <link rel="stylesheet" href="/storefront.css">
     <link rel="stylesheet" href="/product-detail.css">
     <link rel="shortcut icon" href="/kerakli dokument/logo.png" type="image/x-icon">
-    <script src="/nav-account.js?v=20261226-16" defer></script>
+    <script src="/nav-account.js?v=20261230-1" defer></script>
     <script src="/dark-mode.js" defer></script>
     <script src="./language.js" defer></script>
+    <script src="/location-selector.js?v=20261230-2" defer></script>
 </head>
 
 <body class="product-detail-body">
     <header>
-        <nav>
+        <div class="market-utility">
+            <div class="market-utility-inner">
+                <button class="market-location" type="button"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Namangan <i class="fa-solid fa-chevron-down market-location-chevron" aria-hidden="true"></i></button>
+                <a class="market-utility-pickup" href="/topshirish-punktlari.html">Topshirish punktlari</a>
+                <div class="market-utility-actions">
+                    <a class="market-utility-seller" href="/Bog'lanish/bog'lanish.html">Sotuvchi bo‘lish</a>
+                    <a class="market-utility-open" href="/topshirish-punktlari.html">Topshirish punktini ochish</a>
+                    <span class="market-utility-divider">Savol-javob</span>
+                    <span class="market-utility-orders">Buyurtmalarim</span>
+                </div>
+            </div>
+        </div>
+        <nav class="market-nav market-nav-detail">
             <a class="brand-group product-detail-brand" href="/index.html">
                 <img src="/kerakli dokument/logo.png" alt="">
                 <h1>Yaxshi Niyat</h1>
@@ -52,7 +65,12 @@
                 <div class="product-detail-main-image">
                     <img id="product-main-image" src="" alt="">
                     <video id="product-main-video" controls muted loop playsinline preload="metadata" hidden></video>
-                    <model-viewer id="product-main-model" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" shadow-intensity="1" aria-label="Mahsulotning interaktiv 3D modeli" hidden></model-viewer>
+                    <model-viewer id="product-main-3d" camera-controls auto-rotate shadow-intensity="1" exposure="1.1" touch-action="pan-y" hidden></model-viewer>
+                    <p class="product-detail-3d-status" id="product-3d-status" role="status" aria-live="polite" hidden></p>
+                    <div class="product-image-view-toggle" id="product-image-view-toggle" role="group" aria-label="Mahsulot ko‘rinishini tanlang">
+                        <button type="button" data-product-view="image" aria-pressed="false">Rasm</button>
+                        <button type="button" data-product-view="3d" aria-pressed="false">3D</button>
+                    </div>
                     <button class="product-image-expand" id="product-image-expand" type="button" aria-label="Rasmni kattalashtirish">
                         <i class="fa-solid fa-expand" aria-hidden="true"></i>
                     </button>
@@ -147,7 +165,7 @@
     </main>
 
     <script type="module" src="/product-detail.js"></script>
-    <script type="module" src="/storefront.js?v=20261226-1"></script>
+    <script type="module" src="/storefront.js?v=20261230-3"></script>
 </body>
 
 </html>
