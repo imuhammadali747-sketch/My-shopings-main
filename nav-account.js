@@ -282,7 +282,7 @@ async function saveAdminUserRecord(user, profile, client) {
     await client.setDoc(userRef, document, { merge: true });
 }
 
-async function syncAccountProfile(user, client) {
+async function syncAccountProfile(user, client, onProfileUpdated) {
     const profileRef = client.doc(client.db, 'userProfiles', user.uid);
     const localProfile = getStoredProfile(user);
     try {
@@ -303,12 +303,15 @@ async function syncAccountProfile(user, client) {
                 showAccountToast('Profil bulutdan olindi, ammo qurilmaga keshlab bo‘lmadi.');
                 return;
             }
-            updateAccountUI(user);
+            onProfileUpdated(user);
             window.dispatchEvent(new CustomEvent('site-profile-updated', {
                 detail: { profileId: user.uid, profile: profile, previousProfile: localProfile }
             }));
-        } else if (localProfile) {
-            await client.setDoc(profileRef, getProfileDocument(localProfile, client.serverTimestamp));
+        } else {
+            if (localProfile) {
+                await client.setDoc(profileRef, getProfileDocument(localProfile, client.serverTimestamp));
+            }
+            onProfileUpdated(user);
         }
     } catch (error) {
         console.error('Profil Firebase bilan sinxronlanmadi:', error.code || error.message);
@@ -1353,6 +1356,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let cartBadgeUser = null;
     let cartBadgeAuthReady = false;
     let cartBadgeRequest = 0;
+    let accountClient = null;
     const guestCartStorageKey = 'yaxshi-niyat-cart';
 
     function openAccountSection(section) {
@@ -1437,400 +1441,440 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.key === guestCartStorageKey || event.key === accountCartKey) updateCartBadge();
     });
 
-    document.querySelectorAll('.user-account').forEach(function (button, index) {
-        const menu = createAccountMenu();
-        const authDialog = createAuthDialog();
-        const profileDialog = createProfileDialog();
-        const settingsDialog = createSettingsDialog();
-        const headerActions = button.closest('.header-actions');
-        const adminButton = document.createElement('a');
-        adminButton.className = 'header-admin';
-        adminButton.href = '/admin.html';
-        const adminButtonIcon = document.createElement('i');
-        adminButtonIcon.className = 'fa-solid fa-user-shield';
-        adminButtonIcon.setAttribute('aria-hidden', 'true');
-        adminButton.appendChild(adminButtonIcon);
-        const adminButtonLabel = document.createElement('span');
-        adminButtonLabel.textContent = 'Admin panel';
-        adminButtonLabel.dataset.i18n = 'admin-panel';
-        adminButton.appendChild(adminButtonLabel);
-        adminButton.hidden = true;
-        const adminMenuItem = document.createElement('a');
-        adminMenuItem.className = 'account-menu-item admin-menu-item';
-        adminMenuItem.href = adminButton.href;
-        adminMenuItem.hidden = true;
-        adminMenuItem.appendChild(createAccountMenuIcon('settings', 'account-menu-item-icon'));
-        const adminMenuLabel = document.createElement('span');
-        adminMenuLabel.textContent = 'Admin panel';
-        adminMenuLabel.dataset.i18n = 'admin-panel';
-        adminMenuItem.appendChild(adminMenuLabel);
-        const adminMenuChevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        adminMenuChevron.setAttribute('viewBox', '0 0 8 12');
-        adminMenuChevron.setAttribute('aria-hidden', 'true');
-        adminMenuChevron.setAttribute('class', 'account-menu-item-chevron');
-        adminMenuChevron.innerHTML = '<path d="m2 1 5 5-5 5"/>';
-        adminMenuItem.appendChild(adminMenuChevron);
-        menu.querySelector('.account-menu-list').prepend(adminMenuItem);
-        if (headerActions) {
-            headerActions.insertBefore(adminButton, button);
-        }
-        menu.id = `account-menu-${index + 1}`;
-        button.parentElement.appendChild(menu);
-        document.body.appendChild(authDialog);
-        document.body.appendChild(profileDialog);
-        document.body.appendChild(settingsDialog);
-        button.setAttribute('aria-controls', menu.id);
-        const menuName = menu.querySelector('.account-menu-name');
-        const menuStatus = menu.querySelector('.account-menu-status');
-        const menuAvatar = menu.querySelector('.account-menu-avatar');
-        const logoutItem = menu.querySelector('.account-menu-footer .account-menu-item');
-        const logoutIcon = logoutItem.querySelector('.account-menu-item-icon');
-        const logoutText = logoutItem.querySelector('span');
-        let currentUser = null;
-        const headerAvatar = document.createElement('img');
-        headerAvatar.className = 'user-account-photo';
-        headerAvatar.alt = '';
-        headerAvatar.hidden = true;
-        button.prepend(headerAvatar);
-        const accountStatus = document.createElement('span');
-        accountStatus.className = 'user-account-status';
-        accountStatus.textContent = 'Mehmon';
-        accountStatus.dataset.i18n = 'account-guest';
-        button.appendChild(accountStatus);
-
-        function updateAccountStatus(user, token) {
-            const isBoss = user?.email?.toLowerCase() === accountAdminEmail;
-            accountStatus.dataset.i18n = user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest';
-            accountStatus.textContent = user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon';
-            accountStatus.classList.remove('is-pro', 'is-staff');
-            accountStatus.classList.toggle('is-boss', isBoss);
-            const accountLabel = window.yaxshiNiyatLanguage?.translate('account-menu-label') ||
-                'Foydalanuvchi menyusini ochish';
-            const roleLabel = window.yaxshiNiyatLanguage?.translate(
-                user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest'
-            ) || (user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon');
-            button.setAttribute('aria-label', `${accountLabel} — ${roleLabel}`);
-            if (!user || isBoss || !token) return;
-
-            const sections = token.claims.adminSections;
-            if (Array.isArray(sections) && sections.length > 0) {
-                const roleName = typeof token.claims.adminRole === 'string'
-                    ? token.claims.adminRole
-                    : 'Xodim';
-                accountStatus.textContent = roleName;
-                accountStatus.classList.add('is-staff');
-                button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${roleName}`);
-                return;
+    function initializeAccountButtons() {
+        document.querySelectorAll('.user-account:not([data-account-initialized])').forEach(function (button, index) {
+            button.dataset.accountInitialized = 'true';
+            const menu = createAccountMenu();
+            const authDialog = createAuthDialog();
+            const profileDialog = createProfileDialog();
+            const settingsDialog = createSettingsDialog();
+            const headerActions = button.closest('.header-actions');
+            const adminButton = document.createElement('a');
+            adminButton.className = 'header-admin';
+            adminButton.href = '/admin.html';
+            const adminButtonIcon = document.createElement('i');
+            adminButtonIcon.className = 'fa-solid fa-user-shield';
+            adminButtonIcon.setAttribute('aria-hidden', 'true');
+            adminButton.appendChild(adminButtonIcon);
+            const adminButtonLabel = document.createElement('span');
+            adminButtonLabel.textContent = 'Admin panel';
+            adminButtonLabel.dataset.i18n = 'admin-panel';
+            adminButton.appendChild(adminButtonLabel);
+            adminButton.hidden = true;
+            const adminMenuItem = document.createElement('a');
+            adminMenuItem.className = 'account-menu-item admin-menu-item';
+            adminMenuItem.href = adminButton.href;
+            adminMenuItem.hidden = true;
+            adminMenuItem.appendChild(createAccountMenuIcon('settings', 'account-menu-item-icon'));
+            const adminMenuLabel = document.createElement('span');
+            adminMenuLabel.textContent = 'Admin panel';
+            adminMenuLabel.dataset.i18n = 'admin-panel';
+            adminMenuItem.appendChild(adminMenuLabel);
+            const adminMenuChevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            adminMenuChevron.setAttribute('viewBox', '0 0 8 12');
+            adminMenuChevron.setAttribute('aria-hidden', 'true');
+            adminMenuChevron.setAttribute('class', 'account-menu-item-chevron');
+            adminMenuChevron.innerHTML = '<path d="m2 1 5 5-5 5"/>';
+            adminMenuItem.appendChild(adminMenuChevron);
+            menu.querySelector('.account-menu-list').prepend(adminMenuItem);
+            if (headerActions) {
+                headerActions.insertBefore(adminButton, button);
             }
-            getFirebaseAuth().then(async function ({ db, doc, getDoc }) {
-                const snapshot = await getDoc(doc(db, 'users', user.uid));
-                if (currentUser !== user) return;
-                const pro = snapshot.data()?.pro;
-                const expiresAt = pro?.expiresAt?.toMillis?.();
-                const isPro = pro?.active === true &&
-                    typeof expiresAt === 'number' &&
-                    expiresAt > Date.now();
-                accountStatus.textContent = isPro ? 'PRO' : 'Standart';
-                accountStatus.classList.toggle('is-pro', isPro);
-                button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${isPro ? 'PRO' : 'Standart'}`);
-            }).catch(function (error) {
-                console.error('Foydalanuvchi statusi yuklanmadi:', error.code || error.message);
-            });
-        }
+            menu.id = `account-menu-${index + 1}`;
+            button.parentElement.appendChild(menu);
+            document.body.appendChild(authDialog);
+            document.body.appendChild(profileDialog);
+            document.body.appendChild(settingsDialog);
+            button.setAttribute('aria-controls', menu.id);
+            const menuName = menu.querySelector('.account-menu-name');
+            const menuStatus = menu.querySelector('.account-menu-status');
+            const menuAvatar = menu.querySelector('.account-menu-avatar');
+            const logoutItem = menu.querySelector('.account-menu-footer .account-menu-item');
+            const logoutIcon = logoutItem.querySelector('.account-menu-item-icon');
+            const logoutText = logoutItem.querySelector('span');
+            let currentUser = null;
+            let accountRefreshRequest = 0;
+            const headerAvatar = document.createElement('img');
+            headerAvatar.className = 'user-account-photo';
+            headerAvatar.alt = '';
+            headerAvatar.hidden = true;
+            button.prepend(headerAvatar);
+            const accountStatus = document.createElement('span');
+            accountStatus.className = 'user-account-status';
+            accountStatus.textContent = 'Mehmon';
+            accountStatus.dataset.i18n = 'account-guest';
+            button.appendChild(accountStatus);
 
-        function updateAccountUI(user) {
-            currentUser = user;
-            updateCartBadge(user, true);
-            const isBoss = Boolean(user && user.email?.toLowerCase() === accountAdminEmail);
-            const nav = button.closest('nav');
-            nav?.classList.toggle('has-admin-account', isBoss);
-            adminButton.hidden = !isBoss;
-            adminMenuItem.hidden = !isBoss;
-            if (user && !isBoss) {
-                user.getIdTokenResult(true).then(function (token) {
+            function updateAccountStatus(user, token) {
+                const isBoss = user?.email?.toLowerCase() === accountAdminEmail;
+                accountStatus.dataset.i18n = user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest';
+                accountStatus.textContent = user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon';
+                accountStatus.classList.remove('is-pro', 'is-staff');
+                accountStatus.classList.toggle('is-boss', isBoss);
+                const accountLabel = window.yaxshiNiyatLanguage?.translate('account-menu-label') ||
+                    'Foydalanuvchi menyusini ochish';
+                const roleLabel = window.yaxshiNiyatLanguage?.translate(
+                    user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest'
+                ) || (user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon');
+                button.setAttribute('aria-label', `${accountLabel} — ${roleLabel}`);
+                if (!user || isBoss || !token) return;
+
+                const sections = token.claims.adminSections;
+                if (Array.isArray(sections) && sections.length > 0) {
+                    const roleName = typeof token.claims.adminRole === 'string'
+                        ? token.claims.adminRole
+                        : 'Xodim';
+                    accountStatus.textContent = roleName;
+                    accountStatus.classList.add('is-staff');
+                    button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${roleName}`);
+                    return;
+                }
+                getFirebaseAuth().then(async function ({ db, doc, getDoc }) {
+                    const snapshot = await getDoc(doc(db, 'users', user.uid));
                     if (currentUser !== user) return;
-                    const sections = token.claims.adminSections;
-                    const isStaff = Array.isArray(sections) && sections.length > 0;
-                    nav?.classList.toggle('has-admin-account', isStaff);
-                    adminButton.hidden = !isStaff;
-                    adminMenuItem.hidden = !isStaff;
-                    updateAccountStatus(user, token);
+                    const pro = snapshot.data()?.pro;
+                    const expiresAt = pro?.expiresAt?.toMillis?.();
+                    const isPro = pro?.active === true &&
+                        typeof expiresAt === 'number' &&
+                        expiresAt > Date.now();
+                    accountStatus.textContent = isPro ? 'PRO' : 'Standart';
+                    accountStatus.classList.toggle('is-pro', isPro);
+                    button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${isPro ? 'PRO' : 'Standart'}`);
                 }).catch(function (error) {
-                    console.error('Admin menyusi ruxsati yuklanmadi:', error.code || error.message);
+                    console.error('Foydalanuvchi statusi yuklanmadi:', error.code || error.message);
                 });
             }
-            const profile = getStoredProfile(user);
-            const displayName = profile?.name || user?.displayName || user?.email || user?.phoneNumber || 'Foydalanuvchi';
-            const photo = profile?.photo || user?.photoURL || '';
-            menuName.textContent = user ? displayName : profile?.name || 'Mehmon';
-            headerAvatar.src = photo;
-            headerAvatar.hidden = !photo;
-            button.classList.toggle('has-avatar', Boolean(photo));
-            const existingMenuPhoto = menuAvatar.querySelector('.account-menu-photo');
-            if (photo) {
-                let menuPhoto = existingMenuPhoto;
-                if (!menuPhoto) {
-                    menuPhoto = document.createElement('img');
-                    menuPhoto.className = 'account-menu-photo';
-                    menuAvatar.appendChild(menuPhoto);
-                }
-                menuPhoto.src = photo;
-                menuAvatar.querySelector(':scope > svg')?.remove();
-            } else {
-                existingMenuPhoto?.remove();
-                if (!menuAvatar.querySelector(':scope > svg')) {
-                    menuAvatar.appendChild(createAccountMenuIcon('user', ''));
-                }
-            }
-            menuStatus.textContent = user
-                ? (profile?.username
-                    ? `${profile.username}@yaxshi_niyat.com`
-                    : (user.email || profile?.phone || (user.phoneNumber ? `${user.phoneNumber} — telefon orqali kirdingiz` : 'Google orqali kirdingiz')))
-                : 'Profilga kirmagansiz';
-            logoutText.textContent = user ? 'Chiqish' : 'Ro‘yxatdan o‘tish / kirish';
-            logoutItem.classList.toggle('is-logout', Boolean(user));
-            logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
-            updateAccountStatus(user);
-        }
 
-        getFirebaseAuth().then(function ({ auth, onAuthStateChanged, db, doc, getDoc, setDoc, serverTimestamp }) {
-            onAuthStateChanged(auth, function (user) {
-                updateAccountUI(user);
-                if (user) {
-                    syncAccountProfile(user, { db, doc, getDoc, setDoc, serverTimestamp });
+            function updateAccountUI(user, refreshCart = true) {
+                currentUser = user;
+                if (refreshCart) updateCartBadge(user, true);
+                const isBoss = Boolean(user && user.email?.toLowerCase() === accountAdminEmail);
+                const nav = button.closest('nav');
+                nav?.classList.toggle('has-admin-account', isBoss);
+                adminButton.hidden = !isBoss;
+                adminMenuItem.hidden = !isBoss;
+                if (user && !isBoss) {
+                    user.getIdTokenResult(true).then(function (token) {
+                        if (currentUser !== user) return;
+                        const sections = token.claims.adminSections;
+                        const isStaff = Array.isArray(sections) && sections.length > 0;
+                        nav?.classList.toggle('has-admin-account', isStaff);
+                        adminButton.hidden = !isStaff;
+                        adminMenuItem.hidden = !isStaff;
+                        updateAccountStatus(user, token);
+                    }).catch(function (error) {
+                        console.error('Admin menyusi ruxsati yuklanmadi:', error.code || error.message);
+                    });
                 }
-            }, function (error) {
-                console.error('Firebase auth state listener failed:', error.code || error.message);
+                const profile = getStoredProfile(user);
+                const displayName = profile?.name || user?.displayName || user?.email || user?.phoneNumber || 'Foydalanuvchi';
+                const photo = profile?.photo || user?.photoURL || '';
+                menuName.textContent = user ? displayName : profile?.name || 'Mehmon';
+                headerAvatar.src = photo;
+                headerAvatar.hidden = !photo;
+                button.classList.toggle('has-avatar', Boolean(photo));
+                const existingMenuPhoto = menuAvatar.querySelector('.account-menu-photo');
+                if (photo) {
+                    let menuPhoto = existingMenuPhoto;
+                    if (!menuPhoto) {
+                        menuPhoto = document.createElement('img');
+                        menuPhoto.className = 'account-menu-photo';
+                        menuAvatar.appendChild(menuPhoto);
+                    }
+                    menuPhoto.src = photo;
+                    menuAvatar.querySelector(':scope > svg')?.remove();
+                } else {
+                    existingMenuPhoto?.remove();
+                    if (!menuAvatar.querySelector(':scope > svg')) {
+                        menuAvatar.appendChild(createAccountMenuIcon('user', ''));
+                    }
+                }
+                menuStatus.textContent = user
+                    ? (profile?.username
+                        ? `${profile.username}@yaxshi_niyat.com`
+                        : (user.email || profile?.phone || (user.phoneNumber ? `${user.phoneNumber} — telefon orqali kirdingiz` : 'Google orqali kirdingiz')))
+                    : 'Profilga kirmagansiz';
+                logoutText.textContent = user ? 'Chiqish' : 'Ro‘yxatdan o‘tish / kirish';
+                logoutItem.classList.toggle('is-logout', Boolean(user));
+                logoutIcon.innerHTML = accountMenuIcons[user ? 'logout' : 'user'];
+                updateAccountStatus(user);
+            }
+
+            getFirebaseAuth().then(function (client) {
+                accountClient = client;
+                const { auth, onAuthStateChanged, db, doc, getDoc, setDoc, serverTimestamp } = client;
+                onAuthStateChanged(auth, function (user) {
+                    updateAccountUI(user);
+                    if (user) {
+                        syncAccountProfile(user, { db, doc, getDoc, setDoc, serverTimestamp }, function (updatedUser) {
+                            if (currentUser === updatedUser && button.isConnected) {
+                                updateAccountUI(updatedUser, false);
+                            }
+                        });
+                    }
+                }, function (error) {
+                    console.error('Firebase auth state listener failed:', error.code || error.message);
+                });
+            }).catch(function (error) {
+                console.error('Firebase Authentication could not initialize:', error.code || error.message);
             });
-        }).catch(function (error) {
-            console.error('Firebase Authentication could not initialize:', error.code || error.message);
-        });
 
-        function closeMenu() {
-            menu.hidden = true;
-            button.setAttribute('aria-expanded', 'false');
-        }
+            button.addEventListener('site:refresh-account', function () {
+                if (!button.isConnected) return;
+                const requestId = ++accountRefreshRequest;
+                const user = currentUser;
+                if (!user || !accountClient) {
+                    updateAccountUI(user, false);
+                    return;
+                }
+                syncAccountProfile(user, accountClient, function (updatedUser) {
+                    if (
+                        requestId === accountRefreshRequest &&
+                        currentUser === updatedUser &&
+                        button.isConnected
+                    ) {
+                        updateAccountUI(updatedUser, false);
+                    }
+                });
+            });
 
-        function openAuthDialog(mode = 'login') {
-            closeMenu();
-            authDialog.querySelector('.auth-tab' + (mode === 'register' ? ':last-child' : ':first-child')).click();
-            authDialog.showModal();
-        }
-
-        window.addEventListener('site:open-auth', function () {
-            openAuthDialog('login');
-        });
-
-        const notificationButton = headerActions?.querySelector('.header-notifications');
-        notificationButton?.addEventListener('click', function () {
-            if (!currentUser) {
-                openAuthDialog('login');
-                return;
+            function closeMenu() {
+                menu.hidden = true;
+                button.setAttribute('aria-expanded', 'false');
             }
-            showAccountToast('Yangi bildirishnomalar yo‘q.');
-        });
 
-        menu.querySelector('.account-menu-close').addEventListener('click', closeMenu);
-        authDialog.addEventListener('close', function () {
-            button.focus();
-        });
+            function openAuthDialog(mode = 'login') {
+                closeMenu();
+                authDialog.querySelector('.auth-tab' + (mode === 'register' ? ':last-child' : ':first-child')).click();
+                authDialog.showModal();
+            }
 
-        button.addEventListener('click', function () {
-            const isOpening = menu.hidden;
-            menu.hidden = !isOpening;
-            button.setAttribute('aria-expanded', String(isOpening));
-        });
+            window.addEventListener('site:open-auth', function () {
+                openAuthDialog('login');
+            });
 
-        menu.querySelectorAll('.account-menu-item:not(.admin-menu-item)').forEach(function (item) {
-            function activateItem() {
-                if (item.classList.contains('is-logout')) {
-                    if (!currentUser) {
-                        openAuthDialog('login');
+            const notificationButton = headerActions?.querySelector('.header-notifications');
+            notificationButton?.addEventListener('click', function () {
+                if (!currentUser) {
+                    openAuthDialog('login');
+                    return;
+                }
+                showAccountToast('Yangi bildirishnomalar yo‘q.');
+            });
+
+            menu.querySelector('.account-menu-close').addEventListener('click', closeMenu);
+            authDialog.addEventListener('close', function () {
+                button.focus();
+            });
+
+            button.addEventListener('click', function () {
+                const isOpening = menu.hidden;
+                menu.hidden = !isOpening;
+                button.setAttribute('aria-expanded', String(isOpening));
+            });
+
+            menu.querySelectorAll('.account-menu-item:not(.admin-menu-item)').forEach(function (item) {
+                function activateItem() {
+                    if (item.classList.contains('is-logout')) {
+                        if (!currentUser) {
+                            openAuthDialog('login');
+                            return;
+                        }
+
+                        getFirebaseAuth().then(function ({ auth, signOut }) {
+                            return signOut(auth);
+                        }).then(function () {
+                            closeMenu();
+                            showAccountToast('Hisobingizdan muvaffaqiyatli chiqdingiz.');
+                        }).catch(function (error) {
+                            console.error('Sign-out failed:', error.code || error.message);
+                            menuStatus.textContent = 'Hisobdan chiqishda xatolik. Qayta urinib ko‘ring.';
+                        });
                         return;
                     }
 
-                    getFirebaseAuth().then(function ({ auth, signOut }) {
-                        return signOut(auth);
-                    }).then(function () {
+                    const label = item.querySelector('span')?.textContent;
+                    if (label === 'Mening profilim') {
+                        const profile = getStoredProfile(currentUser);
+                        const preview = profileDialog.querySelector('.profile-preview');
+                        const previewDefault = profileDialog.querySelector('.profile-preview-default');
+                        const photo = profile?.photo || currentUser?.photoURL || '';
+                        const nameInput = profileDialog.querySelector('#profile-name-input');
+                        nameInput.value = profile?.name || currentUser?.displayName || '';
+                        profileDialog.querySelector('#profile-phone-input').value =
+                            profile?.phone || currentUser?.phoneNumber || '';
+                        profileDialog.querySelector('#profile-address-input').value = profile?.address || '';
+                        profileDialog.querySelector('.profile-display-name').textContent =
+                            profile?.name || currentUser?.displayName || 'Foydalanuvchi';
+                        selectedProfilePhoto = photo;
+                        removedProfilePhoto = false;
+                        preview.src = photo;
+                        preview.hidden = !photo;
+                        previewDefault.hidden = Boolean(photo);
+                        profileDialog.querySelector('.profile-remove-photo').hidden = !profile?.photo;
                         closeMenu();
-                        showAccountToast('Hisobingizdan muvaffaqiyatli chiqdingiz.');
-                    }).catch(function (error) {
-                        console.error('Sign-out failed:', error.code || error.message);
-                        menuStatus.textContent = 'Hisobdan chiqishda xatolik. Qayta urinib ko‘ring.';
-                    });
+                        profileDialog.showModal();
+                        return;
+                    }
+
+                    if (label === 'Savatcham') {
+                        openAccountSection('cart');
+                        return;
+                    }
+
+                    if (label === 'Sevimlilar') {
+                        if (!currentUser) {
+                            openAuthDialog('login');
+                            return;
+                        }
+                        openAccountSection('favorites');
+                        return;
+                    }
+
+                    if (currentUser) {
+                        closeMenu();
+
+                        if (label === 'Sozlamalar') {
+                            const notificationToggle = settingsDialog.querySelector('#notification-toggle');
+                            const darkToggle = settingsDialog.querySelector('#dark-toggle');
+                            notificationToggle.checked = localStorage.getItem('notifications-enabled') !== 'off';
+                            darkToggle.checked = document.documentElement.classList.contains('dark-mode');
+                            settingsDialog.showModal();
+                            return;
+                        }
+
+                        if (label === 'Bildirishnomalar') {
+                            showAccountToast('Yangi bildirishnomalar yo‘q.');
+                            return;
+                        }
+
+                        menuStatus.textContent = 'Bu bo‘lim hali tayyorlanmagan.';
+                        return;
+                    }
+                    openAuthDialog('login');
+                }
+
+                item.addEventListener('click', activateItem);
+                item.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        activateItem();
+                    }
+                });
+            });
+
+            let selectedProfilePhoto = '';
+            let removedProfilePhoto = false;
+            const profilePhotoInput = profileDialog.querySelector('#profile-photo-input');
+            profilePhotoInput.addEventListener('change', function () {
+                const file = profilePhotoInput.files?.[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/') || file.size > 700 * 1024) {
+                    showAccountToast('Rasm PNG/JPG/WebP formatida va 700 KB dan kichik bo‘lsin.');
+                    profilePhotoInput.value = '';
                     return;
                 }
 
-                const label = item.querySelector('span')?.textContent;
-                if (label === 'Mening profilim') {
-                    const profile = getStoredProfile(currentUser);
+                const reader = new FileReader();
+                reader.onload = function () {
+                    selectedProfilePhoto = String(reader.result);
+                    removedProfilePhoto = false;
                     const preview = profileDialog.querySelector('.profile-preview');
                     const previewDefault = profileDialog.querySelector('.profile-preview-default');
-                    const photo = profile?.photo || currentUser?.photoURL || '';
-                    const nameInput = profileDialog.querySelector('#profile-name-input');
-                    nameInput.value = profile?.name || currentUser?.displayName || '';
-                    profileDialog.querySelector('#profile-phone-input').value =
-                        profile?.phone || currentUser?.phoneNumber || '';
-                    profileDialog.querySelector('#profile-address-input').value = profile?.address || '';
-                    profileDialog.querySelector('.profile-display-name').textContent =
-                        profile?.name || currentUser?.displayName || 'Foydalanuvchi';
-                    selectedProfilePhoto = photo;
-                    removedProfilePhoto = false;
-                    preview.src = photo;
-                    preview.hidden = !photo;
-                    previewDefault.hidden = Boolean(photo);
-                    profileDialog.querySelector('.profile-remove-photo').hidden = !profile?.photo;
+                    preview.src = selectedProfilePhoto;
+                    preview.hidden = false;
+                    previewDefault.hidden = true;
+                    profileDialog.querySelector('.profile-remove-photo').hidden = false;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            profileDialog.querySelector('.profile-remove-photo').addEventListener('click', function () {
+                selectedProfilePhoto = '';
+                removedProfilePhoto = true;
+                profilePhotoInput.value = '';
+                const fallbackPhoto = currentUser?.photoURL || '';
+                const preview = profileDialog.querySelector('.profile-preview');
+                const previewDefault = profileDialog.querySelector('.profile-preview-default');
+                preview.src = fallbackPhoto;
+                preview.hidden = !fallbackPhoto;
+                previewDefault.hidden = Boolean(fallbackPhoto);
+                profileDialog.querySelector('.profile-remove-photo').hidden = true;
+            });
+
+            profileDialog.querySelector('.profile-save').addEventListener('click', async function () {
+                const name = profileDialog.querySelector('#profile-name-input').value.trim();
+                const phone = profileDialog.querySelector('#profile-phone-input').value.trim();
+                const address = profileDialog.querySelector('#profile-address-input').value.trim();
+                const profileUser = currentUser;
+                const previous = getStoredProfile(currentUser) || {};
+                const profile = {
+                    name,
+                    phone,
+                    address,
+                    photo: removedProfilePhoto
+                        ? ''
+                        : selectedProfilePhoto || previous.photo || currentUser?.photoURL || ''
+                };
+                if (!saveStoredProfile(currentUser, profile)) {
+                    showAccountToast('Profil saqlanmadi. Brauzer xotirasida joy bo‘shating yoki kichikroq rasm tanlang.');
+                    return;
+                }
+                profileDialog.querySelector('.profile-display-name').textContent = name || 'Foydalanuvchi';
+                updateAccountUI(currentUser);
+                window.dispatchEvent(new CustomEvent('site-profile-updated', {
+                    detail: { profileId: getAccountProfileId(currentUser), profile: profile, previousProfile: previous }
+                }));
+                if (profileUser) {
+                    try {
+                        const client = await getFirebaseAuth();
+                        await client.setDoc(
+                            client.doc(client.db, 'userProfiles', profileUser.uid),
+                            getProfileDocument(profile, client.serverTimestamp)
+                        );
+                    } catch (error) {
+                        console.error('Profil Firebase’ga saqlanmadi:', error.code || error.message);
+                        showAccountToast('Profil qurilmaga saqlandi, ammo bulutga saqlanmadi. Qayta urinib ko‘ring.');
+                        return;
+                    }
+                }
+                profileDialog.close();
+                showAccountToast(profileUser ? 'Profil akkauntingizga saqlandi.' : 'Profil ushbu qurilmaga saqlandi.');
+            });
+
+            settingsDialog.querySelector('#notification-toggle').addEventListener('change', function (event) {
+                localStorage.setItem('notifications-enabled', event.target.checked ? 'on' : 'off');
+                if (event.target.checked && 'Notification' in window && Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+            });
+
+            settingsDialog.querySelector('#dark-toggle').addEventListener('change', function (event) {
+                document.documentElement.classList.toggle('dark-mode', event.target.checked);
+                localStorage.setItem('yaxshi-niyat-dark-mode', event.target.checked ? 'dark' : 'light');
+            });
+
+            document.addEventListener('click', function (event) {
+                if (!button.contains(event.target) && !menu.contains(event.target)) closeMenu();
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !menu.hidden) {
                     closeMenu();
-                    profileDialog.showModal();
-                    return;
-                }
-
-                if (label === 'Savatcham') {
-                    openAccountSection('cart');
-                    return;
-                }
-
-                if (label === 'Sevimlilar') {
-                    if (!currentUser) {
-                        openAuthDialog('login');
-                        return;
-                    }
-                    openAccountSection('favorites');
-                    return;
-                }
-
-                if (currentUser) {
-                    closeMenu();
-
-                    if (label === 'Sozlamalar') {
-                        const notificationToggle = settingsDialog.querySelector('#notification-toggle');
-                        const darkToggle = settingsDialog.querySelector('#dark-toggle');
-                        notificationToggle.checked = localStorage.getItem('notifications-enabled') !== 'off';
-                        darkToggle.checked = document.documentElement.classList.contains('dark-mode');
-                        settingsDialog.showModal();
-                        return;
-                    }
-
-                    if (label === 'Bildirishnomalar') {
-                        showAccountToast('Yangi bildirishnomalar yo‘q.');
-                        return;
-                    }
-
-                    menuStatus.textContent = 'Bu bo‘lim hali tayyorlanmagan.';
-                    return;
-                }
-                openAuthDialog('login');
-            }
-
-            item.addEventListener('click', activateItem);
-            item.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    activateItem();
+                    button.focus();
                 }
             });
         });
 
-        let selectedProfilePhoto = '';
-        let removedProfilePhoto = false;
-        const profilePhotoInput = profileDialog.querySelector('#profile-photo-input');
-        profilePhotoInput.addEventListener('change', function () {
-            const file = profilePhotoInput.files?.[0];
-            if (!file) return;
-            if (!file.type.startsWith('image/') || file.size > 700 * 1024) {
-                showAccountToast('Rasm PNG/JPG/WebP formatida va 700 KB dan kichik bo‘lsin.');
-                profilePhotoInput.value = '';
-                return;
-            }
+    }
 
-            const reader = new FileReader();
-            reader.onload = function () {
-                selectedProfilePhoto = String(reader.result);
-                removedProfilePhoto = false;
-                const preview = profileDialog.querySelector('.profile-preview');
-                const previewDefault = profileDialog.querySelector('.profile-preview-default');
-                preview.src = selectedProfilePhoto;
-                preview.hidden = false;
-                previewDefault.hidden = true;
-                profileDialog.querySelector('.profile-remove-photo').hidden = false;
-            };
-            reader.readAsDataURL(file);
-        });
+    function handleRouteChanged() {
+        initializeAccountButtons();
+        document.querySelector('.user-account[data-account-initialized]')?.dispatchEvent(
+            new Event('site:refresh-account')
+        );
+    }
 
-        profileDialog.querySelector('.profile-remove-photo').addEventListener('click', function () {
-            selectedProfilePhoto = '';
-            removedProfilePhoto = true;
-            profilePhotoInput.value = '';
-            const fallbackPhoto = currentUser?.photoURL || '';
-            const preview = profileDialog.querySelector('.profile-preview');
-            const previewDefault = profileDialog.querySelector('.profile-preview-default');
-            preview.src = fallbackPhoto;
-            preview.hidden = !fallbackPhoto;
-            previewDefault.hidden = Boolean(fallbackPhoto);
-            profileDialog.querySelector('.profile-remove-photo').hidden = true;
-        });
-
-        profileDialog.querySelector('.profile-save').addEventListener('click', async function () {
-            const name = profileDialog.querySelector('#profile-name-input').value.trim();
-            const phone = profileDialog.querySelector('#profile-phone-input').value.trim();
-            const address = profileDialog.querySelector('#profile-address-input').value.trim();
-            const profileUser = currentUser;
-            const previous = getStoredProfile(currentUser) || {};
-            const profile = {
-                name,
-                phone,
-                address,
-                photo: removedProfilePhoto
-                    ? ''
-                    : selectedProfilePhoto || previous.photo || currentUser?.photoURL || ''
-            };
-            if (!saveStoredProfile(currentUser, profile)) {
-                showAccountToast('Profil saqlanmadi. Brauzer xotirasida joy bo‘shating yoki kichikroq rasm tanlang.');
-                return;
-            }
-            profileDialog.querySelector('.profile-display-name').textContent = name || 'Foydalanuvchi';
-            updateAccountUI(currentUser);
-            window.dispatchEvent(new CustomEvent('site-profile-updated', {
-                detail: { profileId: getAccountProfileId(currentUser), profile: profile, previousProfile: previous }
-            }));
-            if (profileUser) {
-                try {
-                    const client = await getFirebaseAuth();
-                    await client.setDoc(
-                        client.doc(client.db, 'userProfiles', profileUser.uid),
-                        getProfileDocument(profile, client.serverTimestamp)
-                    );
-                } catch (error) {
-                    console.error('Profil Firebase’ga saqlanmadi:', error.code || error.message);
-                    showAccountToast('Profil qurilmaga saqlandi, ammo bulutga saqlanmadi. Qayta urinib ko‘ring.');
-                    return;
-                }
-            }
-            profileDialog.close();
-            showAccountToast(profileUser ? 'Profil akkauntingizga saqlandi.' : 'Profil ushbu qurilmaga saqlandi.');
-        });
-
-        settingsDialog.querySelector('#notification-toggle').addEventListener('change', function (event) {
-            localStorage.setItem('notifications-enabled', event.target.checked ? 'on' : 'off');
-            if (event.target.checked && 'Notification' in window && Notification.permission === 'default') {
-                Notification.requestPermission();
-            }
-        });
-
-        settingsDialog.querySelector('#dark-toggle').addEventListener('change', function (event) {
-            document.documentElement.classList.toggle('dark-mode', event.target.checked);
-            localStorage.setItem('yaxshi-niyat-dark-mode', event.target.checked ? 'dark' : 'light');
-        });
-
-        document.addEventListener('click', function (event) {
-            if (!button.contains(event.target) && !menu.contains(event.target)) closeMenu();
-        });
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !menu.hidden) {
-                closeMenu();
-                button.focus();
-            }
-        });
-    });
+    initializeAccountButtons();
+    window.addEventListener('site:route-changed', handleRouteChanged);
 });

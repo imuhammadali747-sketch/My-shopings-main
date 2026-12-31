@@ -1246,11 +1246,12 @@ function enhanceProductCard(card) {
 
 function setupProductCards() {
     const grid = document.querySelector('.product-grid');
-    if (!grid) return;
-    grid.querySelectorAll('.product-card').forEach(enhanceProductCard);
     if (grid === observedProductGrid) return;
     productCardObserver?.disconnect();
+    productCardObserver = null;
     observedProductGrid = grid;
+    if (!grid) return;
+    grid.querySelectorAll('.product-card').forEach(enhanceProductCard);
     productCardObserver = new MutationObserver(function (mutations) {
         mutations.forEach(function (mutation) {
             mutation.addedNodes.forEach(function (node) {
@@ -1263,6 +1264,8 @@ function setupProductCards() {
     productCardObserver.observe(grid, { childList: true });
 }
 
+const productGridMountObserver = new MutationObserver(setupProductCards);
+productGridMountObserver.observe(document.body, { childList: true, subtree: true });
 window.addEventListener('site:products-rendered', setupProductCards);
 window.addEventListener('site:products-unmounted', function () {
     productCardObserver?.disconnect();

@@ -1,5 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Products from './pages/Products';
@@ -129,6 +129,35 @@ function LegacyRedirect({ to }) {
   return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />;
 }
 
+function ScrollRestoration() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const positions = useRef(new Map());
+
+  useLayoutEffect(() => {
+    if (location.hash) {
+      let id = location.hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        id = location.hash.slice(1);
+      }
+      document.getElementById(id)?.scrollIntoView();
+      return;
+    }
+    const savedPosition = positions.current.get(location.key);
+    window.scrollTo(0, navigationType === 'POP' ? savedPosition || 0 : 0);
+  }, [location.key, navigationType]);
+
+  useEffect(() => {
+    const savePosition = () => positions.current.set(location.key, window.scrollY);
+    window.addEventListener('scroll', savePosition, { passive: true });
+    return () => window.removeEventListener('scroll', savePosition);
+  }, [location.key]);
+
+  return null;
+}
+
 function loadLegacyScript(src) {
   if (!legacyScriptPromises.has(src)) {
     const promise = new Promise((resolve, reject) => {
@@ -194,9 +223,14 @@ export default function App() {
     location.pathname.startsWith('/product/');
   useLegacyScripts(!isLegacyFrame);
 
+  useEffect(() => {
+    window.dispatchEvent(new Event('site:route-changed'));
+  }, [location.pathname, location.search]);
+
   return (
     <>
       <SpaNavigationBridge />
+      <ScrollRestoration />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
