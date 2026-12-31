@@ -37,7 +37,7 @@
 }
 
 .product-detail-page {
-    width: min(1240px, calc(100% - 32px));
+    width: min(var(--ds-content-width, 1240px), calc(100% - var(--ds-page-gutter, 16px) - var(--ds-page-gutter, 16px)));
     margin: 30px auto 60px;
 }
 

@@ -1372,7 +1372,12 @@ document.addEventListener('DOMContentLoaded', function () {
             window.location.href
         );
         productPage.searchParams.set('accountView', section);
-        window.location.assign(productPage.href);
+        const navigationEvent = new CustomEvent('site:spa-navigate', {
+            detail: { to: productPage.href },
+            cancelable: true
+        });
+        window.dispatchEvent(navigationEvent);
+        if (!navigationEvent.defaultPrevented) window.location.assign(productPage.href);
     }
 
     function renderCartBadge(items) {
@@ -1493,7 +1498,7 @@ document.addEventListener('DOMContentLoaded', function () {
         accountStatus.dataset.i18n = 'account-guest';
         button.appendChild(accountStatus);
 
-        function updateAccountStatus(user) {
+        function updateAccountStatus(user, token) {
             const isBoss = user?.email?.toLowerCase() === accountAdminEmail;
             accountStatus.dataset.i18n = user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest';
             accountStatus.textContent = user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon';
@@ -1505,21 +1510,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 user ? (isBoss ? 'account-boss' : 'account-standard') : 'account-guest'
             ) || (user ? (isBoss ? 'Boshliq' : 'Standart') : 'Mehmon');
             button.setAttribute('aria-label', `${accountLabel} — ${roleLabel}`);
-            if (!user || isBoss) return;
+            if (!user || isBoss || !token) return;
 
-            user.getIdTokenResult().then(async function (token) {
-                if (currentUser !== user) return;
-                const sections = token.claims.adminSections;
-                if (Array.isArray(sections) && sections.length > 0) {
-                    const roleName = typeof token.claims.adminRole === 'string'
-                        ? token.claims.adminRole
-                        : 'Xodim';
-                    accountStatus.textContent = roleName;
-                    accountStatus.classList.add('is-staff');
-                    button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${roleName}`);
-                    return;
-                }
-                const { db, doc, getDoc } = await getFirebaseAuth();
+            const sections = token.claims.adminSections;
+            if (Array.isArray(sections) && sections.length > 0) {
+                const roleName = typeof token.claims.adminRole === 'string'
+                    ? token.claims.adminRole
+                    : 'Xodim';
+                accountStatus.textContent = roleName;
+                accountStatus.classList.add('is-staff');
+                button.setAttribute('aria-label', `Foydalanuvchi menyusini ochish — ${roleName}`);
+                return;
+            }
+            getFirebaseAuth().then(async function ({ db, doc, getDoc }) {
                 const snapshot = await getDoc(doc(db, 'users', user.uid));
                 if (currentUser !== user) return;
                 const pro = snapshot.data()?.pro;
@@ -1544,13 +1547,14 @@ document.addEventListener('DOMContentLoaded', function () {
             adminButton.hidden = !isBoss;
             adminMenuItem.hidden = !isBoss;
             if (user && !isBoss) {
-                user.getIdTokenResult().then(function (token) {
+                user.getIdTokenResult(true).then(function (token) {
                     if (currentUser !== user) return;
                     const sections = token.claims.adminSections;
                     const isStaff = Array.isArray(sections) && sections.length > 0;
                     nav?.classList.toggle('has-admin-account', isStaff);
                     adminButton.hidden = !isStaff;
                     adminMenuItem.hidden = !isStaff;
+                    updateAccountStatus(user, token);
                 }).catch(function (error) {
                     console.error('Admin menyusi ruxsati yuklanmadi:', error.code || error.message);
                 });

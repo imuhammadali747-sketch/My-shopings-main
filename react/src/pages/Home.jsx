@@ -1,23 +1,60 @@
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-
-function loadModuleScript(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.type = 'module';
-    script.src = src;
-    script.onload = resolve;
-    script.onerror = reject;
-    document.body.appendChild(script);
-  });
-}
+import Button from '../components/Button';
+import Input from '../components/Input';
 
 export default function Home() {
-  useEffect(() => {
-    loadModuleScript('/storefront.js').catch((error) => {
-      console.error('Storefront functionality could not be loaded:', error);
-    });
-  }, []);
+  const [messageStatus, setMessageStatus] = useState('');
+  const [messageStatusType, setMessageStatusType] = useState('');
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
+
+  async function handleMessageSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setIsSendingMessage(true);
+    setMessageStatus('Xabar yuborilmoqda...');
+    setMessageStatusType('');
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.get('name'),
+          email: formData.get('email'),
+          message: formData.get('message'),
+          source: 'homepage'
+        })
+      });
+      const responseText = await response.text();
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        throw new Error(`Serverdan to‘g‘ri javob kelmadi (HTTP ${response.status}).`);
+      }
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Xabar yuborilmadi.');
+      }
+      const deliveredToHomepageChat = result.telegramResults?.some((entry) =>
+        (entry.destination === 'homepage' || entry.destination === 'group') && entry.sent
+      );
+      if (!deliveredToHomepageChat) {
+        throw new Error('Xabar qabul qilindi, ammo Telegram guruhiga yuborilmadi.');
+      }
+
+      form.reset();
+      setMessageStatus('Xabaringiz Telegram guruhiga yuborildi.');
+      setMessageStatusType('is-success');
+    } catch (error) {
+      console.error('Bosh sahifa xabari yuborilmadi:', error);
+      setMessageStatus(error.message || 'Xabar yuborilmadi. Keyinroq qayta urinib ko‘ring.');
+      setMessageStatusType('is-error');
+    } finally {
+      setIsSendingMessage(false);
+    }
+  }
 
   return (
     <main id="top">
@@ -65,12 +102,12 @@ export default function Home() {
           <h2 id="global-message-title">Har qanday mavzuda xabar yozing</h2>
           <p>Mahsulotlar, xizmatlar yoki boshqa savollaringizni yuboring. Xabaringizni admin ko‘rib chiqadi.</p>
         </div>
-        <form className="global-message-form" id="global-message-form">
-          <label>Ismingiz<input type="text" name="name" maxLength="100" autoComplete="name" required /></label>
-          <label>Email<input type="email" name="email" maxLength="254" autoComplete="email" required /></label>
-          <label>Xabar<textarea name="message" rows="5" maxLength="2000" required placeholder="Xabaringizni yozing..." /></label>
-          <button type="submit" className="btn-orange">Xabar yuborish</button>
-          <p className="global-message-status" id="global-message-status" role="status" aria-live="polite" />
+        <form className="global-message-form" id="global-message-form" data-react-managed="true" onSubmit={handleMessageSubmit}>
+          <label>Ismingiz<Input type="text" name="name" maxLength="100" autoComplete="name" required /></label>
+          <label>Email<Input type="email" name="email" maxLength="254" autoComplete="email" required /></label>
+          <label>Xabar<Input as="textarea" name="message" rows="5" maxLength="2000" required placeholder="Xabaringizni yozing..." /></label>
+          <Button type="submit" className="btn-orange" disabled={isSendingMessage}>Xabar yuborish</Button>
+          <p className={`global-message-status ${messageStatusType}`.trim()} id="global-message-status" role="status" aria-live="polite">{messageStatus}</p>
         </form>
       </section>
 

@@ -5,49 +5,50 @@
 }
 
 .why {
-    padding: 80px 60px;
+    padding: 80px 0;
     text-align: center;
 }
 
 .why h2 {
-    font-size: 42px;
-    color: #0f172a;
+    font-size: var(--ds-font-size-3xl, 42px);
+    color: var(--ds-color-text, #0f172a);
     margin-bottom: 10px;
 }
 
-.subtitle {
+.why .subtitle {
     color: #475569;
     margin-bottom: 50px;
     font-size: 18px;
 }
 
 .cards {
-    max-width: 1200px;
+    width: min(var(--ds-content-width, 1200px), calc(100% - var(--ds-page-gutter, 16px) - var(--ds-page-gutter, 16px)));
+    max-width: var(--ds-content-width, 1200px);
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 30px;
+    gap: var(--ds-service-grid-gap, 30px);
 }
 
 
-.card {
-    background: white;
+.why .card {
+    background: var(--ds-color-surface, white);
     padding: 35px 25px;
-    border-radius: 15px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+    border-radius: var(--ds-radius-lg, 15px);
+    box-shadow: var(--ds-shadow-card, 0 8px 20px rgba(0, 0, 0, 0.05));
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
     border-left: 4px solid transparent;
 }
 
-.card:hover {
+.why .card:hover {
     transform: translateY(-10px);
     box-shadow: 0 15px 35px rgba(255, 77, 0, 0.15);
     border-left-color: #ff4d00;
 }
 
-.icon {
+.why .icon {
     width: 70px;
     height: 70px;
     margin: 0 auto 20px;
@@ -60,18 +61,18 @@
     transition: all 0.3s ease;
 }
 
-.card:hover .icon {
+.why .card:hover .icon {
     background: linear-gradient(135deg, #ff4d00 0%, #ff6e2d 100%);
     transform: scale(1.15) rotate(5deg);
     color: white;
 }
 
-.card h3 {
+.why .card h3 {
     margin-bottom: 10px;
     color: #0f172a;
 }
 
-.card p {
+.why .card p {
     color: #475569;
     font-size: 15px;
 }
@@ -82,20 +83,20 @@ html.dark-mode .why {
 }
 
 html.dark-mode .why h2,
-html.dark-mode .card h3 {
+html.dark-mode .why .card h3 {
     color: #f1f5f9;
 }
 
-html.dark-mode .subtitle,
-html.dark-mode .card p {
+html.dark-mode .why .subtitle,
+html.dark-mode .why .card p {
     color: #b6c2d2;
 }
 
-html.dark-mode .card {
+html.dark-mode .why .card {
     background: #172338;
 }
 
-html.dark-mode .icon {
+html.dark-mode .why .icon {
     color: #fed7aa;
     background: linear-gradient(135deg, #3b2517 0%, #4a2d1b 100%);
 }
@@ -105,55 +106,55 @@ html.dark-mode .icon {
 /* TABLET (768px da pastda) */
 @media (max-width: 768px) {
     .why {
-        padding: 40px 30px;
+        padding: 40px 0;
     }
 
     .why h2 {
-        font-size: 32px;
+        font-size: var(--ds-font-size-2xl, 32px);
     }
 
     .cards {
         grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
+        gap: var(--ds-space-5, 20px);
     }
 }
 
 /* MOBILE (480px da pastda) */
 @media (max-width: 480px) {
     .why {
-        padding: 20px 15px;
+        padding: 20px 0;
     }
 
     .why h2 {
-        font-size: 24px;
+        font-size: var(--ds-font-size-xl, 24px);
     }
 
-    .subtitle {
+    .why .subtitle {
         font-size: 14px;
         margin-bottom: 30px;
     }
 
     .cards {
         grid-template-columns: 1fr;
-        gap: 15px;
-        padding: 0 10px;
+        gap: var(--ds-space-4, 16px);
+        padding: 0;
     }
 
-    .card {
+    .why .card {
         padding: 25px 15px;
     }
 
-    .icon {
+    .why .icon {
         width: 60px;
         height: 60px;
         font-size: 24px;
     }
 
-    .card h3 {
+    .why .card h3 {
         font-size: 16px;
     }
 
-    .card p {
+    .why .card p {
         font-size: 13px;
     }
 }

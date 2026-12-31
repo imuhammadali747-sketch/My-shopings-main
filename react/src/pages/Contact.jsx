@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import Card from '../components/Card';
+import Button from '../components/Button';
+import Input from '../components/Input';
 
 export default function Contact() {
   const [status, setStatus] = useState('');
@@ -25,9 +27,9 @@ export default function Contact() {
   }
 
   return (
-    <main>
+    <main className="contact-page">
       <div className="matn"><h1>Biz Bilan Bog‘laning</h1><p className="subtitle">Savollaringiz bormi? Biz yordam berishga tayyormiz!</p></div>
-      <div className="container">
+      <div className="container ds-container">
         <div className="left">
           <Card><h3>Telefon</h3><p>+998 91 184 77 77</p><p>+998 90 554 79 74</p></Card>
           <Card><h3>Email</h3><p>info@qurilish.uz</p><p>savdo@qurilish.uz</p></Card>
@@ -37,17 +39,17 @@ export default function Contact() {
           <h2>Xabar Yuborish</h2>
           <form id="contact-form" onSubmit={handleSubmit}>
             <label htmlFor="contact-name">Ismingiz</label>
-            <input id="contact-name" type="text" name="name" placeholder="Ismingizni kiriting" required />
+            <Input id="contact-name" type="text" name="name" placeholder="Ismingizni kiriting" required />
             <label htmlFor="contact-email">Email manzilingiz</label>
-            <input id="contact-email" type="email" name="email" autoComplete="email" placeholder="email@example.com" required />
+            <Input id="contact-email" type="email" name="email" autoComplete="email" placeholder="email@example.com" required />
             <label htmlFor="contact-message">Xabaringiz</label>
-            <textarea id="contact-message" name="message" placeholder="Xabaringizni yozing..." required />
-            <button type="submit">Xabar yuborish</button>
+            <Input as="textarea" id="contact-message" name="message" placeholder="Xabaringizni yozing..." required />
+            <Button type="submit">Xabar yuborish</Button>
             <p id="form-status" role="status" aria-live="polite">{status}</p>
           </form>
         </div>
       </div>
-      <div className="container" id="branches" style={{ marginTop: 60, scrollMarginTop: 20 }}>
+      <div className="container ds-container" id="branches" style={{ marginTop: 60, scrollMarginTop: 20 }}>
         <div className="left" style={{ width: '100%', display: 'flex', gap: 20, flexWrap: 'wrap' }}>
           {[
             ['1-Fiali', 'Yangi xayot, Monjal', '41.022513,71.565464'],

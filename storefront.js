@@ -1143,8 +1143,17 @@ function openProduct3D(card) {
         showProductActionMessage(card, 'Mahsulot identifikatori topilmadi.', true);
         return;
     }
-    window.location.assign(`/3d/${encodeURIComponent(productId)}`);
+    const path = `/3d/${encodeURIComponent(productId)}`;
+    const navigationEvent = new CustomEvent('site:spa-navigate', {
+        detail: { to: path },
+        cancelable: true
+    });
+    window.dispatchEvent(navigationEvent);
+    if (!navigationEvent.defaultPrevented) window.location.assign(path);
 }
+
+let productCardObserver = null;
+let observedProductGrid = null;
 
 function createProductActions(card) {
     const actions = document.createElement('div');
@@ -1199,8 +1208,6 @@ function createProductActions(card) {
         const detailLink = document.createElement('a');
         detailLink.className = 'product-detail-link';
         detailLink.href = getProductDetailUrl(card.dataset.productId);
-        detailLink.target = '_blank';
-        detailLink.rel = 'noopener noreferrer';
         detailLink.setAttribute('aria-label', 'Mahsulot batafsillarini ko‘rish');
         const detailIcon = document.createElement('i');
         detailIcon.className = 'fa-solid fa-eye';
@@ -1241,7 +1248,10 @@ function setupProductCards() {
     const grid = document.querySelector('.product-grid');
     if (!grid) return;
     grid.querySelectorAll('.product-card').forEach(enhanceProductCard);
-    const observer = new MutationObserver(function (mutations) {
+    if (grid === observedProductGrid) return;
+    productCardObserver?.disconnect();
+    observedProductGrid = grid;
+    productCardObserver = new MutationObserver(function (mutations) {
         mutations.forEach(function (mutation) {
             mutation.addedNodes.forEach(function (node) {
                 if (!(node instanceof HTMLElement)) return;
@@ -1250,8 +1260,15 @@ function setupProductCards() {
             });
         });
     });
-    observer.observe(grid, { childList: true });
+    productCardObserver.observe(grid, { childList: true });
 }
+
+window.addEventListener('site:products-rendered', setupProductCards);
+window.addEventListener('site:products-unmounted', function () {
+    productCardObserver?.disconnect();
+    productCardObserver = null;
+    observedProductGrid = null;
+});
 
 function getContactEndpoint() {
     const { hostname, port, protocol } = window.location;
@@ -1283,7 +1300,7 @@ function getOrderEndpoint() {
 
 document.addEventListener('submit', async function (event) {
     const form = event.target;
-    if (form.id === 'global-message-form') {
+    if (form.id === 'global-message-form' && !form.hasAttribute('data-react-managed')) {
         event.preventDefault();
         const button = form.querySelector('button[type="submit"]');
         const status = document.querySelector('#global-message-status');

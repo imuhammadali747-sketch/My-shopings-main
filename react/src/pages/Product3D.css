@@ -6,7 +6,7 @@
 }
 
 .product-3d-container {
-  width: min(1120px, 100%);
+  width: min(var(--ds-content-width, 1120px), 100%);
   margin: 0 auto;
 }
 

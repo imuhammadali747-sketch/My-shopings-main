@@ -12,8 +12,35 @@ const uzbekistanLocations = {
     'Sirdaryo': ['Guliston', 'Yangiyer', 'Sirdaryo', 'Shirin', 'Xovos', 'Boyovut', 'Sardoba'],
     'Surxondaryo': ['Termiz', 'Denov', 'Sho‘rchi', 'Jarqo‘rg‘on', 'Qumqo‘rg‘on', 'Boysun', 'Sherobod', 'Uzun'],
     'Toshkent viloyati': ['Angren', 'Bekobod', 'Chirchiq', 'Olmaliq', 'Nurafshon', 'Yangiyo‘l', 'Bo‘ka', 'Parkent', 'Piskent'],
-    'Toshkent shahri': ['Bektemir tumani', 'Chilonzor tumani', 'Mirzo Ulug‘bek tumani', 'Mirobod tumani', 'Olmazor tumani', 'Sergeli tumani', 'Shayxontohur tumani', 'Uchtepa tumani', 'Yakkasaroy tumani', 'Yashnobod tumani', 'Yunusobod tumani']
+    'Toshkent shahri': ['Toshkent', 'Bektemir tumani', 'Chilonzor tumani', 'Mirzo Ulug‘bek tumani', 'Mirobod tumani', 'Olmazor tumani', 'Sergeli tumani', 'Shayxontohur tumani', 'Uchtepa tumani', 'Yakkasaroy tumani', 'Yashnobod tumani', 'Yunusobod tumani']
 };
+
+function getSelectedLocation() {
+    const city = localStorage.getItem('selectedUzbekistanLocation');
+    const savedRegion = localStorage.getItem('selectedUzbekistanRegion');
+    if (city && savedRegion && uzbekistanLocations[savedRegion]?.includes(city)) {
+        return { region: savedRegion, city };
+    }
+
+    const matchingRegion = Object.entries(uzbekistanLocations)
+        .find(([, cities]) => cities.includes(city))?.[0];
+    if (city && matchingRegion) {
+        localStorage.setItem('selectedUzbekistanRegion', matchingRegion);
+        return { region: matchingRegion, city };
+    }
+
+    return { region: 'Toshkent shahri', city: 'Toshkent' };
+}
+
+function renderSelectedLocation(button, region, city) {
+    const locationIcon = document.createElement('i');
+    locationIcon.className = 'fa-solid fa-location-dot';
+    locationIcon.setAttribute('aria-hidden', 'true');
+    const chevron = document.createElement('i');
+    chevron.className = 'fa-solid fa-chevron-down market-location-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    button.replaceChildren(locationIcon, document.createTextNode(`${region}, ${city}`), chevron);
+}
 
 function createLocationModal() {
     if (document.querySelector('.location-modal')) return;
@@ -112,15 +139,17 @@ function closeLocationModal() {
 document.addEventListener('DOMContentLoaded', function () {
     createLocationModal();
 
-    document.querySelectorAll('.market-location').forEach(button => {
-        const savedLocation = localStorage.getItem('selectedUzbekistanLocation');
-        if (savedLocation) {
-            button.innerHTML = `<i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${savedLocation} <i class="fa-solid fa-chevron-down market-location-chevron" aria-hidden="true"></i>`;
-        }
+    const locationButtons = document.querySelectorAll('.market-location');
+    const modal = document.querySelector('.location-modal');
+    if (!locationButtons.length || modal.dataset.initialized === 'true') return;
+    modal.dataset.initialized = 'true';
+
+    locationButtons.forEach(button => {
+        const selectedLocation = getSelectedLocation();
+        renderSelectedLocation(button, selectedLocation.region, selectedLocation.city);
         button.addEventListener('click', openLocationModal);
     });
 
-    const modal = document.querySelector('.location-modal');
     modal.querySelector('.location-close').addEventListener('click', closeLocationModal);
     modal.querySelector('.location-modal-backdrop').addEventListener('click', closeLocationModal);
     modal.querySelector('.location-back').addEventListener('click', function () {
@@ -133,8 +162,8 @@ document.addEventListener('DOMContentLoaded', function () {
         renderLocationList(modal.dataset.mode, modal.dataset.region, event.target.value);
     });
     modal.querySelector('.location-list').addEventListener('click', function (event) {
-        const regionItem = event.target.closest('[data-region]');
-        const cityItem = event.target.closest('[data-city]');
+        const regionItem = event.target.closest('.location-item[data-region]');
+        const cityItem = event.target.closest('.location-item[data-city]');
 
         if (regionItem) {
             modal.dataset.mode = 'cities';
@@ -145,10 +174,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (cityItem) {
-            const locationName = cityItem.dataset.city;
-            localStorage.setItem('selectedUzbekistanLocation', locationName);
+            const city = cityItem.dataset.city;
+            const region = modal.dataset.region;
+            localStorage.setItem('selectedUzbekistanRegion', region);
+            localStorage.setItem('selectedUzbekistanLocation', city);
             document.querySelectorAll('.market-location').forEach(button => {
-                button.innerHTML = `<i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${locationName} <i class="fa-solid fa-chevron-down market-location-chevron" aria-hidden="true"></i>`;
+                renderSelectedLocation(button, region, city);
             });
             closeLocationModal();
         }

@@ -18,7 +18,7 @@
     },
     {
       "source": "/product/:productId",
-      "destination": "/product.html"
+      "destination": "/index.html"
     },
     {
       "source": "/(.*)",

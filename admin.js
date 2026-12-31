@@ -3059,15 +3059,13 @@ async function manageAdminStaff(data) {
         ['localhost', '127.0.0.1'].includes(hostname) &&
         ['3000', '5500', '5501', '5502'].includes(port);
     const user = auth.currentUser;
-    if (!isLocal && !user) throw new Error('Admin hisobiga qayta kiring.');
+    if (!user) throw new Error('Admin hisobiga qayta kiring.');
 
     const endpoint = isLocal
         ? `http://${hostname}:3000/api/manage-admin-staff`
         : '/api/manage-admin-staff';
     const headers = { 'Content-Type': 'application/json' };
-    if (!isLocal && user) {
-        headers.Authorization = `Bearer ${await user.getIdToken()}`;
-    }
+    headers.Authorization = `Bearer ${await user.getIdToken()}`;
     const response = await fetch(endpoint, {
         method: 'POST',
         headers,
@@ -3562,6 +3560,14 @@ onAuthStateChanged(auth, async function (user) {
     denyAdminAccess();
 });
 
-document.querySelector('#admin-logout').addEventListener('click', function () {
+function leaveAdminPage(event) {
+    event.preventDefault();
+    if (window.parent !== window) {
+        window.parent.postMessage({ type: 'site:spa-navigate', to: '/' }, window.location.origin);
+        return;
+    }
     window.location.assign('./index.html');
-});
+}
+
+document.querySelector('#admin-logout').addEventListener('click', leaveAdminPage);
+document.querySelector('.admin-brand')?.addEventListener('click', leaveAdminPage);

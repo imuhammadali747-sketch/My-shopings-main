@@ -4,34 +4,32 @@
     box-sizing: border-box;
 }
 
-body {
-    font-family: Arial, sans-serif;
-    background: #f5f6f7;
-    margin: 0;
-    padding: 0;
+.contact-page {
+    font-family: var(--ds-font-family, Arial, sans-serif);
+    background: var(--ds-color-surface-muted, #f5f6f7);
 }
 
-.matn h1 {
+.contact-page .matn h1 {
     text-align: center;
     margin-top: 30px;
 }
 
-.subtitle {
+.contact-page .subtitle {
     text-align: center;
     margin-bottom: 40px;
     color: gray;
 }
 
-.container {
-    width: 90%;
+.contact-page .container {
+    width: min(var(--ds-content-width, 1280px), calc(100% - var(--ds-page-gutter, 16px) - var(--ds-page-gutter, 16px)));
     margin: auto;
     display: flex;
-    gap: 30px;
+    gap: var(--ds-space-6, 30px);
 }
 
 .pickup-points.container {
     display: block;
-    width: min(1200px, calc(100% - 32px));
+    width: min(var(--ds-content-width, 1200px), calc(100% - var(--ds-page-gutter, 16px) - var(--ds-page-gutter, 16px)));
     margin: 60px auto;
     scroll-margin-top: 20px;
 }
@@ -137,7 +135,7 @@ body {
     background: #f1f5f9;
 }
 
-.pickup-marker-cluster {
+.leaflet-marker-icon.pickup-marker-cluster {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -206,28 +204,28 @@ body {
 }
 
 /* Chap qism */
-.left {
+.contact-page .left {
     width: 35%;
 }
 
-.card {
-    background: white;
+.contact-page .card {
+    background: var(--ds-color-surface, white);
     padding: 20px;
     margin-bottom: 20px;
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    border-radius: var(--ds-radius-md, 10px);
+    box-shadow: var(--ds-shadow-card, 0 0 10px rgba(0, 0, 0, 0.1));
     transition: all 0.3s ease;
     cursor: pointer;
 }
 
-.card:hover {
+.contact-page .card:hover {
     box-shadow: 0 8px 20px rgba(255, 77, 0, 0.15);
     transform: translateY(-5px);
     border-left: 4px solid #ff4d00;
 }
 
 /* O'ng qism */
-.right {
+.contact-page .right {
     width: 65%;
     background: white;
     padding: 25px;
@@ -236,12 +234,12 @@ body {
     transition: all 0.4s ease;
 }
 
-.right:hover {
+.contact-page .right:hover {
     box-shadow: 0 10px 25px rgba(255, 77, 0, 0.15);
     transform: translateY(-5px);
 }
 
-.right h2 {
+.contact-page .right h2 {
     margin-bottom: 20px;
 }
 
@@ -465,57 +463,56 @@ body {
     color: #b42318;
 }
 
-.matn {
+.contact-page .matn {
     padding: 10px;
 }
 
-.qisqartma {
+.contact-page .qisqartma {
     height: 115px;
 }
 
 @media (max-width: 768px) {
-    .matn {
+    .contact-page .matn {
         padding: 18px 16px 8px;
     }
 
-    .matn h1 {
+    .contact-page .matn h1 {
         margin-top: 10px;
     }
 
-    .subtitle {
+    .contact-page .subtitle {
         margin-bottom: 24px;
     }
 
-    .container {
-        width: calc(100% - 32px);
+    .contact-page .container {
         flex-direction: column;
     }
 
-    .left,
-    .right {
+    .contact-page .left,
+    .contact-page .right {
         width: 100%;
     }
 
-    .right {
+    .contact-page .right {
         padding: 20px 16px;
     }
 }
 
-html.dark-mode body {
+html.dark-mode .contact-page {
     background: #0b1220;
 }
 
-html.dark-mode .matn,
-html.dark-mode .container {
+html.dark-mode .contact-page .matn,
+html.dark-mode .contact-page .container {
     color: #e2e8f0;
 }
 
-html.dark-mode .subtitle {
+html.dark-mode .contact-page .subtitle {
     color: #b6c2d2;
 }
 
-html.dark-mode .card,
-html.dark-mode .right {
+html.dark-mode .contact-page .card,
+html.dark-mode .contact-page .right {
     color: #e2e8f0;
     background: #172338;
 }
@@ -548,7 +545,7 @@ html.dark-mode .pickup-point-item {
     color: #e2e8f0;
 }
 
-html.dark-mode form label {
+html.dark-mode .contact-page form label {
     color: #d7e0ec;
 }
 
@@ -569,27 +566,27 @@ html.dark-mode .profile-phone-toggle input:checked + .phone-toggle-track {
     background: #ff4d00;
 }
 
-html.dark-mode input,
-html.dark-mode textarea {
+html.dark-mode .contact-page input,
+html.dark-mode .contact-page textarea {
     border-color: #475569;
     color: #e2e8f0;
     background: #0f172a;
 }
 
-html.dark-mode input::placeholder,
-html.dark-mode textarea::placeholder {
+html.dark-mode .contact-page input::placeholder,
+html.dark-mode .contact-page textarea::placeholder {
     color: #94a3b8;
 }
 
 
-.boglanishlar {
+nav .boglanishlar {
     border-radius: 10px;
     border: 15px solid #f54900;
     background: #f54900;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.boglanishlar:hover {
+nav .boglanishlar:hover {
     transform: scale(1.05);
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
 }
@@ -598,9 +595,8 @@ html.dark-mode textarea::placeholder {
 
 /* TABLET (768px da pastda) */
 @media (max-width: 768px) {
-    .container {
-        flex-direction: column;
-        gap: 20px;
+    .contact-page .container {
+        gap: var(--ds-space-5, 20px);
     }
 
     .pickup-points-layout {
@@ -611,12 +607,12 @@ html.dark-mode textarea::placeholder {
         height: 380px;
     }
 
-    .left,
-    .right {
+    .contact-page .left,
+    .contact-page .right {
         width: 100%;
     }
 
-    h1 {
+    .contact-page h1 {
         margin-top: 20px;
         font-size: 28px;
     }
@@ -624,52 +620,51 @@ html.dark-mode textarea::placeholder {
 
 /* MOBILE (480px da pastda) */
 @media (max-width: 480px) {
-    h1 {
+    .contact-page h1 {
         margin-top: 15px;
         font-size: 20px;
     }
 
-    .subtitle {
+    .contact-page .subtitle {
         margin-bottom: 20px;
         font-size: 12px;
     }
 
-    .container {
-        width: 95%;
+    .contact-page .container {
         flex-direction: column;
-        gap: 15px;
+        gap: var(--ds-space-4, 15px);
     }
 
-    .left,
-    .right {
+    .contact-page .left,
+    .contact-page .right {
         width: 100%;
     }
 
-    .card,
-    .right {
+    .contact-page .card,
+    .contact-page .right {
         padding: 15px;
         margin-bottom: 15px;
         box-shadow: 0 0 8px rgba(0, 0, 0, 0.08);
     }
 
-    .right h2 {
+    .contact-page .right h2 {
         margin-bottom: 15px;
         font-size: 18px;
     }
 
-    form label {
+    .contact-page form label {
         margin-top: 10px;
         margin-bottom: 4px;
         font-size: 13px;
     }
 
-    input,
-    textarea {
+    .contact-page input,
+    .contact-page textarea {
         padding: 8px;
         font-size: 13px;
     }
 
-    textarea {
+    .contact-page textarea {
         height: 70px;
     }
 

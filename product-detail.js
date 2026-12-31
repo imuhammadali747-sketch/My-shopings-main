@@ -8,6 +8,7 @@ const actionStatus = document.querySelector('#product-action-status');
 const reviewForm = document.querySelector('#product-review-form');
 const reviewSubmitButton = reviewForm.querySelector('button[type="submit"]');
 const reviewStatus = document.querySelector('#product-review-status');
+const productDetailBackLink = document.querySelector('.product-detail-back');
 let activeProduct;
 let quantity = 1;
 let reviewClient;
@@ -18,6 +19,17 @@ let reviewSetupPromise;
 const productCacheKey = 'yaxshi-niyat-product-cache';
 const productCacheMaxAge = 5 * 60 * 1000;
 let modelViewerPromise;
+
+productDetailBackLink?.addEventListener('click', function (event) {
+    if (window.parent === window) return;
+    const destination = new URL(productDetailBackLink.href, window.location.href);
+    if (destination.origin !== window.location.origin) return;
+    event.preventDefault();
+    window.parent.postMessage({
+        type: 'site:spa-navigate',
+        to: `${destination.pathname}${destination.search}${destination.hash}`
+    }, window.location.origin);
+});
 
 function loadModelViewer() {
     if (!modelViewerPromise) {

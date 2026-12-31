@@ -2,6 +2,9 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    color: var(--ds-color-text, #172033);
+    background: var(--ds-color-surface-muted, #f5f6f7);
+    font-family: var(--ds-font-family, Arial, sans-serif);
 }
 
 .pickup-page-header {
@@ -11,15 +14,15 @@ body {
     justify-content: space-between;
     gap: 20px;
     padding: 10px clamp(16px, 5vw, 64px);
-    background: #fff;
-    box-shadow: 0 1px 0 #e2e8f0;
+    background: var(--ds-color-surface, #fff);
+    box-shadow: 0 1px 0 var(--ds-color-border, #e2e8f0);
 }
 
 .pickup-page-brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    color: #1f2937;
+    color: var(--ds-color-text, #1f2937);
     font-weight: 800;
     text-decoration: none;
 }

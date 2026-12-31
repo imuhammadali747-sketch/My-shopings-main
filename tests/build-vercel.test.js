@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 
-test('routes product detail URLs before the homepage fallback', function () {
+test('routes product detail URLs into the React app before the homepage fallback', function () {
     const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
     const productRouteIndex = config.rewrites.findIndex(route => route.source === '/product/:productId');
     const fallbackRouteIndex = config.rewrites.findIndex(route =>
@@ -14,7 +14,16 @@ test('routes product detail URLs before the homepage fallback', function () {
 
     assert.notEqual(productRouteIndex, -1, 'Expected a product detail rewrite');
     assert.ok(productRouteIndex < fallbackRouteIndex, 'Product rewrite must precede the homepage fallback');
-    assert.equal(config.rewrites[productRouteIndex].destination, '/product.html');
+    assert.equal(config.rewrites[productRouteIndex].destination, '/index.html');
+});
+
+test('serves direct product detail routes through the React app on Netlify', function () {
+    const config = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+
+    assert.match(
+        config,
+        /\[\[redirects\]\]\s*from\s*=\s*"\/product\/\*"\s*to\s*=\s*"\/index\.html"\s*status\s*=\s*200/
+    );
 });
 
 test('serves direct 3D viewer routes through the React app on Netlify', function () {

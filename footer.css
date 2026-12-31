@@ -1,6 +1,6 @@
 .site-footer {
     margin-top: 64px;
-    padding: 46px max(24px, calc((100% - 1120px) / 2)) 18px;
+    padding: 46px max(var(--ds-page-gutter, 24px), calc((100% - var(--ds-content-width, 1120px)) / 2)) 18px;
     color: #d7e1f2;
     background: linear-gradient(120deg, #071632, #102652);
 }
@@ -8,7 +8,7 @@
 .site-footer-main {
     display: grid;
     grid-template-columns: 1.5fr 1fr 1.2fr 1fr;
-    gap: 36px;
+    gap: var(--ds-space-8, 32px);
     padding-bottom: 32px;
 }
 
@@ -55,7 +55,7 @@
 .site-footer-logo img {
     width: 48px;
     height: 48px;
-    border-radius: 10px;
+    border-radius: var(--ds-radius-sm, 10px);
     object-fit: cover;
 }
 
@@ -136,9 +136,9 @@
     margin-top: 5px;
     padding: 0 12px;
     border: 1px solid rgba(255, 168, 68, 0.55);
-    border-radius: 9px;
+    border-radius: var(--ds-radius-sm, 9px);
     color: #fff;
-    background: #e85d04;
+    background: var(--ds-color-brand-strong, #e85d04);
     font-size: 12px;
     font-weight: 700;
     text-decoration: none;

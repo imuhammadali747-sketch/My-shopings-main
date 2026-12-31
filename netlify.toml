@@ -12,6 +12,11 @@
   status = 200
 
 [[redirects]]
+  from = "/product/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/3d/*"
   to = "/index.html"
   status = 200

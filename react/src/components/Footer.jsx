@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 export default function Footer() {
   return (
     <footer className="site-footer">
-      <div className="site-footer-main">
+      <div className="site-footer-main ds-container">
         <section className="site-footer-brand" aria-label="Yaxshi Niyat haqida">
           <Link className="site-footer-logo" to="/">
             <img src="/kerakli dokument/logo.png" alt="" />

@@ -2,7 +2,7 @@ export default function About() {
   return (
     <main>
       <section className="about">
-        <div className="about-container">
+        <div className="about-container ds-container">
           <div className="about-img">
             <img src="/kerakli dokument/ctroitelno-montazhnye-raboty.jpg" alt="Qurilish sohasi" />
           </div>

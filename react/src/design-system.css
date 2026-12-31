@@ -1,0 +1,46 @@
+.ds-container {
+    width: min(
+        var(--ds-content-width),
+        calc(100% - var(--ds-page-gutter) - var(--ds-page-gutter))
+    );
+    margin-inline: auto;
+}
+
+.ds-card {
+    border-radius: var(--ds-radius-lg);
+    box-shadow: var(--ds-shadow-card);
+}
+
+.ds-button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.ds-button:focus-visible,
+.ds-input:focus-visible {
+    outline: 3px solid var(--ds-color-focus);
+    outline-offset: 2px;
+}
+
+.ds-input {
+    min-width: 0;
+    font: inherit;
+}
+
+.ds-search {
+    min-width: 0;
+}
+
+.ds-section-title > h2 {
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-family);
+    line-height: 1.2;
+}
+
+.ds-section-title > p {
+    color: var(--ds-color-text-muted);
+}
+
+.market-nav a.brand-group {
+    text-decoration: none;
+}

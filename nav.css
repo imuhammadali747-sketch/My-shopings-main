@@ -2227,14 +2227,14 @@ html.dark-mode .account-menu-item-chevron {
     margin: 0;
     padding: 0;
     border-radius: 0;
-    color: #1f2633;
-    background: #fff;
+    color: var(--ds-color-text, #1f2633);
+    background: var(--ds-color-surface, #fff);
     box-shadow: 0 1px 0 #eceef3;
 }
 
 .uzum-utility {
     height: 38px;
-    background: #f6f7f9;
+    background: var(--ds-color-surface-muted, #f6f7f9);
     color: #536076;
     font-size: 13px;
 }
@@ -2242,7 +2242,7 @@ html.dark-mode .account-menu-item-chevron {
 .uzum-utility-inner,
 .uzum-main,
 .uzum-categories {
-    width: min(1860px, calc(100% - 64px));
+    width: min(var(--ds-content-width, 1860px), calc(100% - 64px));
     margin: 0 auto;
 }
 
@@ -2273,7 +2273,7 @@ html.dark-mode .account-menu-item-chevron {
     display: inline-flex;
     gap: 7px;
     align-items: center;
-    color: #1f2633;
+    color: var(--ds-color-text, #1f2633);
     font-weight: 600;
 }
 
@@ -2294,7 +2294,7 @@ html.dark-mode .account-menu-item-chevron {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #1f2633;
+    color: var(--ds-color-text, #1f2633);
 }
 
 .uzum-language-dot {
@@ -2332,14 +2332,14 @@ html.dark-mode .account-menu-item-chevron {
 }
 
 .uzum-brand span {
-    color: #1a3a52;
+    color: var(--ds-color-text, #1a3a52);
     font-size: 29px;
     font-weight: 900;
     letter-spacing: -1.5px;
 }
 
 .uzum-brand em {
-    color: #ff6900;
+    color: var(--ds-color-brand, #ff6900);
     font-style: normal;
 }
 
@@ -2350,8 +2350,8 @@ html.dark-mode .account-menu-item-chevron {
     justify-content: center;
     gap: 9px;
     border-radius: 8px;
-    color: #d94900;
-    background: #fff1e8;
+    color: var(--ds-color-brand-strong, #d94900);
+    background: var(--ds-color-brand-soft, #fff1e8);
     text-decoration: none;
     font-weight: 700;
 }
@@ -2369,14 +2369,14 @@ html.dark-mode .account-menu-item-chevron {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 52px;
     overflow: hidden;
-    border: 1px solid #dadde5;
-    border-radius: 8px;
+    border: 1px solid var(--ds-color-border, #dadde5);
+    border-radius: var(--ds-radius-sm, 8px);
     background: #fff;
 }
 
 .uzum-search:focus-within {
-    border-color: #ff7900;
-    box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.12);
+    border-color: var(--ds-color-brand, #ff7900);
+    box-shadow: 0 0 0 3px var(--ds-color-focus, rgba(255, 121, 0, 0.12));
 }
 
 .uzum-search input {
@@ -2505,7 +2505,7 @@ html.dark-mode .account-menu-item-chevron {
 .uzum-categories a:hover,
 .uzum-categories a.active {
     border-color: #ffd1ad;
-    color: #c94b00;
+    color: var(--ds-color-brand-strong, #c94b00);
     background: #fff7f0;
     transform: translateY(-1px);
 }
@@ -3213,7 +3213,7 @@ header > nav.market-nav .hamburger {
 }
 
 .market-utility-inner {
-    width: min(1500px, calc(100% - 64px));
+    width: min(var(--ds-content-width, 1500px), calc(100% - 64px));
     height: 100%;
     display: flex;
     align-items: center;
@@ -3467,6 +3467,21 @@ header > nav.market-nav .hamburger {
 .market-utility-actions .market-utility-open {
     color: #e85d04;
     font-weight: 600;
+}
+
+.market-utility-actions .market-utility-open {
+    position: relative;
+}
+
+.market-utility-actions .market-utility-open::before {
+    position: absolute;
+    top: 50%;
+    left: -12px;
+    width: 1px;
+    height: 16px;
+    background: #d9dce5;
+    content: "";
+    transform: translateY(-50%);
 }
 
 .market-utility-actions .language-switcher {

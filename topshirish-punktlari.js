@@ -1,4 +1,17 @@
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.pickup-page-brand, .pickup-page-home').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+            if (window.parent === window) return;
+            const destination = new URL(link.href, window.location.href);
+            if (destination.origin !== window.location.origin) return;
+            event.preventDefault();
+            window.parent.postMessage({
+                type: 'site:spa-navigate',
+                to: `${destination.pathname}${destination.search}${destination.hash}`
+            }, window.location.origin);
+        });
+    });
+
     const mapElement = document.getElementById('pickup-point-map');
     const citySelect = document.getElementById('pickup-city');
     const mapStatus = document.getElementById('pickup-map-status');
