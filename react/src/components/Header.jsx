@@ -1,8 +1,92 @@
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import SearchBar from './SearchBar';
 
 export default function Header() {
   const navigate = useNavigate();
+  const [categories, setCategories] = useState([]);
+  const [categoryImages, setCategoryImages] = useState({});
+  const [catalogMenu, setCatalogMenu] = useState({});
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [activeCatalogCategory, setActiveCatalogCategory] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/categories')
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Backend javobi: ${response.status}`);
+        return response.json();
+      })
+      .then((result) => {
+        if (!active) return;
+        setCategories(Array.isArray(result.categories) ? result.categories : []);
+        setCategoryImages(
+          result.categoryImages && typeof result.categoryImages === 'object'
+            ? result.categoryImages
+            : {}
+        );
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          console.error('Kategoriyalar yuklanmadi:', error);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/catalog-menu')
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Backend javobi: ${response.status}`);
+        return response.json();
+      })
+      .then((result) => {
+        if (active && result.catalogMenu && typeof result.catalogMenu === 'object') {
+          setCatalogMenu(result.catalogMenu);
+        }
+      })
+      .catch((error) => console.error('Katalog menyusi yuklanmadi:', error));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeCatalogCategory && categories.length) {
+      setActiveCatalogCategory(categories[0]);
+    }
+  }, [categories, activeCatalogCategory]);
+
+  useEffect(() => {
+    if (!catalogOpen) return undefined;
+
+    function closeCatalog(event) {
+      if (event.key === 'Escape') {
+        setCatalogOpen(false);
+      }
+    }
+
+    function closeCatalogOutside(event) {
+      if (
+        event.target instanceof Element &&
+        !event.target.closest('.catalog-mega-menu') &&
+        !event.target.closest('.header-catalog-button')
+      ) {
+        setCatalogOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', closeCatalog);
+    document.addEventListener('pointerdown', closeCatalogOutside);
+    return () => {
+      document.removeEventListener('keydown', closeCatalog);
+      document.removeEventListener('pointerdown', closeCatalogOutside);
+    };
+  }, [catalogOpen]);
 
   function handleSearch(event) {
     event.preventDefault();
@@ -49,7 +133,17 @@ export default function Header() {
         </ul>
 
         <div className="header-actions">
-          <button className="header-icon theme-toggle" type="button" aria-label="Qorong‘i rejimni yoqish" aria-pressed="false" title="Qorong‘i rejimni yoqish">
+          <button className="header-icon theme-toggle uzum-theme"
+            type="button"
+            aria-label="Qorong‘i rejimni yoqish"
+            aria-pressed="false"
+            title="Qorong‘i rejimni yoqish"
+            onClick={(event) => {
+              const enabled = document.documentElement.classList.toggle('dark-mode');
+              event.currentTarget.setAttribute('aria-pressed', String(enabled));
+              localStorage.setItem('theme', enabled ? 'dark' : 'light');
+            }}
+          >
             <svg className="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z" /></svg>
             <svg className="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
           </button>
@@ -63,12 +157,23 @@ export default function Header() {
             </button>
             <div className="search-suggestions" id="header-search-suggestions" role="listbox" hidden />
           </SearchBar>
-          <Link className="header-catalog-button" to="/mahsulotlar"><i className="fa-regular fa-rectangle-list" aria-hidden="true" /><span>Katalog</span></Link>
-          <button className="header-icon header-cart" type="button" aria-label="Savat">
+          <button
+            className="header-catalog-button"
+            type="button"
+            aria-expanded={catalogOpen}
+            onClick={() => setCatalogOpen(catalogOpen ? false : true)}
+          >
+            <i
+              className={catalogOpen ? 'fa-solid fa-xmark' : 'fa-regular fa-rectangle-list'}
+              aria-hidden="true"
+            />
+            <span>{catalogOpen ? 'Yopish' : 'Katalog'}</span>
+          </button>
+          <button className="uzum-action header-cart" type="button" aria-label="Savat">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg>
             <span className="cart-count" hidden>0</span>
           </button>
-          <button className="header-icon header-notifications" type="button" aria-label="Bildirishnomalar">
+          <button className="uzum-action header-notifications" type="button" aria-label="Bildirishnomalar">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
           </button>
           <button className="user-account" type="button" aria-label="Foydalanuvchi menyusini ochish" aria-haspopup="dialog" aria-expanded="false">
@@ -86,6 +191,83 @@ export default function Header() {
           <div className="hamburger" id="hamburger" aria-label="Menyuni ochish"><span /><span /><span /></div>
         </div>
       </nav>
+      {catalogOpen && (
+        <div className="catalog-mega-menu" role="dialog" aria-label="Mahsulot katalogi">
+          <aside className="catalog-mega-left">
+            {categories.map((category) => (
+              <button
+                type="button"
+                className={activeCatalogCategory === category ? 'active' : ''}
+                key={category}
+                onMouseEnter={() => setActiveCatalogCategory(category)}
+                onClick={() => setActiveCatalogCategory(category)}
+              >
+                {categoryImages[category] ? (
+                  <img src={categoryImages[category]} alt="" />
+                ) : (
+                  <span className="catalog-mega-fallback">{category.slice(0, 1).toUpperCase()}</span>
+                )}
+                <span>{category}</span>
+                <i className="fa-solid fa-chevron-right" aria-hidden="true"></i>
+              </button>
+            ))}
+          </aside>
+          <div className="catalog-mega-content">
+            <h2>{activeCatalogCategory}</h2>
+            <div className="catalog-mega-grid">
+              {(catalogMenu[activeCatalogCategory]?.groups || []).map((group) => (
+                <section key={group.title}>
+                  <h3>{group.title}</h3>
+                  {(group.items || []).map((item) => (
+                    <Link
+                      to={`/mahsulotlar?category=${encodeURIComponent(activeCatalogCategory)}&q=${encodeURIComponent(item)}`}
+                      key={item}
+                      onClick={() => setCatalogOpen(false)}
+                    >
+                      {item}
+                    </Link>
+                  ))}
+                </section>
+              ))}
+              {!(catalogMenu[activeCatalogCategory]?.groups || []).length && (
+                <section>
+                  <h3>{activeCatalogCategory}</h3>
+                  <Link
+                    to={`/mahsulotlar?category=${encodeURIComponent(activeCatalogCategory)}`}
+                    onClick={() => setCatalogOpen(false)}
+                  >
+                    Barcha mahsulotlar
+                  </Link>
+                </section>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {categories.length > 0 && (
+        <div className="uzum-categories" aria-label="Mahsulot kategoriyalari">
+          {categories.map((category) => (
+            <Link
+              to={`/mahsulotlar?category=${encodeURIComponent(category)}`}
+              key={category}
+            >
+              {categoryImages[category] ? (
+                <img
+                  className="uzum-category-sticker"
+                  src={categoryImages[category]}
+                  alt=""
+                  loading="lazy"
+                />
+              ) : (
+                <span className="uzum-category-sticker-fallback" aria-hidden="true">
+                  {category.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span>{category}</span>
+            </Link>
+          ))}
+        </div>
+      )}
     </header>
   );
 }

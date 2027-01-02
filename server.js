@@ -116,6 +116,10 @@ async function readDatabase() {
         Array.isArray(database.categoryImages)) {
         database.categoryImages = {};
     }
+    if (!database.catalogMenu || typeof database.catalogMenu !== 'object' ||
+        Array.isArray(database.catalogMenu)) {
+        database.catalogMenu = {};
+    }
     if (!Array.isArray(database.roles)) {
         database.roles = [];
     }
@@ -933,6 +937,52 @@ app.put('/api/categories/:categoryName/image', async (req, res) => {
         res.status(error.statusCode || 500).json({
             success: false,
             message: error.message || 'Kategoriya rasmini saqlab bo‘lmadi.'
+        });
+    }
+});
+
+app.get('/api/catalog-menu', async (req, res) => {
+    try {
+        if (isVercelRuntime) {
+            const firestore = await getVercelFirestore();
+            if (!firestore) throw new Error('Firestore sozlanmagan.');
+            const snapshot = await firestore.collection('catalogSettings').doc('catalogMenu').get();
+            const catalogMenu = snapshot.exists && snapshot.data()?.menu
+                ? snapshot.data().menu
+                : {};
+            return res.json({ success: true, catalogMenu });
+        }
+        const database = await readDatabase();
+        res.json({ success: true, catalogMenu: database.catalogMenu || {} });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Katalog menyusi yuklanmadi.' });
+    }
+});
+
+app.put('/api/catalog-menu', async (req, res) => {
+    const catalogMenu = req.body?.catalogMenu;
+    if (!catalogMenu || typeof catalogMenu !== 'object' || Array.isArray(catalogMenu)) {
+        return res.status(400).json({ success: false, message: 'Katalog menyusi noto‘g‘ri formatda.' });
+    }
+
+    try {
+        if (isVercelRuntime) {
+            await authorizeAdminSectionRequest(req, 'products');
+            const firestore = await getVercelFirestore();
+            await firestore.collection('catalogSettings').doc('catalogMenu').set({ menu: catalogMenu }, { merge: true });
+            return res.json({ success: true, catalogMenu });
+        }
+        if (!isLocalRequest(req)) {
+            return res.status(403).json({ success: false, message: 'Katalogni faqat admin saqlashi mumkin.' });
+        }
+        const database = await readDatabase();
+        database.catalogMenu = catalogMenu;
+        await writeDatabase(database);
+        res.json({ success: true, catalogMenu });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Katalog menyusi saqlanmadi.'
         });
     }
 });

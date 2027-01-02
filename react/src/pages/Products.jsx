@@ -8,7 +8,7 @@ export default function Products() {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState('Mahsulotlar yuklanmoqda...');
   const [query, setQuery] = useState(searchParams.get('q') || '');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
   const [selectedUnit, setSelectedUnit] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -46,6 +46,7 @@ export default function Products() {
 
   useEffect(() => {
     setQuery(searchParams.get('q') || '');
+    setSelectedCategory(searchParams.get('category') || '');
   }, [searchParams]);
 
   useEffect(() => {

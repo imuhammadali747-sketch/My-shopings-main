@@ -888,6 +888,110 @@ function renderAdminCategories() {
     });
 }
 
+let adminCatalogMenu = {};
+
+async function loadCatalogMenu() {
+    const endpoint = getAdminLocalBackendUrl('/api/catalog-menu');
+    if (!endpoint) return;
+    try {
+        const response = await fetch(endpoint);
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Katalog menyusi yuklanmadi.');
+        adminCatalogMenu = result.catalogMenu || {};
+        renderCatalogMenu();
+    } catch (error) {
+        document.querySelector('#catalog-menu-status').textContent =
+            error.message || 'Katalog menyusi yuklanmadi.';
+    }
+}
+
+async function saveCatalogMenu(statusText) {
+    const endpoint = getAdminLocalBackendUrl('/api/catalog-menu');
+    if (!endpoint) return;
+    const status = document.querySelector('#catalog-menu-status');
+    try {
+        const response = await fetch(endpoint, {
+            method: 'PUT',
+            headers: await getAdminApiHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ catalogMenu: adminCatalogMenu })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Katalog menyusi saqlanmadi.');
+        adminCatalogMenu = result.catalogMenu || {};
+        renderCatalogMenu();
+        status.textContent = statusText;
+    } catch (error) {
+        status.textContent = error.message || 'Katalog menyusi saqlanmadi.';
+    }
+}
+
+function renderCatalogMenu() {
+    const list = document.querySelector('#catalog-menu-list');
+    list.replaceChildren();
+
+    adminCategories.forEach((category) => {
+        const card = document.createElement('article');
+        card.className = 'catalog-menu-card';
+
+        const heading = document.createElement('div');
+        heading.className = 'catalog-menu-card-heading';
+        const title = document.createElement('strong');
+        title.textContent = category;
+        heading.appendChild(title);
+        card.appendChild(heading);
+
+        const groups = Array.isArray(adminCatalogMenu[category]?.groups)
+            ? adminCatalogMenu[category].groups
+            : [];
+
+        groups.forEach((group, groupIndex) => {
+            const row = document.createElement('div');
+            row.className = 'catalog-menu-group-row';
+            const text = document.createElement('div');
+            const groupTitle = document.createElement('strong');
+            groupTitle.textContent = group.title;
+            const items = document.createElement('span');
+            items.textContent = (group.items || []).join(', ');
+            text.append(groupTitle, items);
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', `${group.title} bo‘limini o‘chirish`);
+            remove.addEventListener('click', () => {
+                groups.splice(groupIndex, 1);
+                adminCatalogMenu[category] = { groups };
+                saveCatalogMenu(`${category} bo‘limi o‘chirildi.`);
+            });
+            row.append(text, remove);
+            card.appendChild(row);
+        });
+
+        const form = document.createElement('form');
+        form.className = 'catalog-menu-add-form';
+        form.innerHTML = `
+            <input name="title" maxlength="100" placeholder="Bo‘lim nomi" required>
+            <input name="items" placeholder="Havolalar: birinchi, ikkinchi" required>
+            <button type="submit">Qo‘shish</button>
+        `;
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const formData = new FormData(form);
+            const titleValue = String(formData.get('title') || '').trim();
+            const items = String(formData.get('items') || '')
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean);
+            if (!titleValue || !items.length) return;
+            groups.push({ title: titleValue, items });
+            adminCatalogMenu[category] = { groups };
+            saveCatalogMenu(`${category} menyusi saqlandi.`);
+        });
+        card.appendChild(form);
+        list.appendChild(card);
+    });
+}
+
 async function loadAdminCategories() {
     const endpoint = getAdminLocalBackendUrl('/api/categories');
     if (!endpoint) return;
@@ -901,6 +1005,7 @@ async function loadAdminCategories() {
         adminCategoryImages = result.categoryImages || {};
         updateProductCategorySelect();
         renderAdminCategories();
+        renderCatalogMenu();
     } catch (error) {
         console.error('Kategoriyalar yuklanmadi:', error);
         document.querySelector('#product-category-status').textContent =
@@ -927,6 +1032,7 @@ async function deleteAdminCategory(category) {
         adminCategoryImages = result.categoryImages || {};
         updateProductCategorySelect();
         renderAdminCategories();
+        renderCatalogMenu();
         document.querySelector('#product-category-status').textContent =
             'Kategoriya o‘chirildi.';
     } catch (error) {
@@ -960,6 +1066,7 @@ document.querySelector('#product-category-form').addEventListener('submit', asyn
         adminCategories = result.categories;
         updateProductCategorySelect();
         renderAdminCategories();
+        renderCatalogMenu();
         input.value = '';
         status.textContent = 'Kategoriya qo‘shildi.';
     } catch (error) {
@@ -3500,6 +3607,7 @@ function activateAdminSession(user, permissions, isBoss, includeCloud) {
     if (canOpenAdminSection('warehouse')) loadWarehouseItems();
     if (canOpenAdminSection('products')) {
         loadAdminCategories();
+        loadCatalogMenu();
         loadAdminUnits();
     }
     if (includeCloud && canOpenAdminSection('pro')) loadProSettings();
